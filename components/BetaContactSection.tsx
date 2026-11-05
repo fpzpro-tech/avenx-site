@@ -69,22 +69,24 @@ function BetaContactSectionComponent() {
         <div>
           <h2>Rejoins la bêta.</h2>
           <p className="body">
-            Tu as un iPhone ? Installe l&apos;app tout de suite avec TestFlight, et invite tes potes
-            avec le même lien : à plusieurs, c&apos;est là que l&apos;app prend tout son sens.
+            Laisse tes coordonnées : sur iPhone, tu reçois aussitôt le lien TestFlight pour installer
+            l&apos;app. Invite ensuite tes potes : à plusieurs, c&apos;est là que l&apos;app prend tout son
+            sens.
           </p>
-          <div className="testflight">
-            <a className="btn" href={TESTFLIGHT_URL} target="_blank" rel="noopener noreferrer">
-              Ouvrir TestFlight
-            </a>
-            <p className="fine">Sur Android ? Laisse tes coordonnées, on te prévient.</p>
-          </div>
+          <p className="fine">Sur Android ? Inscris-toi aussi, on te prévient dès que l&apos;app arrive.</p>
         </div>
 
         {success ? (
           <div className="sent" role="status">
             <p>
-              <b>{SUCCESS_MESSAGE}</b> On te recontacte très vite pour ton accès bêta.
+              <b>{SUCCESS_MESSAGE}</b> Tu as un iPhone ? Installe l&apos;app dès maintenant avec TestFlight.
             </p>
+            <div className="testflight">
+              <a className="btn" href={TESTFLIGHT_URL} target="_blank" rel="noopener noreferrer">
+                Ouvrir TestFlight
+              </a>
+              <p className="fine">Sur Android ? On te prévient dès que l&apos;app arrive.</p>
+            </div>
             <button type="button" className="link" onClick={() => setSuccess(false)}>
               Envoyer une autre inscription
             </button>

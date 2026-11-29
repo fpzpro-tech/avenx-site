@@ -14,10 +14,25 @@ export type Gym = {
   website: string;
 };
 
-const QUERY = `[out:csv(::type,::id,::lat,::lon,name,brand,sport,"addr:housenumber","addr:street","addr:postcode","addr:city",opening_hours,website;true)][timeout:240];
+/**
+ * La requête est découpée en bandes de longitude : le cache de données de Next refuse
+ * les réponses de plus de 2 Mo, et la France entière en CSV dépasserait cette limite.
+ * Les bandes couvrent tout le globe, donc l'outre-mer est inclus.
+ */
+const BANDS: [number, number][] = [
+  [-180, 0],
+  [0, 2.35],
+  [2.35, 4.6],
+  [4.6, 180],
+];
+
+function query([west, east]: [number, number]) {
+  const bbox = `(-90,${west},90,${east})`;
+  return `[out:csv(::type,::id,::lat,::lon,name,brand,sport,"addr:housenumber","addr:street","addr:postcode","addr:city",opening_hours,website;true)][timeout:180];
 area["ISO3166-1"="FR"][admin_level=2]->.fr;
-(nwr["leisure"="fitness_centre"](area.fr);nwr["sport"="crossfit"]["leisure"~"sports_centre|fitness_centre"](area.fr););
+(nwr["leisure"="fitness_centre"](area.fr)${bbox};nwr["sport"="crossfit"]["leisure"~"sports_centre|fitness_centre"](area.fr)${bbox};);
 out center;`;
+}
 
 const MIRRORS = [
   "https://overpass-api.de/api/interpreter",
@@ -60,10 +75,17 @@ function parse(csv: string): Gym[] {
 
 /**
  * Toutes les salles de France depuis OpenStreetMap (© contributeurs OSM, licence ODbL).
- * Le résultat brut (CSV, < 2 Mo) est mis en cache une semaine par Next.
+ * Chaque bande (CSV, moins de 2 Mo) est mise en cache une semaine par Next.
  */
 export async function fetchGyms(): Promise<Gym[]> {
-  const url = `?data=${encodeURIComponent(QUERY)}`;
+  const parts = await Promise.all(BANDS.map(fetchBand));
+  if (parts.some((p) => p === null)) return [];
+  const seen = new Set<string>();
+  return parts.flat().filter((g) => g && !seen.has(g.id) && (seen.add(g.id), true)) as Gym[];
+}
+
+async function fetchBand(band: [number, number]): Promise<Gym[] | null> {
+  const url = `?data=${encodeURIComponent(query(band))}`;
   for (const base of MIRRORS) {
     try {
       const res = await fetch(base + url, {
@@ -71,13 +93,15 @@ export async function fetchGyms(): Promise<Gym[]> {
         next: { revalidate: WEEK, tags: ["gyms"] },
       });
       if (!res.ok) continue;
-      const gyms = parse(await res.text());
-      if (gyms.length > 100) return gyms;
+      const text = await res.text();
+      // Une réponse sans en-tête CSV est une erreur Overpass (délai dépassé, surcharge).
+      if (!text.startsWith("@type")) continue;
+      return parse(text);
     } catch {
       // miroir suivant
     }
   }
-  return [];
+  return null;
 }
 
 export async function findGym(id: string): Promise<Gym | null> {

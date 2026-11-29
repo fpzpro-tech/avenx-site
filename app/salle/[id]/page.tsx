@@ -5,8 +5,6 @@ import { PublicNav } from "@/components/site/PublicNav";
 import { BRAND_LABEL } from "@/lib/gyms/brands";
 import { fetchGyms, gymTitle, type Gym } from "@/lib/gyms/data";
 
-export const maxDuration = 300;
-
 type Props = { params: Promise<{ id: string }> };
 
 async function load(id: string) {

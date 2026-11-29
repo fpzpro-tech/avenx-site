@@ -1,7 +1,5 @@
 import { fetchGyms } from "@/lib/gyms/data";
 
-export const maxDuration = 300;
-
 export async function GET() {
   const gyms = await fetchGyms();
   // Tableau de tableaux pour alléger la réponse : [id, lat, lon, nom, enseigne, rue, cp, ville]

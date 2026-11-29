@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BRANDS, BRAND_LABEL, type BrandKey } from "@/lib/gyms/brands";
+import type { GymRow } from "@/lib/gyms/data";
 import { NEON_STYLE } from "@/lib/map/neonStyle";
 import { createClient } from "@/lib/supabase/client";
 
@@ -64,9 +65,9 @@ export function GymMap({
   // Données
   useEffect(() => {
     let off = false;
-    fetch("/api/gyms")
+    fetch("/data/gyms.json")
       .then((r) => r.json())
-      .then((d: { rows: [string, number, number, string, BrandKey, string, string, string][] }) => {
+      .then((d: { rows: GymRow[] }) => {
         if (off) return;
         const list: Place[] = d.rows.map(([id, lat, lon, name, b, street, postcode, city]) => ({
             id,
@@ -404,7 +405,13 @@ export function GymMap({
           <div className="g-panel info-card">
             <p className="g-kicker gold">{world === "salle" ? "Open world" : "Street workout"}</p>
             <h3>
-              {loading ? "Chargement de la carte…" : `${(count ?? 0).toLocaleString("fr-FR")} ${world === "salle" ? "salles" : "spots"} en France`}
+              {loading
+                ? "Chargement de la carte…"
+                : count
+                  ? `${count.toLocaleString("fr-FR")} ${world === "salle" ? "salles" : "spots"} en France`
+                  : world === "salle"
+                    ? "Les salles arrivent"
+                    : "Aucun spot pour l'instant"}
             </h3>
             {error ? (
               <p className="gm-error">{error}</p>

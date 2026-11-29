@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
+import { RegisterServiceWorker } from "@/components/app/RegisterServiceWorker";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -14,12 +15,23 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ["400", "600"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#060a1a",
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
-  title: "AVENX : les spots de street workout et ceux qui s'y entraînent",
+  metadataBase: new URL("https://www.avenx.fr"),
+  applicationName: "AVENX",
+  title: "AVENX : ta salle, tes spots, ta progression",
   description:
-    "Trouve les spots de street workout autour de toi, suis les séances de tes potes, gagne de l'XP et grimpe au classement de ton spot.",
+    "La web app des pratiquants de musculation et de street workout : programmes adaptés aux appareils de ta salle, XP, rangs, classements et communauté.",
+  appleWebApp: { capable: true, title: "AVENX", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
   keywords: [
     "AVENX",
+    "musculation",
+    "salle de sport",
     "street workout",
     "calisthenics",
     "spots",
@@ -27,9 +39,9 @@ export const metadata: Metadata = {
     "classement",
   ],
   openGraph: {
-    title: "AVENX : le spot est à deux rues, ta team aussi",
+    title: "AVENX : ta salle. ton territoire. ta légende.",
     description:
-      "Les spots de street workout autour de toi, le fil de tes potes, l'XP et le classement de ton spot.",
+      "Programmes adaptés aux appareils de ta salle, XP, rangs et classements. Gratuit, directement dans ton navigateur.",
     type: "website",
     locale: "fr_FR",
     siteName: "AVENX",
@@ -43,7 +55,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr" className={`${archivo.variable} ${jetbrainsMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <RegisterServiceWorker />
+      </body>
     </html>
   );
 }

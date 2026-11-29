@@ -9,28 +9,30 @@ function HeroSectionComponent() {
         <div>
           <p className="status label">
             <span className="dot" aria-hidden="true" />
-            Bêta ouverte sur iPhone
+            Nouveau : AVENX dans ton navigateur
           </p>
           <h1>
-            Le spot est à deux rues. <em>Ta team aussi.</em>
+            Ta salle. Ton territoire. <em>Ta légende.</em>
           </h1>
           <p className="lede">
             <strong>
-              AVENX te montre les spots de street workout autour de toi, et les gens qui s&apos;y
-              entraînent.
+              Chaque séance, en salle ou au spot, fait monter ton personnage.
             </strong>{" "}
-            Tu suis leurs séances, ils suivent les tiennes, et tu ne vas plus jamais à la barre tout
-            seul.
+            Tu coches les appareils de ta salle, le coach IA construit ton programme avec, et tu
+            grimpes au classement de ton territoire.
           </p>
           <div className="cta-row">
-            <a className="btn" href="#beta">
-              Rejoindre la bêta iOS
+            <a className="btn" href="/inscription">
+              Créer mon compte gratuit
             </a>
-            <a className="link" href="#communaute">
-              Voir la communauté
+            <a className="link" href="/connexion">
+              J&apos;ai déjà un compte
             </a>
           </div>
-          <p className="fine">Gratuit pendant la bêta. Android prévu après le lancement iOS.</p>
+          <p className="fine">
+            Sur téléphone, tablette ou ordinateur. Ajoute AVENX à ton écran d&apos;accueil comme une
+            app. Ton compte de l&apos;app iPhone fonctionne aussi.
+          </p>
         </div>
 
         <div className="hero-stage">

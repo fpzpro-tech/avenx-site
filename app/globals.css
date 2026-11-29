@@ -280,3 +280,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 18px; margin-left: auto; }
 .sent { display: grid; gap: 10px; justify-items: start; }
 .sent .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; color: var(--ink); }
 .phone img { height: auto; }
+
+/* Accès à la web app */
+.nav-login { font-size: 15px; font-weight: 600; text-decoration: none; color: var(--ink); }
+@media (max-width: 760px) { .nav-login { margin-left: auto; } .nav .nav-login + .btn { margin-left: 0; } }

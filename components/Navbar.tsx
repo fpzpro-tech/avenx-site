@@ -20,8 +20,11 @@ function NavbarComponent() {
             </a>
           ))}
         </nav>
-        <a className="btn small" href="#beta">
-          Rejoindre la bêta
+        <a className="nav-login" href="/connexion">
+          Connexion
+        </a>
+        <a className="btn small" href="/inscription">
+          Créer mon compte
         </a>
       </div>
     </header>

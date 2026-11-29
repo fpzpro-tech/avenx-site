@@ -518,3 +518,25 @@ button { font: inherit; color: inherit; }
 .hist-main strong { display: block; font-weight: 600; font-size: 15px; }
 .hist-main small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
 .pub-profile { padding-top: 12px; }
+
+/* ---------- Back-office ---------- */
+.adm-tabs a { flex: 1 0 auto; display: grid; place-items: center; padding: 10px 12px; text-decoration: none; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--muted); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.adm-tabs a b { font: 600 22px/1 var(--game); text-transform: uppercase; letter-spacing: .04em; }
+.adm-tabs a.on { background: linear-gradient(180deg, #ff5ca8, #d4166b); color: #fff; box-shadow: none; }
+.adm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-card { --cut: 12px; display: grid; grid-template-columns: 112px 1fr; gap: 12px; padding: 12px; align-items: start; }
+.adm-card.text { grid-template-columns: 1fr auto; }
+.adm-card img { width: 112px; height: 112px; object-fit: cover; display: block; background: var(--panel-2); }
+.adm-card strong { display: block; font-weight: 600; font-size: 15px; }
+.adm-card small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+.adm-card p { font-size: 14px; line-height: 1.45; margin-top: 4px; overflow-wrap: anywhere; }
+.adm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.adm-actions .g-btn, .adm-small { min-height: 38px; font-size: 18px; padding: 0 14px; }
+.adm-fb-tools { display: grid; gap: 8px; margin-top: 10px; }
+.adm-fb-tools textarea { width: 100%; border: 1px solid var(--line-2); background: rgba(0,0,0,.25); color: var(--fg); font: 14px var(--body); padding: 8px; resize: vertical; }
+.adm-fb-tools .gm-brands .on { background: var(--violet); color: #fff; }
+.adm-mono { font-family: var(--mono); font-size: 12px !important; color: var(--violet-3); }
+@media (max-width: 420px) { .adm-card { grid-template-columns: 84px 1fr; } .adm-card img { width: 84px; height: 84px; } }
+.adm-tabs a { flex: 1 1 0; min-width: 0; padding: 10px 6px; }
+.adm-tabs a b { font-size: 19px; }
+.adm-card.solo { grid-template-columns: 1fr; }

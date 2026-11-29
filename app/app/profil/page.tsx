@@ -9,6 +9,7 @@ import { GOAL_LABELS, LEVEL_LABELS, getAthlete } from "@/lib/game/profile";
 import { computeTrophies, getCareer, getHallOfFame } from "@/lib/game/competition";
 import { computeStats } from "@/lib/game/stats";
 import { readProgram } from "@/lib/training/generate";
+import { isAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const nf = new Intl.NumberFormat("fr-FR");
@@ -23,7 +24,7 @@ export default async function ProfilPage() {
   const a = (await getAthlete())!;
   const p = a.progress;
   const supabase = await createClient();
-  const [career, hall, prog] = await Promise.all([
+  const [career, hall, prog, admin] = await Promise.all([
     getCareer(supabase, a.userId),
     a.gym ? getHallOfFame(supabase, a.gym.id) : Promise.resolve(null),
     supabase
@@ -34,6 +35,7 @@ export default async function ProfilPage() {
       .order("generated_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    isAdmin(supabase),
   ]);
   const sessions = prog.data ? (readProgram(prog.data.program_json)?.sessions.length ?? 0) : 0;
   const trophies = computeTrophies({
@@ -71,6 +73,11 @@ export default async function ProfilPage() {
           Mes statistiques
         </Link>
         {a.username && <ShareProfile username={a.username} />}
+        {admin && (
+          <Link href="/app/admin" className="g-btn pink">
+            Back-office
+          </Link>
+        )}
       </div>
 
       <div className="rise">

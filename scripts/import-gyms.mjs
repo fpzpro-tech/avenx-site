@@ -14,15 +14,52 @@ out center;`;
 
 const MIRRORS = [
   "https://overpass-api.de/api/interpreter",
-  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
 ];
 
+// Moins que ça, c'est une réponse partielle (délai dépassé ou miroir incomplet).
+const MIN_GYMS = 3000;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function parse(csv) {
+  const rows = [];
+  const seen = new Set();
+  for (const line of csv.split("\n").slice(1)) {
+    const c = line.split("\t");
+    if (c.length < 4) continue;
+    const lat = Number(c[2]);
+    const lon = Number(c[3]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const id = `${c[0][0]}${c[1]}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const name = (c[4] ?? "").trim();
+    const brand = detectBrand(name, c[5] ?? "", c[6] ?? "");
+    rows.push([
+      id,
+      Math.round(lat * 1e5) / 1e5,
+      Math.round(lon * 1e5) / 1e5,
+      name || (brand === "independante" ? "Salle de sport" : ""),
+      brand,
+      [c[7], c[8]].filter(Boolean).join(" ").trim(),
+      (c[9] ?? "").trim(),
+      (c[10] ?? "").trim(),
+      (c[11] ?? "").trim(),
+      (c[12] ?? "").trim(),
+    ]);
+  }
+  return rows;
+}
+
 async function download() {
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await sleep(60_000);
     for (const url of MIRRORS) {
       try {
-        console.log(`Overpass : ${url}`);
+        console.log(`Overpass (essai ${attempt + 1}) : ${url}`);
         const res = await fetch(url, {
           method: "POST",
           headers: {
@@ -33,44 +70,22 @@ async function download() {
           signal: AbortSignal.timeout(660_000),
         });
         const text = await res.text();
-        if (res.ok && text.startsWith("@type")) return text;
-        console.log(`  réponse refusée (${res.status}) : ${text.slice(0, 120)}`);
+        if (!res.ok || !text.startsWith("@type")) {
+          console.log(`  réponse refusée (${res.status}) : ${text.slice(0, 160)}`);
+          continue;
+        }
+        const rows = parse(text);
+        console.log(`  ${rows.length} salles`);
+        if (rows.length >= MIN_GYMS) return rows;
       } catch (e) {
-        console.log(`  échec : ${e.message}`);
+        console.log(`  échec : ${e.message} ${e.cause?.code ?? ""}`);
       }
     }
   }
-  throw new Error("Aucun miroir Overpass n'a répondu.");
+  throw new Error("Aucun miroir Overpass n'a renvoyé la liste complète : fichier non modifié.");
 }
 
-const csv = await download();
-const rows = [];
-const seen = new Set();
-for (const line of csv.split("\n").slice(1)) {
-  const c = line.split("\t");
-  if (c.length < 4) continue;
-  const lat = Number(c[2]);
-  const lon = Number(c[3]);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-  const id = `${c[0][0]}${c[1]}`;
-  if (seen.has(id)) continue;
-  seen.add(id);
-  const name = (c[4] ?? "").trim();
-  const brand = detectBrand(name, c[5] ?? "", c[6] ?? "");
-  rows.push([
-    id,
-    Math.round(lat * 1e5) / 1e5,
-    Math.round(lon * 1e5) / 1e5,
-    name || (brand === "independante" ? "Salle de sport" : ""),
-    brand,
-    [c[7], c[8]].filter(Boolean).join(" ").trim(),
-    (c[9] ?? "").trim(),
-    (c[10] ?? "").trim(),
-    (c[11] ?? "").trim(),
-    (c[12] ?? "").trim(),
-  ]);
-}
-if (rows.length < 1000) throw new Error(`Seulement ${rows.length} salles : import suspect, fichier non modifié.`);
+const rows = await download();
 rows.sort((a, b) => (a[0] < b[0] ? -1 : 1));
 
 const out = {

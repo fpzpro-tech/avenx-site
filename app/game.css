@@ -485,3 +485,36 @@ button { font: inherit; color: inherit; }
 .mini-crown { flex: none; }
 .gym-crown .g-panel-head h2 { min-width: 0; }
 .gym-crown .g-panel-head .g-mono { white-space: nowrap; }
+
+/* ---------- Statistiques ---------- */
+.stats-tiles .tile b { font-size: 40px; }
+.chart { margin: 0; display: grid; gap: 8px; }
+.chart-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 10px; }
+.chart-head > span { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.chart-head b { grid-row: span 2; font: 600 40px/0.9 var(--game); color: var(--fg); text-align: right; }
+.chart-head b small { font-size: 18px; color: var(--muted); }
+.chart-head > small { font-size: 12px; color: var(--dim); }
+.chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-axis { stroke: var(--line-2); stroke-width: 1; }
+.chart-tick { fill: var(--dim); font: 10px var(--mono); }
+.chart-bar { fill: var(--violet-2); opacity: .55; transition: opacity .15s; }
+.chart-bar.on { opacity: 1; }
+.chart-line { fill: none; stroke: var(--cyan); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-area { fill: var(--cyan); opacity: .1; }
+.chart-cross { stroke: var(--line-2); stroke-width: 1; }
+.chart-dot { fill: var(--cyan); stroke: var(--panel-solid); stroke-width: 2; }
+.rec-focus { display: grid; gap: 8px; margin-bottom: 8px; }
+.rec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rec-list button { --cut: 10px; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; text-align: left; color: var(--fg); cursor: pointer; font: inherit; }
+.rec-list button.on { border-color: var(--cyan); box-shadow: inset 3px 0 0 var(--cyan); }
+.rec-name strong { display: block; font-weight: 600; font-size: 15px; }
+.rec-name small, .rec-best small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+.rec-best { text-align: right; }
+.rec-best b { font: 600 26px/1 var(--game); color: var(--gold-2); }
+.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hist li { --cut: 10px; display: grid; grid-template-columns: 74px 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; }
+.hist-date { font: 600 18px/1 var(--game); text-transform: uppercase; color: var(--muted); }
+.hist-main strong { display: block; font-weight: 600; font-size: 15px; }
+.hist-main small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+.pub-profile { padding-top: 12px; }

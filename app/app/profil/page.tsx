@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/app/LogoutButton";
 import { ProfileTabs } from "@/components/app/ProfileTabs";
+import { ShareProfile } from "@/components/app/ShareProfile";
 import { Bar } from "@/components/game/Bar";
 import { Character } from "@/components/game/Character";
 import { RankEmblem } from "@/components/game/RankEmblem";
@@ -64,6 +65,13 @@ export default async function ProfilPage() {
         </div>
         <Character rank={p.rank} level={p.level} />
       </section>
+
+      <div className="gm-actions rise">
+        <Link href="/app/stats" className="g-btn gold">
+          Mes statistiques
+        </Link>
+        {a.username && <ShareProfile username={a.username} />}
+      </div>
 
       <div className="rise">
         <ProfileTabs stats={computeStats(a)} level={p.level} trophies={trophies} />

@@ -149,3 +149,27 @@ $$;
 
 grant execute on function public.avenx_gym_board(text, date, integer) to anon, authenticated;
 grant execute on function public.avenx_gym_hall_of_fame(text, integer) to anon, authenticated;
+
+-- Profil public partageable (/u/<pseudo>) : uniquement les profils publics, uniquement des chiffres déjà publics.
+create or replace function public.avenx_public_card(p_username text)
+returns jsonb
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  select jsonb_build_object(
+    'username', pp.username,
+    'avatar_url', pp.avatar_url,
+    'total_xp', coalesce(pp.total_xp, 0),
+    'current_streak', coalesce(pp.current_streak, 0),
+    'sessions_count', coalesce(pp.sessions_count, 0),
+    'since', to_char(pp.created_at, 'YYYY-MM')
+  )
+  from public.public_profiles pp
+  where lower(pp.username) = lower(trim(coalesce(p_username, '')))
+    and pp.is_public = true
+  limit 1;
+$$;
+
+grant execute on function public.avenx_public_card(text) to anon, authenticated;

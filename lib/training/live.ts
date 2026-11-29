@@ -95,6 +95,7 @@ export async function saveWorkout(supabase: SupabaseClient, { userId, gymId, log
       app: "web",
       performed_date: date,
       session_id: log.sessionId,
+      focus: log.focus,
       program_id: log.programId,
       gym_id: gymId,
       spot_id: gymId ? `gym:${gymId}` : null,

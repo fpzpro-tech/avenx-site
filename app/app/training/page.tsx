@@ -1,6 +1,9 @@
-import { FEATURED_MACHINES, MachineIcon } from "@/components/game/MachineIcon";
+import Link from "next/link";
+import { ProgramEditor } from "@/components/app/ProgramEditor";
+import { MachineIcon } from "@/components/game/MachineIcon";
 import { getAthlete } from "@/lib/game/profile";
-import { parseWeeklyProgram } from "@/lib/game/program";
+import { EQUIPMENT_BY_ID } from "@/lib/training/equipment";
+import { readProgram } from "@/lib/training/generate";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function TrainingPage() {
@@ -8,67 +11,60 @@ export default async function TrainingPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("ai_weekly_programs")
-    .select("week_number, program_json")
+    .select("id, week_number, program_json")
     .eq("user_id", a.userId)
     .order("week_number", { ascending: false })
+    .order("generated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const program = data ? parseWeeklyProgram(data.program_json) : null;
-  const hasProgram = Boolean(program && program.days.length);
+  const parsed = data ? readProgram(data.program_json) : null;
+  const current =
+    data && parsed && parsed.sessions.length
+      ? { id: String(data.id), weekNumber: data.week_number ?? 1, raw: data.program_json, ...parsed }
+      : null;
+  const arsenal = a.equipment.map((id) => EQUIPMENT_BY_ID.get(id)).filter((e) => e !== undefined);
 
   return (
     <main className="screen">
       <div className="screen-title rise">
         <h1>Training</h1>
-        <span className="g-tag">Coach IA</span>
+        <span className="g-tag">Coach</span>
       </div>
 
-      {hasProgram ? (
-        <section className="rise">
-          <div className="g-panel-head">
-            <h2>{program!.title ?? "Programme de la semaine"}</h2>
-            <span className="g-mono g-muted">Semaine {data!.week_number}</span>
-          </div>
-          <ol className="days">
-            {program!.days.map((d, i) => (
-              <li key={i} className="g-panel day">
-                <span className="day-n">{String(i + 1).padStart(2, "0")}</span>
-                <div>
-                  <strong>{d.title}</strong>
-                  {d.focus && <span className="g-muted"> · {d.focus}</span>}
-                  {d.exercises.length > 0 && <p>{d.exercises.slice(0, 6).join(" · ")}</p>}
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : (
-        <section className="g-panel pad g-bracket rise">
-          <p className="g-kicker gold">Quête principale</p>
-          <h2 className="g-title" style={{ fontSize: 34, margin: "6px 0 8px" }}>
-            Forge ton programme
-          </h2>
-          <p className="g-muted">
-            Coche les appareils de ta salle. Le coach IA construit ton programme uniquement avec ce que tu as sous
-            la main, puis l&apos;adapte à chaque séance. Si tu as déjà un programme dans l&apos;app iPhone, il
-            s&apos;affiche ici.
-          </p>
-        </section>
-      )}
+      <ProgramEditor
+        key={current?.id ?? "none"}
+        userId={a.userId}
+        goal={a.goal}
+        level={a.level}
+        sessionsPerWeek={a.sessionsPerWeek}
+        equipment={a.equipment}
+        current={current}
+      />
 
       <section className="rise">
         <div className="g-panel-head">
           <h2>Arsenal de ta salle</h2>
-          <span className="g-mono g-muted">60+ appareils bientôt</span>
+          {arsenal.length > 0 && (
+            <Link href="/app/training/arsenal" className="g-link g-mono">
+              {arsenal.length} appareils · modifier
+            </Link>
+          )}
         </div>
-        <div className="machines">
-          {FEATURED_MACHINES.map((m) => (
-            <div key={m.id} className="g-panel machine">
-              <MachineIcon id={m.id} />
-              <span>{m.name}</span>
-            </div>
-          ))}
-        </div>
+        {arsenal.length ? (
+          <div className="machines">
+            {arsenal.slice(0, 9).map((m) => (
+              <div key={m.id} className="g-panel machine">
+                <MachineIcon id={m.icon} />
+                <span>{m.name}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Link href="/app/training/arsenal" className="g-panel pad empty-arsenal">
+            <span className="g-kicker">0 appareil</span>
+            <span>Touche pour cocher les machines, haltères et barres de ta salle.</span>
+          </Link>
+        )}
       </section>
 
       <section className="g-panel pad locked rise">

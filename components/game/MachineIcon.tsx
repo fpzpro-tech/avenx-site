@@ -39,6 +39,51 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M14 14l8 14M34 14l-8 14M22 28h4" />
     </>
   ),
+  dumbbell: (
+    <>
+      <path d="M14 24h20" />
+      <rect x="8" y="16" width="6" height="16" rx="1.5" />
+      <rect x="34" y="16" width="6" height="16" rx="1.5" />
+      <path d="M5 20v8M43 20v8" />
+    </>
+  ),
+  barbell: (
+    <>
+      <path d="M4 24h40" />
+      <rect x="9" y="14" width="5" height="20" rx="1" />
+      <rect x="34" y="14" width="5" height="20" rx="1" />
+      <path d="M15 18v12M33 18v12" />
+    </>
+  ),
+  bench: (
+    <>
+      <path d="M6 26h30l6-10M12 26v14M30 26v14M8 40h8M26 40h8" />
+    </>
+  ),
+  pullup: (
+    <>
+      <path d="M6 10h36M10 10v32M38 10v32" />
+      <circle cx="24" cy="20" r="3.5" />
+      <path d="M18 10l4 6M30 10l-4 6M24 24v10M24 34l-4 8M24 34l4 8" />
+    </>
+  ),
+  kettlebell: (
+    <>
+      <path d="M17 18a7 7 0 0 1 14 0" />
+      <path d="M15 20h18l3 6a12 12 0 1 1-24 0z" />
+    </>
+  ),
+  band: (
+    <>
+      <path d="M10 10c10 6 18 6 28 0M10 38c10-6 18-6 28 0M10 10v28M38 10v28" />
+    </>
+  ),
+  cardio: (
+    <>
+      <path d="M6 40h36M10 40l6-14h18l6 14M22 26l4-14h6" />
+      <circle cx="34" cy="10" r="3" />
+    </>
+  ),
 };
 
 export function MachineIcon({ id }: { id: keyof typeof ICONS | string }) {

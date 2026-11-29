@@ -1,0 +1,274 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { SLOT_LABEL } from "@/lib/training/exercises";
+import {
+  alternativesFor,
+  generateProgram,
+  type ProgramItem,
+  type ProgramSession,
+  type WeeklyProgram,
+} from "@/lib/training/generate";
+import { createClient } from "@/lib/supabase/client";
+
+type Props = {
+  userId: string;
+  goal: string | null;
+  level: string | null;
+  sessionsPerWeek: number | null;
+  equipment: string[];
+  /** Programme existant (web ou natif), déjà normalisé. */
+  current: { id: string; weekNumber: number; web: boolean; note?: string; sessions: ProgramSession[]; raw: unknown } | null;
+};
+
+const fmtRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
+
+export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, current }: Props) {
+  const router = useRouter();
+  const [sessions, setSessions] = useState<ProgramSession[]>(current?.sessions ?? []);
+  const [day, setDay] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [swap, setSwap] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const s = sessions[day];
+
+  async function forge() {
+    setBusy(true);
+    setError(null);
+    const week = (current?.weekNumber ?? 0) + 1;
+    const program = generateProgram({ goal, level, sessionsPerWeek, equipment, weekNumber: week });
+    const { error } = await createClient()
+      .from("ai_weekly_programs")
+      .insert({ user_id: userId, week_number: week, program_json: program, generated_at: program.generatedAt });
+    setBusy(false);
+    if (error) {
+      setError("Le programme n'a pas pu être enregistré. Réessaie.");
+      return;
+    }
+    setDay(0);
+    setDirty(false);
+    setEditing(false);
+    router.refresh();
+    setSessions(program.sessions);
+  }
+
+  async function save() {
+    if (!current) return;
+    setBusy(true);
+    setError(null);
+    const base = (current.raw && typeof current.raw === "object" ? current.raw : {}) as WeeklyProgram;
+    const { error } = await createClient()
+      .from("ai_weekly_programs")
+      .update({ program_json: { ...base, sessions } })
+      .eq("id", current.id);
+    setBusy(false);
+    if (error) {
+      setError("Modifications non enregistrées. Réessaie.");
+      return;
+    }
+    setDirty(false);
+    setEditing(false);
+    router.refresh();
+  }
+
+  function patch(i: number, change: Partial<ProgramItem>) {
+    setSessions((prev) =>
+      prev.map((ses, k) =>
+        k !== day ? ses : { ...ses, mainBlock: ses.mainBlock.map((it, j) => (j === i ? { ...it, ...change } : it)) },
+      ),
+    );
+    setDirty(true);
+  }
+
+  function remove(i: number) {
+    setSessions((prev) => prev.map((ses, k) => (k !== day ? ses : { ...ses, mainBlock: ses.mainBlock.filter((_, j) => j !== i) })));
+    setDirty(true);
+  }
+
+  if (!current || !sessions.length) {
+    return (
+      <section className="g-panel pad g-bracket rise">
+        <p className="g-kicker gold">Quête principale</p>
+        <h2 className="g-title" style={{ fontSize: 34, margin: "6px 0 8px" }}>
+          Forge ton programme
+        </h2>
+        <p className="g-muted">
+          {equipment.length
+            ? `${equipment.length} appareils dans ton arsenal. Le coach construit ta semaine avec uniquement ce matériel, selon ton objectif et ton niveau.`
+            : "Commence par cocher les appareils de ta salle : le coach construit ta semaine uniquement avec ce que tu as sous la main."}
+        </p>
+        <div className="gm-actions" style={{ marginTop: 14 }}>
+          {equipment.length ? (
+            <button className="g-btn gold" onClick={forge} disabled={busy}>
+              {busy ? "Forge en cours…" : "Forger ma semaine"}
+            </button>
+          ) : (
+            <Link className="g-btn gold" href="/app/training/arsenal">
+              Cocher mes appareils
+            </Link>
+          )}
+          {equipment.length > 0 && (
+            <Link className="g-btn ghost" href="/app/training/arsenal">
+              Mon arsenal
+            </Link>
+          )}
+        </div>
+        {error && <p className="gm-error" style={{ marginTop: 10 }}>{error}</p>}
+      </section>
+    );
+  }
+
+  const canEdit = current.web;
+
+  return (
+    <section className="rise prog">
+      <div className="g-panel-head">
+        <h2>Semaine {current.weekNumber}</h2>
+        <span className="g-mono g-muted">{current.web ? "Programme salle" : "Depuis l'app iPhone"}</span>
+      </div>
+
+      <div className="prog-days" role="tablist" aria-label="Séances de la semaine">
+        {sessions.map((ses, i) => (
+          <button
+            key={ses.sessionId}
+            role="tab"
+            aria-selected={i === day}
+            className={i === day ? "on" : ""}
+            onClick={() => {
+              setDay(i);
+              setSwap(null);
+            }}
+          >
+            <small>{ses.dayLabel.slice(0, 3)}</small>
+            <b>{String(i + 1).padStart(2, "0")}</b>
+          </button>
+        ))}
+      </div>
+
+      <article className="g-panel prog-session g-bracket">
+        <p className="g-kicker gold">{s.dayLabel} · {s.estimatedMinutes} min</p>
+        <h3>{s.focus || `Séance ${day + 1}`}</h3>
+        {s.coachMessage && <p className="prog-coach">« {s.coachMessage} »</p>}
+
+        {s.warmup.length > 0 && (
+          <p className="prog-warm">
+            <span>Échauffement</span> {s.warmup.map((w) => `${w.name} (${w.reps})`).join(" · ")}
+          </p>
+        )}
+
+        <ol className="prog-list">
+          {s.mainBlock.map((it, i) => {
+            const alts = canEdit && swap === i ? alternativesFor(it, equipment, level) : [];
+            return (
+              <li key={`${it.exerciseId}-${i}`} className="prog-ex">
+                <div className="prog-ex-main">
+                  <span className="prog-n">{i + 1}</span>
+                  <div>
+                    <strong>{it.name}</strong>
+                    <small>
+                      {it.slot ? SLOT_LABEL[it.slot] : null}
+                      {it.slot ? " · " : ""}repos {fmtRest(it.restSeconds)}
+                      {it.notes ? ` · ${it.notes}` : ""}
+                    </small>
+                  </div>
+                  {editing ? (
+                    <div className="prog-edit">
+                      <button aria-label="Une série de moins" onClick={() => patch(i, { sets: Math.max(1, it.sets - 1) })}>−</button>
+                      <b>{it.sets}</b>
+                      <button aria-label="Une série de plus" onClick={() => patch(i, { sets: Math.min(10, it.sets + 1) })}>+</button>
+                      <span>×</span>
+                      <input
+                        aria-label="Répétitions"
+                        value={it.reps}
+                        onChange={(e) => patch(i, { reps: e.target.value.slice(0, 10) })}
+                      />
+                    </div>
+                  ) : (
+                    <span className="prog-dose">
+                      {it.sets}×{it.reps}
+                    </span>
+                  )}
+                </div>
+                {editing && (
+                  <div className="prog-ex-tools">
+                    <button onClick={() => setSwap(swap === i ? null : i)}>{swap === i ? "Fermer" : "Changer d'exercice"}</button>
+                    <button onClick={() => remove(i)}>Retirer</button>
+                  </div>
+                )}
+                {swap === i && (
+                  <div className="prog-alts">
+                    {alts.length ? (
+                      alts.map((ex) => (
+                        <button
+                          key={ex.id}
+                          onClick={() => {
+                            patch(i, { exerciseId: ex.id, name: ex.name, slot: ex.slot });
+                            setSwap(null);
+                          }}
+                        >
+                          {ex.name}
+                        </button>
+                      ))
+                    ) : (
+                      <p className="g-muted">Aucune autre option avec ton matériel.</p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        {s.cooldown.length > 0 && (
+          <p className="prog-warm">
+            <span>Retour au calme</span> {s.cooldown.map((w) => `${w.name} (${w.reps})`).join(" · ")}
+          </p>
+        )}
+      </article>
+
+      {current.note && <p className="g-muted prog-note">{current.note}</p>}
+      {error && <p className="gm-error">{error}</p>}
+
+      <div className="gm-actions">
+        {canEdit && !editing && (
+          <button className="g-btn ghost" onClick={() => setEditing(true)}>
+            Modifier
+          </button>
+        )}
+        {editing && (
+          <button className="g-btn gold" onClick={save} disabled={busy || !dirty}>
+            {busy ? "…" : "Enregistrer"}
+          </button>
+        )}
+        {editing && (
+          <button
+            className="g-btn ghost"
+            onClick={() => {
+              setSessions(current.sessions);
+              setDirty(false);
+              setEditing(false);
+              setSwap(null);
+            }}
+          >
+            Annuler
+          </button>
+        )}
+        {!editing && (
+          <button className="g-btn ghost" onClick={forge} disabled={busy || !equipment.length}>
+            {busy ? "…" : current.web ? "Nouvelle semaine" : "Programme salle"}
+          </button>
+        )}
+        {!editing && (
+          <Link className="g-btn ghost" href="/app/training/arsenal">
+            Arsenal
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}

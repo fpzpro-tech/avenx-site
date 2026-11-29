@@ -342,3 +342,51 @@ button { font: inherit; color: inherit; }
 .gm.app .world-ui { bottom: calc(118px + env(safe-area-inset-bottom)); }
 .gm.public .world-ui { bottom: 34px; }
 @media (max-width: 760px) { .l-nav > .l-login { margin-left: auto; } }
+
+/* ---------- Arsenal ---------- */
+.machine.pick { cursor: pointer; color: var(--muted); font: inherit; opacity: .62; transition: opacity .15s, background .15s; }
+.machine.pick svg { stroke: var(--dim); }
+.machine.pick.on { opacity: 1; color: var(--fg); background: linear-gradient(180deg, rgba(139,92,246,.28), rgba(139,92,246,.08)), var(--panel); border-color: var(--violet); }
+.machine.pick.on svg { stroke: var(--gold-2); filter: drop-shadow(0 0 6px rgba(245,215,110,.5)); }
+.arsenal-all { border: 0; background: transparent; color: var(--violet-3); font: 600 12px var(--mono); cursor: pointer; text-transform: uppercase; letter-spacing: .08em; }
+.arsenal { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+.arsenal-bar { position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 30; padding: 0 12px; pointer-events: none; }
+.arsenal-bar-inner { pointer-events: auto; max-width: 656px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 16px; background: var(--panel-solid); border-color: var(--violet); }
+.arsenal-bar-inner p { font-size: 14px; color: var(--muted); }
+.arsenal-bar-inner b { font-family: var(--game); font-size: 28px; color: var(--gold-2); }
+.arsenal-bar-inner .g-btn { min-height: 46px; font-size: 22px; }
+.empty-arsenal { display: grid; gap: 4px; text-decoration: none; color: var(--muted); }
+
+/* ---------- Programme ---------- */
+.prog { display: grid; gap: 12px; }
+.prog .g-panel-head { margin-bottom: 0; }
+.prog-days { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.prog-days button { flex: 1 0 54px; display: grid; justify-items: center; padding: 6px 0 4px; border: 0; cursor: pointer; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--muted); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.prog-days small { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+.prog-days b { font-family: var(--game); font-size: 30px; line-height: .9; }
+.prog-days .on { background: linear-gradient(180deg, #9d6bff, #6d3df2); color: #fff; box-shadow: none; }
+.prog-session { padding: 16px; display: grid; gap: 10px; }
+.prog-session h3 { font-family: var(--game); font-weight: 600; font-size: 30px; line-height: .95; text-transform: uppercase; }
+.prog-coach { font-size: 14px; color: var(--violet-3); font-style: italic; }
+.prog-warm { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.prog-warm span { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--dim); margin-right: 4px; }
+.prog-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--line); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.prog-ex { background: var(--panel-solid); padding: 10px 2px; display: grid; gap: 8px; }
+.prog-ex-main { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; }
+.prog-n { font-family: var(--game); font-size: 24px; color: var(--violet-2); text-align: center; line-height: 1; }
+.prog-ex strong { display: block; font-weight: 600; font-size: 15px; line-height: 1.25; }
+.prog-ex small { display: block; font-size: 12px; color: var(--dim); margin-top: 2px; }
+.prog-dose { font-family: var(--game); font-size: 26px; color: var(--gold-2); white-space: nowrap; line-height: 1; }
+.prog-edit { display: flex; align-items: center; gap: 4px; }
+.prog-edit button { width: 30px; height: 30px; border: 0; background: var(--panel-2); color: var(--fg); font-size: 18px; cursor: pointer; }
+.prog-edit b { font-family: var(--game); font-size: 24px; min-width: 18px; text-align: center; color: var(--gold-2); }
+.prog-edit span { color: var(--dim); }
+.prog-edit input { width: 54px; height: 30px; border: 1px solid var(--line-2); background: transparent; color: var(--fg); font: 16px var(--body); text-align: center; }
+.prog-ex-tools { display: flex; gap: 14px; padding-left: 36px; }
+.prog-ex-tools button { border: 0; background: transparent; padding: 0; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--violet-3); cursor: pointer; }
+.prog-ex-tools button:last-child { color: var(--pink); }
+.prog-alts { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 36px; }
+.prog-alts button { border: 0; cursor: pointer; padding: 8px 12px; font: 14px var(--body); color: var(--fg); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.prog-alts button:hover { box-shadow: inset 0 0 0 1px var(--violet); }
+.prog-note { font-size: 13px; }
+.prog .gm-actions .g-btn { min-height: 46px; font-size: 21px; padding: 0 16px; }

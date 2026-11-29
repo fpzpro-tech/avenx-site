@@ -13,6 +13,8 @@ export type AthleteSnapshot = {
   level: string | null;
   trainingLocation: TrainingLocation | null;
   sessionsPerWeek: number | null;
+  /** Appareils cochés (user_profile.equipment, partagé avec l'app native). */
+  equipment: string[];
   workoutsCompleted: number;
   streak: number;
   progress: ReturnType<typeof progressFromXp>;
@@ -32,7 +34,7 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
     supabase.from("public_profiles").select("username, avatar_url, total_xp").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("user_profile")
-      .select("goal, level, training_location, sessions_per_week")
+      .select("goal, level, training_location, sessions_per_week, equipment")
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase
@@ -53,6 +55,7 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
     level: prof.data?.level ?? null,
     trainingLocation: (prof.data?.training_location as TrainingLocation | undefined) ?? null,
     sessionsPerWeek: prof.data?.sessions_per_week ?? null,
+    equipment: Array.isArray(prof.data?.equipment) ? (prof.data.equipment as string[]) : [],
     workoutsCompleted: prog.data?.workouts_completed ?? 0,
     streak: prog.data?.current_streak ?? 0,
     progress: progressFromXp(xp),

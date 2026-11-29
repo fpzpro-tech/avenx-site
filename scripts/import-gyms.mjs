@@ -19,6 +19,9 @@ const MIRRORS = [
   "https://overpass.private.coffee/api/interpreter",
 ];
 
+// Studios sans plateau de musculation, souvent tagués « fitness_centre » dans OpenStreetMap.
+const NOT_A_GYM = /\b(yoga|pilates|danse|dance|zumba|barre|massage|spa|sophrologie|méditation|meditation|kiné|kine|ostéo|osteo|équitation|escalade|piscine)\b/i;
+
 // Moins que ça, c'est une réponse partielle (délai dépassé ou miroir incomplet).
 const MIN_GYMS = 3000;
 
@@ -37,6 +40,7 @@ function parse(csv) {
     if (seen.has(id)) continue;
     seen.add(id);
     const name = (c[4] ?? "").trim();
+    if (NOT_A_GYM.test(name)) continue;
     const brand = detectBrand(name, c[5] ?? "", c[6] ?? "");
     rows.push([
       id,

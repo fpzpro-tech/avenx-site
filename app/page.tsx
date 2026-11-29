@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicNav } from "@/components/site/PublicNav";
 import { Bar } from "@/components/game/Bar";
 import { Character } from "@/components/game/Character";
 import { Logo } from "@/components/game/Logo";
@@ -19,20 +20,7 @@ export default function Home() {
   const demoRank = rankForLevel(42);
   return (
     <div className="g-world landing">
-      <header className="l-nav">
-        <Logo small />
-        <nav aria-label="Navigation principale">
-          <a href="#univers">Le jeu</a>
-          <a href="#arsenal">Ta salle</a>
-          <a href="#couronne">Couronnes</a>
-        </nav>
-        <Link href="/connexion" className="l-login">
-          Continuer
-        </Link>
-        <Link href="/inscription" className="g-btn l-nav-cta">
-          Jouer
-        </Link>
-      </header>
+      <PublicNav />
 
       <section className="l-hero">
         <NeonMap seed={7} markers={DEMO_MARKERS} rotate={-16} title="Ville de nuit avec salles et spots" className="l-hero-map" />

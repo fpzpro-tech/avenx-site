@@ -30,7 +30,13 @@ export default async function AccueilPage() {
           <p className="player-xp">
             {nf.format(p.xp)} / {nf.format(p.nextLevelXp)} XP
           </p>
-          <p className="player-place">Choisis ta salle pour entrer au classement</p>
+          <p className="player-place">
+            {a.gym ? (
+              <>★ {a.gym.name}{a.gym.city ? ` · ${a.gym.city}` : ""}</>
+            ) : (
+              <Link href="/app/monde">Choisis ta salle pour entrer au classement</Link>
+            )}
+          </p>
         </div>
       </section>
 

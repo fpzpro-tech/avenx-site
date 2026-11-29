@@ -16,6 +16,8 @@ export type AthleteSnapshot = {
   workoutsCompleted: number;
   streak: number;
   progress: ReturnType<typeof progressFromXp>;
+  /** Salle principale choisie sur la carte (stockée dans les métadonnées du compte). */
+  gym: { id: string; name: string; brand: string; city: string; lat: number; lon: number } | null;
 };
 
 /** Lit le profil de l'athlète connecté (tables partagées avec l'app native). */
@@ -54,6 +56,7 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
     workoutsCompleted: prog.data?.workouts_completed ?? 0,
     streak: prog.data?.current_streak ?? 0,
     progress: progressFromXp(xp),
+    gym: parseGym(user.user_metadata?.avenx_gym),
   };
 });
 
@@ -73,3 +76,17 @@ export const LEVEL_LABELS: Record<string, string> = {
   advanced: "Confirmé",
   expert: "Expert",
 };
+
+function parseGym(v: unknown): AthleteSnapshot["gym"] {
+  if (!v || typeof v !== "object") return null;
+  const g = v as Record<string, unknown>;
+  if (typeof g.id !== "string" || typeof g.lat !== "number" || typeof g.lon !== "number") return null;
+  return {
+    id: g.id,
+    name: String(g.name ?? "Ma salle"),
+    brand: String(g.brand ?? "independante"),
+    city: String(g.city ?? ""),
+    lat: g.lat,
+    lon: g.lon,
+  };
+}

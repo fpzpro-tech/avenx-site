@@ -1,20 +1,24 @@
 import { cookies } from "next/headers";
-import { WorldToggle } from "@/components/app/WorldToggle";
+import { GymMap } from "@/components/map/GymMap";
 import { getAthlete } from "@/lib/game/profile";
-import { createClient } from "@/lib/supabase/server";
+import type { BrandKey } from "@/lib/gyms/brands";
 
-export default async function MondePage() {
+export default async function MondePage({ searchParams }: { searchParams: Promise<{ salle?: string }> }) {
   const a = (await getAthlete())!;
+  const { salle } = await searchParams;
   const saved = (await cookies()).get("avenx_world")?.value;
   const defaultWorld =
-    saved === "salle" || saved === "spot" ? saved : a.trainingLocation === "street_workout" ? "spot" : "salle";
-  const supabase = await createClient();
-  const { count } = await supabase.from("spots").select("id", { count: "exact", head: true });
+    salle ? "salle" : saved === "salle" || saved === "spot" ? saved : a.trainingLocation === "street_workout" ? "spot" : "salle";
 
   return (
     <main>
       <h1 className="sr-only">Monde</h1>
-      <WorldToggle defaultWorld={defaultWorld} spotCount={count ?? null} />
+      <GymMap
+        mode="app"
+        defaultWorld={defaultWorld}
+        focusId={salle ?? null}
+        myGym={a.gym ? { ...a.gym, brand: a.gym.brand as BrandKey } : null}
+      />
     </main>
   );
 }

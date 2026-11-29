@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Bar } from "@/components/game/Bar";
 import { Character } from "@/components/game/Character";
 import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
+import { Missions } from "@/components/app/Missions";
+import { getCareer, getMissions } from "@/lib/game/competition";
 import { getAthlete } from "@/lib/game/profile";
+import { createClient } from "@/lib/supabase/server";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
@@ -10,6 +13,8 @@ export default async function AccueilPage() {
   const a = (await getAthlete())!;
   const p = a.progress;
   const first = a.workoutsCompleted === 0;
+  const supabase = await createClient();
+  const missions = await getMissions(supabase, await getCareer(supabase, a.userId));
 
   return (
     <main className="screen">
@@ -75,50 +80,45 @@ export default async function AccueilPage() {
         </div>
       </Link>
 
-      <section className="rise">
-        <div className="g-panel-head">
-          <h2>Missions actives</h2>
-          <span className="g-mono g-muted">2 en cours</span>
-        </div>
-        <ul className="quests">
-          <li>
-            <Link href="/app/monde" className="g-panel quest">
-              <span className="quest-icon">
-                <span>!</span>
-              </span>
-              <span>
-                <strong>Revendique ta salle</strong>
-                <p>Choisis ta salle principale et représente-la.</p>
-              </span>
-              <span className="g-tag g-xp">+50 XP</span>
-            </Link>
-          </li>
-          <li>
-            <Link href="/app/training" className="g-panel quest">
-              <span className="quest-icon violet">
-                <span>⚡</span>
-              </span>
-              <span>
-                <strong>{first ? "Premier sang" : "Séance du jour"}</strong>
-                <p>{first ? "Termine ta première séance et débloque un trophée." : "Chaque séance fait évoluer ton personnage."}</p>
-              </span>
-              <span className="g-tag g-xp">{first ? "+200 XP" : "+100 XP"}</span>
-            </Link>
-          </li>
-          <li>
-            <Link href="/app/training" className="g-panel quest">
-              <span className="quest-icon gold">
-                <span>★</span>
-              </span>
-              <span>
-                <strong>Équipe ton arsenal</strong>
-                <p>Coche les appareils de ta salle pour un programme sur mesure.</p>
-              </span>
-              <span className="g-tag g-xp">+30 XP</span>
-            </Link>
-          </li>
-        </ul>
-      </section>
+      {(!a.gym || a.equipment.length === 0) && (
+        <section className="rise">
+          <div className="g-panel-head">
+            <h2>Pour bien démarrer</h2>
+          </div>
+          <ul className="quests">
+            {!a.gym && (
+              <li>
+                <Link href="/app/monde" className="g-panel quest">
+                  <span className="quest-icon">
+                    <span>!</span>
+                  </span>
+                  <span>
+                    <strong>Revendique ta salle</strong>
+                    <p>Choisis ta salle principale pour entrer dans la course au titre de King ou Queen.</p>
+                  </span>
+                  <span className="g-tag">Carte</span>
+                </Link>
+              </li>
+            )}
+            {a.equipment.length === 0 && (
+              <li>
+                <Link href="/app/training/arsenal" className="g-panel quest">
+                  <span className="quest-icon gold">
+                    <span>★</span>
+                  </span>
+                  <span>
+                    <strong>Équipe ton arsenal</strong>
+                    <p>Coche les appareils de ta salle pour un programme sur mesure.</p>
+                  </span>
+                  <span className="g-tag">Arsenal</span>
+                </Link>
+              </li>
+            )}
+          </ul>
+        </section>
+      )}
+
+      <Missions userId={a.userId} missions={missions} />
     </main>
   );
 }

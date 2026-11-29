@@ -20,6 +20,8 @@ export type AthleteSnapshot = {
   progress: ReturnType<typeof progressFromXp>;
   /** Salle principale choisie sur la carte (stockée dans les métadonnées du compte). */
   gym: { id: string; name: string; brand: string; city: string; lat: number; lon: number } | null;
+  /** Catégorie King & Queen (user_profile.gender, partagé avec l'app native). */
+  gender: "male" | "female" | null;
 };
 
 /** Lit le profil de l'athlète connecté (tables partagées avec l'app native). */
@@ -34,7 +36,7 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
     supabase.from("public_profiles").select("username, avatar_url, total_xp").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("user_profile")
-      .select("goal, level, training_location, sessions_per_week, equipment")
+      .select("goal, level, training_location, sessions_per_week, equipment, gender")
       .eq("user_id", user.id)
       .maybeSingle(),
     supabase
@@ -60,6 +62,7 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
     streak: prog.data?.current_streak ?? 0,
     progress: progressFromXp(xp),
     gym: parseGym(user.user_metadata?.avenx_gym),
+    gender: prof.data?.gender === "male" || prof.data?.gender === "female" ? prof.data.gender : null,
   };
 });
 

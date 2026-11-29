@@ -6,7 +6,7 @@ import { RankEmblem } from "@/components/game/RankEmblem";
 import { StatRadar, type Stat } from "@/components/game/StatRadar";
 import { RANKS } from "@/lib/game/levels";
 
-type Trophy = { name: string; desc: string; rarity: string; unlocked: boolean };
+type Trophy = { name: string; desc: string; rarity: string; unlocked: boolean; progress?: string };
 
 const RARITY: Record<string, string> = {
   commun: "#9fb3d1",
@@ -93,6 +93,7 @@ export function ProfileTabs({ stats, level, trophies }: { stats: Stat[]; level: 
                   <TrophyIcon color={RARITY[t.rarity] ?? "#9fb3d1"} />
                   <strong>{t.name}</strong>
                   <small>{t.desc}</small>
+                  {!t.unlocked && t.progress && <small className="g-mono">{t.progress}</small>}
                   <em style={{ color: RARITY[t.rarity] }}>{t.rarity}</em>
                 </li>
               ))}

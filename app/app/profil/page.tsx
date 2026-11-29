@@ -5,7 +5,10 @@ import { Bar } from "@/components/game/Bar";
 import { Character } from "@/components/game/Character";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { GOAL_LABELS, LEVEL_LABELS, getAthlete } from "@/lib/game/profile";
-import { computeStats, computeTrophies } from "@/lib/game/stats";
+import { computeTrophies, getCareer, getHallOfFame } from "@/lib/game/competition";
+import { computeStats } from "@/lib/game/stats";
+import { readProgram } from "@/lib/training/generate";
+import { createClient } from "@/lib/supabase/server";
 
 const nf = new Intl.NumberFormat("fr-FR");
 const PLACES: Record<string, string> = {
@@ -18,6 +21,28 @@ const PLACES: Record<string, string> = {
 export default async function ProfilPage() {
   const a = (await getAthlete())!;
   const p = a.progress;
+  const supabase = await createClient();
+  const [career, hall, prog] = await Promise.all([
+    getCareer(supabase, a.userId),
+    a.gym ? getHallOfFame(supabase, a.gym.id) : Promise.resolve(null),
+    supabase
+      .from("ai_weekly_programs")
+      .select("id, program_json")
+      .eq("user_id", a.userId)
+      .order("week_number", { ascending: false })
+      .order("generated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  const sessions = prog.data ? (readProgram(prog.data.program_json)?.sessions.length ?? 0) : 0;
+  const trophies = computeTrophies({
+    career,
+    level: p.level,
+    streak: a.streak,
+    sessionsPerWeek: a.sessionsPerWeek,
+    programSessions: prog.data && sessions ? { programId: String(prog.data.id), count: sessions } : null,
+    wasChampion: (hall ?? []).some((h) => h.king?.is_self || h.queen?.is_self || h.leader?.is_self),
+  });
 
   return (
     <main className="screen">
@@ -41,7 +66,7 @@ export default async function ProfilPage() {
       </section>
 
       <div className="rise">
-        <ProfileTabs stats={computeStats(a)} level={p.level} trophies={computeTrophies(a)} />
+        <ProfileTabs stats={computeStats(a)} level={p.level} trophies={trophies} />
       </div>
 
       <section className="rise">

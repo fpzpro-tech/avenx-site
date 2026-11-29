@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import { PublicNav } from "@/components/site/PublicNav";
+import { getGymBoard } from "@/lib/game/competition";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 import { BRAND_LABEL } from "@/lib/gyms/brands";
 import { fetchGyms, gymTitle, type Gym } from "@/lib/gyms/data";
 
@@ -43,6 +46,12 @@ export default async function SallePage({ params }: Props) {
   const data = await load((await params).id);
   if (!data) notFound();
   const { gym, near, title } = data;
+  const board = await getGymBoard(
+    createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } }),
+    gym.id,
+  ).catch(() => null);
+  const king = board?.king ?? null;
+  const queen = board?.queen ?? null;
   const address = [gym.street, [gym.postcode, gym.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
   return (
@@ -55,8 +64,29 @@ export default async function SallePage({ params }: Props) {
 
         <section className="g-panel crown-card g-bracket">
           <p className="g-kicker gold">King &amp; Queen de la salle</p>
-          <h2>Couronne libre</h2>
-          <p>Personne ne règne encore ici. Fais de cette salle ta base et prends le trône dès ta première séance validée.</p>
+          {king || queen ? (
+            <>
+              <div className="gym-champions">
+                <p>
+                  <small>King</small>
+                  <b>{king?.username ?? "Trône libre"}</b>
+                </p>
+                <p className="pink">
+                  <small>Queen</small>
+                  <b>{queen?.username ?? "Trône libre"}</b>
+                </p>
+              </div>
+              <p>
+                {board?.count ?? 0} athlète{(board?.count ?? 0) > 1 ? "s" : ""} AVENX en course ce mois-ci. Les titres se
+                remettent en jeu le 1er du mois.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>Couronne libre</h2>
+              <p>Personne ne règne encore ici. Fais de cette salle ta base et prends le trône dès ta première séance validée.</p>
+            </>
+          )}
           <div className="gm-actions">
             <Link className="g-btn gold" href={`/app/monde?salle=${gym.id}`}>
               C&apos;est ma salle

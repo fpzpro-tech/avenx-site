@@ -20,20 +20,3 @@ export function computeStats(a: AthleteSnapshot) {
     { label: "Équilibre", value: clamp(b - 2 + w * 0.8 + focus(["fitness", "calisthenics_skills"])) },
   ];
 }
-
-export type Rarity = "commun" | "rare" | "épique" | "légendaire" | "mythique";
-
-export function computeTrophies(a: AthleteSnapshot) {
-  const t: { name: string; desc: string; rarity: Rarity; unlocked: boolean }[] = [
-    { name: "Premier pas", desc: "Termine ta première séance", rarity: "commun", unlocked: a.workoutsCompleted >= 1 },
-    { name: "Unstoppable", desc: "Atteins ton objectif mensuel", rarity: "rare", unlocked: false },
-    { name: "Iron Beast", desc: "Bats un record de force", rarity: "rare", unlocked: false },
-    { name: "Sniper", desc: "Termine un programme complet", rarity: "épique", unlocked: false },
-    { name: "Rising Star", desc: "Progression majeure en un mois", rarity: "épique", unlocked: false },
-    { name: "Explorer", desc: "Entraîne-toi dans 10 salles", rarity: "épique", unlocked: false },
-    { name: "Gym King", desc: "Deviens champion de ta salle", rarity: "légendaire", unlocked: false },
-    { name: "Legend", desc: "100 séances terminées", rarity: "légendaire", unlocked: a.workoutsCompleted >= 100 },
-    { name: "Immortal", desc: "Atteins le niveau 100", rarity: "mythique", unlocked: a.progress.level >= 100 },
-  ];
-  return t;
-}

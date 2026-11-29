@@ -1,25 +1,47 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TabBar } from "@/components/app/TabBar";
+import { Bar } from "@/components/game/Bar";
+import { RankEmblem } from "@/components/game/RankEmblem";
 import { getAthlete } from "@/lib/game/profile";
-import "./app.css";
 
 export const metadata: Metadata = { title: "AVENX", robots: { index: false } };
 
+const nf = new Intl.NumberFormat("fr-FR");
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const athlete = await getAthlete();
-  if (!athlete) redirect("/connexion");
-  if (!athlete.username) redirect("/bienvenue");
+  const a = await getAthlete();
+  if (!a) redirect("/connexion");
+  if (!a.username) redirect("/bienvenue");
+  const p = a.progress;
 
   return (
-    <div className="ax">
-      <header className="ax-top">
-        <span className="ax-wordmark small">AVENX</span>
-        <span className="ax-chip" style={{ ["--rank" as string]: athlete.progress.rank.color }}>
-          Niv. {athlete.progress.level} · {athlete.progress.rank.name}
-        </span>
+    <div className="g-world">
+      <header className="hud">
+        <Link href="/app/profil" className="hud-id" style={{ ["--rank" as string]: p.rank.color }} aria-label="Mon profil">
+          <RankEmblem rank={p.rank} size={40} />
+          <span className="hud-id-text">
+            <b>Niv. {p.level}</b>
+            <Bar ratio={p.ratio} label="XP du niveau" thin />
+          </span>
+        </Link>
+        <div className="hud-counters">
+          <div className="hud-counter xp">
+            <span>XP</span>
+            <b>{nf.format(p.xp)}</b>
+          </div>
+          <div className="hud-counter flame">
+            <span>Série</span>
+            <b>{a.streak}</b>
+          </div>
+          <div className="hud-counter">
+            <span>Séances</span>
+            <b>{a.workoutsCompleted}</b>
+          </div>
+        </div>
       </header>
-      <main className="ax-main">{children}</main>
+      {children}
       <TabBar />
     </div>
   );

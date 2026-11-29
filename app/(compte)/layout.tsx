@@ -1,13 +1,12 @@
-import Link from "next/link";
-import "../app/app.css";
+import { Logo } from "@/components/game/Logo";
+import { NeonMap } from "@/components/game/NeonMap";
 
 export default function CompteLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="ax ax-auth">
-      <div className="ax-auth-inner">
-        <Link href="/" className="ax-wordmark" aria-label="AVENX, accueil">
-          AVENX
-        </Link>
+    <div className="gate">
+      <NeonMap seed={3} rotate={-20} player={null} title="Ville de nuit" />
+      <div className="gate-inner">
+        <Logo />
         {children}
       </div>
     </div>

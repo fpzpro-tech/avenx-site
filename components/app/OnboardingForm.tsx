@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Character } from "@/components/game/Character";
+import { RANKS } from "@/lib/game/levels";
 import { createClient } from "@/lib/supabase/client";
 
 type Values = {
@@ -48,7 +50,7 @@ function Chips({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="ax-chips" role="radiogroup" aria-label={name}>
+    <div className="options" role="radiogroup" aria-label={name}>
       {options.map((o) => (
         <button
           type="button"
@@ -122,10 +124,17 @@ export function OnboardingForm({ initial }: { initial: Values }) {
   }
 
   return (
-    <form className="ax-card ax-form" onSubmit={onSubmit}>
-      <p className="ax-kicker">Niveau 1 · Rookie</p>
+    <div className="create">
+      <div className="g-panel create-stage">
+        <span className="g-tag" style={{ ["--rank" as string]: RANKS[0].color }}>
+          Niv. 1 · Rookie
+        </span>
+        <Character rank={RANKS[0]} level={1} />
+      </div>
+    <form className="g-panel form" onSubmit={onSubmit}>
+      <p className="g-kicker gold">Étape 1 sur 1</p>
       <h1>Crée ton personnage</h1>
-      <p className="ax-muted">Cinq réponses et tu es prêt. Tu pourras tout changer plus tard.</p>
+      <p className="g-muted">Cinq réponses et tu entres dans le monde. Tu pourras tout changer plus tard.</p>
 
       <label>
         <span>Ton pseudo</span>
@@ -164,14 +173,16 @@ export function OnboardingForm({ initial }: { initial: Values }) {
       </fieldset>
 
       {error && (
-        <p className="ax-alert" role="alert">
+        <p className="alert" role="alert">
           {error}
         </p>
       )}
 
-      <button className="ax-btn" type="submit" disabled={pending}>
+      <button className="g-btn block xl" type="submit" disabled={pending}>
+        <span className="g-key">A</span>
         {pending ? "Création…" : "Entrer dans le monde"}
       </button>
     </form>
+    </div>
   );
 }

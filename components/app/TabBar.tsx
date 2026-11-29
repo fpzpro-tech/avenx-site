@@ -50,7 +50,7 @@ const TABS = [
 export function TabBar() {
   const path = usePathname();
   return (
-    <nav className="ax-tabbar" aria-label="Navigation de l'app">
+    <nav className="tabbar" aria-label="Navigation de l'app">
       {TABS.map((t) => {
         const active = t.href === "/app" ? path === "/app" : path.startsWith(t.href);
         return (

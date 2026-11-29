@@ -7,15 +7,16 @@ import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup" | "forgot" | "reset";
 
-const COPY: Record<Mode, { title: string; sub: string; cta: string }> = {
-  login: { title: "Connexion", sub: "Reprends là où tu t'étais arrêté.", cta: "Se connecter" },
+const COPY: Record<Mode, { title: string; sub: string; cta: string; kicker: string }> = {
+  login: { title: "Continuer", sub: "Reprends ta partie là où tu l'as laissée.", cta: "Continuer", kicker: "Joueur existant" },
   signup: {
-    title: "Crée ton athlète",
+    title: "Nouvelle partie",
     sub: "Niveau 1, rang Rookie. Ta première séance peut démarrer dans deux minutes.",
-    cta: "Créer mon compte",
+    cta: "Lancer la partie",
+    kicker: "Saison 01 · Inscription gratuite",
   },
-  forgot: { title: "Mot de passe oublié", sub: "On t'envoie un lien pour en choisir un nouveau.", cta: "Envoyer le lien" },
-  reset: { title: "Nouveau mot de passe", sub: "Choisis un mot de passe d'au moins 8 caractères.", cta: "Enregistrer" },
+  forgot: { title: "Mot de passe oublié", sub: "On t'envoie un lien pour en choisir un nouveau.", cta: "Envoyer le lien", kicker: "Récupération" },
+  reset: { title: "Nouveau mot de passe", sub: "Choisis un mot de passe d'au moins 8 caractères.", cta: "Enregistrer", kicker: "Sécurité" },
 };
 
 function translateError(message: string) {
@@ -89,9 +90,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <form className="ax-card ax-form" onSubmit={onSubmit} noValidate>
+    <form className="g-panel form g-bracket" onSubmit={onSubmit} noValidate>
+      <p className="g-kicker gold">{copy.kicker}</p>
       <h1>{copy.title}</h1>
-      <p className="ax-muted">{copy.sub}</p>
+      <p className="g-muted">{copy.sub}</p>
 
       {mode !== "reset" && (
         <label>
@@ -122,36 +124,37 @@ export function AuthForm({ mode }: { mode: Mode }) {
       )}
 
       {error && (
-        <p className="ax-alert" role="alert">
+        <p className="alert" role="alert">
           {error}
         </p>
       )}
       {info && (
-        <p className="ax-note" role="status">
+        <p className="note" role="status">
           {info}
         </p>
       )}
 
-      <button className="ax-btn" type="submit" disabled={pending}>
-        {pending ? "Un instant…" : copy.cta}
+      <button className="g-btn block xl" type="submit" disabled={pending}>
+        <span className="g-key">A</span>
+        {pending ? "Chargement…" : copy.cta}
       </button>
 
-      <div className="ax-form-links">
+      <div className="form-links">
         {mode === "login" && (
           <>
-            <Link href="/inscription">Pas encore de compte ? Inscris-toi</Link>
-            <Link href="/mot-de-passe-oublie">Mot de passe oublié</Link>
+            <Link className="g-link" href="/inscription">Pas encore de compte ? Nouvelle partie</Link>
+            <Link className="g-link" href="/mot-de-passe-oublie">Mot de passe oublié</Link>
           </>
         )}
         {mode === "signup" && (
           <>
-            <Link href="/connexion">Déjà un compte (app iPhone comprise) ? Connecte-toi</Link>
-            <span className="ax-muted">
+            <Link className="g-link" href="/connexion">Déjà un compte, même sur l&apos;app iPhone ? Continuer</Link>
+            <span className="g-muted">
               En créant un compte, tu confirmes avoir 16 ans ou plus.
             </span>
           </>
         )}
-        {mode === "forgot" && <Link href="/connexion">Retour à la connexion</Link>}
+        {mode === "forgot" && <Link className="g-link" href="/connexion">Retour à la connexion</Link>}
       </div>
     </form>
   );

@@ -1,12 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { Archivo, JetBrains_Mono, Teko } from "next/font/google";
 import { RegisterServiceWorker } from "@/components/app/RegisterServiceWorker";
 import "./globals.css";
+import "./game.css";
 
 const archivo = Archivo({
   variable: "--font-archivo",
   subsets: ["latin"],
   axes: ["wdth"],
+});
+
+const teko = Teko({
+  variable: "--font-teko",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -54,7 +61,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${archivo.variable} ${jetbrainsMono.variable}`}>
+    <html lang="fr" className={`${archivo.variable} ${teko.variable} ${jetbrainsMono.variable}`}>
       <body>
         {children}
         <RegisterServiceWorker />

@@ -1,76 +1,118 @@
 import Link from "next/link";
-import { Character } from "@/components/app/Character";
-import { XpBar } from "@/components/app/XpBar";
-import { GOAL_LABELS, getAthlete } from "@/lib/game/profile";
+import { Bar } from "@/components/game/Bar";
+import { Character } from "@/components/game/Character";
+import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
+import { getAthlete } from "@/lib/game/profile";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
 export default async function AccueilPage() {
   const a = (await getAthlete())!;
   const p = a.progress;
-  const firstSession = a.workoutsCompleted === 0;
+  const first = a.workoutsCompleted === 0;
 
   return (
-    <>
-      <section className="ax-hero" style={{ ["--rank" as string]: p.rank.color }}>
-        <div className="ax-hero-text">
-          <p className="ax-kicker">Saison 01 · Premier hiver</p>
-          <h1>{a.username}</h1>
-          <p className="ax-rank">
-            Rang {p.rank.name} · Niveau {p.level}
-          </p>
-          <XpBar ratio={p.ratio} label="Progression vers le niveau suivant" />
-          <p className="ax-mono ax-muted">
-            {nf.format(p.xp)} / {nf.format(p.nextLevelXp)} XP · encore {nf.format(p.remaining)}
-          </p>
+    <main className="screen">
+      <p className="g-kicker pink rise">Saison 01 · L&apos;hiver des titans</p>
+
+      <section className="g-panel player rise" style={{ ["--rank" as string]: p.rank.color }}>
+        <div className="player-portrait">
+          <Character rank={p.rank} level={p.level} platform={false} />
         </div>
-        <Character rank={p.rank} level={p.level} />
+        <div className="player-info">
+          <p className="g-kicker">Rang {p.rank.name}</p>
+          <p className="player-level">
+            <small>Level</small>
+            {p.level}
+          </p>
+          <p className="player-name">{a.username}</p>
+          <Bar ratio={p.ratio} label="Progression vers le niveau suivant" />
+          <p className="player-xp">
+            {nf.format(p.xp)} / {nf.format(p.nextLevelXp)} XP
+          </p>
+          <p className="player-place">Choisis ta salle pour entrer au classement</p>
+        </div>
       </section>
 
-      <Link href="/app/training" className="ax-btn ax-btn-xl">
-        {firstSession ? "Démarrer ma première séance" : "Démarrer ma séance"}
+      <Link href="/app/training" className="g-btn xl block rise">
+        <span className="g-key">A</span>
+        {first ? "Lancer ma première séance" : "Démarrer ma séance"}
       </Link>
 
-      <section className="ax-stats" aria-label="Tes chiffres">
-        <div>
-          <span className="ax-mono ax-muted">Séances</span>
-          <strong>{nf.format(a.workoutsCompleted)}</strong>
+      <section className="tiles rise" aria-label="Tes chiffres">
+        <div className="g-panel tile gold">
+          <span>XP total</span>
+          <b>{nf.format(p.xp)}</b>
         </div>
-        <div>
-          <span className="ax-mono ax-muted">Série</span>
-          <strong>{a.streak} j</strong>
+        <div className="g-panel tile orange">
+          <span>Série</span>
+          <b>
+            {a.streak}
+            <small>j</small>
+          </b>
         </div>
-        <div>
-          <span className="ax-mono ax-muted">Objectif</span>
-          <strong className="small">{GOAL_LABELS[a.goal ?? ""] ?? "À définir"}</strong>
+        <div className="g-panel tile green">
+          <span>Séances</span>
+          <b>{a.workoutsCompleted}</b>
         </div>
       </section>
 
-      <section className="ax-section">
-        <h2>Missions</h2>
-        <ul className="ax-missions">
+      <Link href="/app/monde" className="g-panel radar-card rise" aria-label="Ouvrir la carte du monde">
+        <div className="radar">
+          <NeonMap seed={11} markers={DEMO_MARKERS.slice(0, 5)} title="Mini-carte" />
+        </div>
+        <div className="radar-text">
+          <p className="g-kicker gold">Monde</p>
+          <h2>Ton territoire t&apos;attend</h2>
+          <p className="g-muted">Salles, spots et couronnes autour de toi.</p>
+          <span className="g-link">Ouvrir la carte →</span>
+        </div>
+      </Link>
+
+      <section className="rise">
+        <div className="g-panel-head">
+          <h2>Missions actives</h2>
+          <span className="g-mono g-muted">2 en cours</span>
+        </div>
+        <ul className="quests">
           <li>
-            <Link href="/app/monde">
-              <span className="ax-mission-xp">+50 XP</span>
-              <span>
-                <strong>Choisis ta salle</strong>
-                <span className="ax-muted">Rejoins ton territoire et représente-le au classement.</span>
+            <Link href="/app/monde" className="g-panel quest">
+              <span className="quest-icon">
+                <span>!</span>
               </span>
+              <span>
+                <strong>Revendique ta salle</strong>
+                <p>Choisis ta salle principale et représente-la.</p>
+              </span>
+              <span className="g-tag g-xp">+50 XP</span>
             </Link>
           </li>
           <li>
-            <Link href="/app/training">
-              <span className="ax-mission-xp">{firstSession ? "+200 XP" : "+100 XP"}</span>
-              <span>
-                <strong>{firstSession ? "Termine ta première séance" : "Termine une séance"}</strong>
-                <span className="ax-muted">
-                  {firstSession ? "Et débloque ton premier trophée." : "Chaque séance fait monter ton personnage."}
-                </span>
+            <Link href="/app/training" className="g-panel quest">
+              <span className="quest-icon violet">
+                <span>⚡</span>
               </span>
+              <span>
+                <strong>{first ? "Premier sang" : "Séance du jour"}</strong>
+                <p>{first ? "Termine ta première séance et débloque un trophée." : "Chaque séance fait évoluer ton personnage."}</p>
+              </span>
+              <span className="g-tag g-xp">{first ? "+200 XP" : "+100 XP"}</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/app/training" className="g-panel quest">
+              <span className="quest-icon gold">
+                <span>★</span>
+              </span>
+              <span>
+                <strong>Équipe ton arsenal</strong>
+                <p>Coche les appareils de ta salle pour un programme sur mesure.</p>
+              </span>
+              <span className="g-tag g-xp">+30 XP</span>
             </Link>
           </li>
         </ul>
       </section>
-    </>
+    </main>
   );
 }

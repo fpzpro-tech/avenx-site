@@ -8,7 +8,7 @@ export function LogoutButton() {
   return (
     <button
       type="button"
-      className="ax-btn ghost"
+      className="g-btn ghost block"
       onClick={async () => {
         await createClient().auth.signOut();
         router.replace("/");

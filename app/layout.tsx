@@ -1,25 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono, Teko } from "next/font/google";
+import localFont from "next/font/local";
 import { RegisterServiceWorker } from "@/components/app/RegisterServiceWorker";
 import "./globals.css";
 import "./game.css";
 
-const archivo = Archivo({
+// Polices hébergées avec le site (licence OFL) : le build ne dépend plus de Google Fonts.
+const archivo = localFont({
+  src: "./fonts/archivo.woff2",
   variable: "--font-archivo",
-  subsets: ["latin"],
-  axes: ["wdth"],
+  weight: "100 900",
+  display: "swap",
 });
 
-const teko = Teko({
+const teko = localFont({
+  src: "./fonts/teko.woff2",
   variable: "--font-teko",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "300 700",
+  display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: "100 800",
+  display: "swap",
 });
 
 export const viewport: Viewport = {

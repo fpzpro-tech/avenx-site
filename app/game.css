@@ -341,3 +341,4 @@ button { font: inherit; color: inherit; }
 .gm .world-ui > div:first-child { max-width: 560px; width: 100%; }
 .gm.app .world-ui { bottom: calc(118px + env(safe-area-inset-bottom)); }
 .gm.public .world-ui { bottom: 34px; }
+@media (max-width: 760px) { .l-nav > .l-login { margin-left: auto; } }

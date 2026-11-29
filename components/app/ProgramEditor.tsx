@@ -234,6 +234,13 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
       {current.note && <p className="g-muted prog-note">{current.note}</p>}
       {error && <p className="gm-error">{error}</p>}
 
+      {!editing && (
+        <Link className="g-btn xl block" href={`/app/seance?p=${current.id}&s=${encodeURIComponent(s.sessionId)}`}>
+          <span className="g-key">A</span>
+          Lancer cette séance
+        </Link>
+      )}
+
       <div className="gm-actions">
         {canEdit && !editing && (
           <button className="g-btn ghost" onClick={() => setEditing(true)}>

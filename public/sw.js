@@ -1,6 +1,7 @@
-/* AVENX service worker v1 : installation PWA, ressources statiques en cache, page hors ligne.
-   La sauvegarde des séances hors connexion (IndexedDB + synchro) arrive avec le suivi de séance. */
-const VERSION = "avenx-v1";
+/* AVENX service worker v2 : installation PWA, ressources statiques en cache, page hors ligne.
+   La page de séance est gardée en cache pour pouvoir la rouvrir sans réseau ; le journal de séance
+   et les séances à envoyer vivent dans le localStorage (voir lib/training/live.ts). */
+const VERSION = "avenx-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = ["/hors-ligne", "/icons/icon-192.png", "/icons/icon-512.png", "/brand/logo.png"];
 
@@ -25,6 +26,22 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/auth/") || url.pathname.startsWith("/api/")) return;
 
   // Pages : toujours le réseau (données de compte à jour), page hors ligne en secours.
+  // La séance en cours : réseau d'abord, dernière version en cache si la salle n'a pas de réseau.
+  if (req.mode === "navigate" && url.pathname === "/app/seance") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(`${VERSION}-pages`).then((c) => c.put("/app/seance", copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match("/app/seance").then((r) => r || caches.match("/hors-ligne"))),
+    );
+    return;
+  }
+
   if (req.mode === "navigate") {
     event.respondWith(fetch(req).catch(() => caches.match("/hors-ligne")));
     return;

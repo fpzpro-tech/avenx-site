@@ -1,0 +1,67 @@
+import { redirect } from "next/navigation";
+import { LiveSession } from "@/components/app/LiveSession";
+import { getAthlete } from "@/lib/game/profile";
+import { readProgram } from "@/lib/training/generate";
+import { oneRm, type PreviousBest } from "@/lib/training/live";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata = { title: "Séance en cours" };
+
+type Compact = { id: string; n?: string; s: [number | null, number][] };
+
+export default async function SeancePage({ searchParams }: { searchParams: Promise<{ p?: string; s?: string }> }) {
+  const { p, s } = await searchParams;
+  const a = (await getAthlete())!;
+  const supabase = await createClient();
+
+  let query = supabase.from("ai_weekly_programs").select("id, program_json").eq("user_id", a.userId);
+  query = p
+    ? query.eq("id", p)
+    : query.order("week_number", { ascending: false }).order("generated_at", { ascending: false });
+  const { data: program } = await query.limit(1).maybeSingle();
+  const parsed = program ? readProgram(program.program_json) : null;
+  if (!program || !parsed?.sessions.length) redirect("/app/training");
+
+  // Dernières séances : records par exercice et prochaine séance du programme.
+  const { data: history } = await supabase
+    .from("xp_events")
+    .select("metadata, created_at")
+    .eq("user_id", a.userId)
+    .eq("source", "workout_completed")
+    .order("created_at", { ascending: false })
+    .limit(40);
+
+  const previous: PreviousBest = {};
+  let lastSession: string | null = null;
+  for (const row of history ?? []) {
+    const m = (row.metadata ?? {}) as { log?: Compact[]; performed_date?: string; session_id?: string; program_id?: string };
+    if (!lastSession && m.program_id === String(program.id) && m.session_id) lastSession = m.session_id;
+    const date = m.performed_date ?? String(row.created_at).slice(0, 10);
+    for (const e of Array.isArray(m.log) ? m.log : []) {
+      for (const [kg, reps] of Array.isArray(e.s) ? e.s : []) {
+        const cur = previous[e.id];
+        // On garde la série la plus récente comme référence, et la meilleure de ce jour-là.
+        if (!cur || (cur.date === date && oneRm(kg, reps) > oneRm(cur.kg, cur.reps))) previous[e.id] = { kg, reps, date };
+      }
+    }
+  }
+
+  const sessions = parsed.sessions;
+  let index = s ? sessions.findIndex((x) => x.sessionId === s) : -1;
+  if (index < 0) {
+    const last = sessions.findIndex((x) => x.sessionId === lastSession);
+    index = last >= 0 ? (last + 1) % sessions.length : 0;
+  }
+
+  return (
+    <main className="screen">
+      <LiveSession
+        userId={a.userId}
+        gymId={a.gym?.id ?? null}
+        programId={String(program.id)}
+        session={sessions[index]}
+        previous={previous}
+      />
+    </main>
+  );
+}

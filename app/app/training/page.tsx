@@ -67,14 +67,12 @@ export default async function TrainingPage() {
         )}
       </section>
 
-      <section className="g-panel pad locked rise">
+      <section className="g-panel pad rise">
         <p className="g-kicker">Mode séance</p>
-        <h2 className="g-title" style={{ fontSize: 30, margin: "6px 0 8px" }}>
-          Suivi en direct
-        </h2>
-        <p className="g-muted">
-          Charges, répétitions, RPE, minuteur de repos, records et XP gagnée à chaque série. Même sans réseau, rien
-          n&apos;est perdu.
+        <p className="g-muted" style={{ marginTop: 6 }}>
+          Pendant la séance, note tes charges et répétitions à chaque série. Le minuteur de repos se lance tout seul,
+          ta charge de la dernière fois s&apos;affiche, et chaque record rapporte de l&apos;XP. Sans réseau, la séance
+          est gardée sur ton téléphone et envoyée au retour de la connexion.
         </p>
       </section>
     </main>

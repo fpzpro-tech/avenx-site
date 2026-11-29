@@ -1,0 +1,411 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ProgramSession } from "@/lib/training/generate";
+import {
+  bestOf,
+  flushPending,
+  loadLive,
+  loadLocalBests,
+  loadPending,
+  rememberBests,
+  saveWorkout,
+  storeLive,
+  storePending,
+  summarize,
+  XP_PER_SET,
+  type PreviousBest,
+  type WorkoutLog,
+} from "@/lib/training/live";
+import { createClient } from "@/lib/supabase/client";
+
+type Props = {
+  userId: string;
+  gymId: string | null;
+  programId: string | null;
+  session: ProgramSession;
+  previous: PreviousBest;
+};
+
+const firstNumber = (reps: string) => {
+  const n = parseInt(reps, 10);
+  return Number.isFinite(n) ? n : 10;
+};
+
+function fresh(p: Props): WorkoutLog {
+  return {
+    key: `${p.programId ?? "libre"}:${p.session.sessionId}`,
+    programId: p.programId,
+    sessionId: p.session.sessionId,
+    focus: p.session.focus,
+    startedAt: Date.now(),
+    warmupDone: p.session.warmup.length === 0,
+    exercises: p.session.mainBlock.map((it) => ({
+      exerciseId: it.exerciseId,
+      name: it.name,
+      sets: Array.from({ length: it.sets }, () => ({ kg: null, reps: firstNumber(it.reps), done: false })),
+    })),
+  };
+}
+
+function beep() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    [0, 0.18, 0.36].forEach((t, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = i === 2 ? 1320 : 880;
+      g.gain.setValueAtTime(0.18, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.15);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + t);
+      o.stop(ctx.currentTime + t + 0.16);
+    });
+  } catch {
+    // pas de son disponible
+  }
+}
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+
+export function LiveSession(props: Props) {
+  const { userId, gymId, session } = props;
+  const router = useRouter();
+  const [log, setLog] = useState<WorkoutLog>(() => fresh(props));
+  const [current, setCurrent] = useState(0);
+  const [rest, setRest] = useState<{ until: number; total: number } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [toast, setToast] = useState<string | null>(null);
+  const [result, setResult] = useState<(ReturnType<typeof summarize> & { saved: boolean }) | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const restored = useRef(false);
+
+  // Meilleures séries connues : serveur + téléphone.
+  const previous = useMemo<PreviousBest>(() => ({ ...props.previous }), [props.previous]);
+  const [localBests, setLocalBests] = useState<PreviousBest>({});
+
+  // Reprise d'une séance interrompue et envoi des séances en attente.
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const saved = loadLive();
+    const key = `${props.programId ?? "libre"}:${session.sessionId}`;
+    queueMicrotask(() => {
+      if (saved && saved.key === key && Date.now() - saved.startedAt < 6 * 3600 * 1000) setLog(saved);
+      setLocalBests(loadLocalBests());
+    });
+    const supabase = createClient();
+    flushPending(supabase).catch(() => {});
+    const online = () => flushPending(supabase).catch(() => {});
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, [props.programId, session.sessionId]);
+
+  useEffect(() => {
+    storeLive(result ? null : log);
+  }, [log, result]);
+
+  // Horloge (chrono de séance et minuteur de repos).
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, []);
+
+  const restLeft = rest ? Math.ceil((rest.until - now) / 1000) : 0;
+  useEffect(() => {
+    if (rest && restLeft <= 0) {
+      navigator.vibrate?.([200, 100, 200]);
+      beep();
+      queueMicrotask(() => setRest(null));
+    }
+  }, [rest, restLeft]);
+
+  const best = useCallback(
+    (id: string) => {
+      const a = previous[id];
+      const b = localBests[id];
+      if (!a) return b;
+      if (!b) return a;
+      return a.date >= b.date ? a : b;
+    },
+    [previous, localBests],
+  );
+
+  const ex = log.exercises[current];
+  const plan = session.mainBlock[current];
+  const total = log.exercises.reduce((n, e) => n + e.sets.length, 0);
+  const done = log.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
+  const elapsed = Math.floor((now - log.startedAt) / 1000);
+
+  function update(setIdx: number, change: Partial<WorkoutLog["exercises"][number]["sets"][number]>) {
+    setLog((l) => ({
+      ...l,
+      exercises: l.exercises.map((e, i) =>
+        i !== current ? e : { ...e, sets: e.sets.map((s, j) => (j === setIdx ? { ...s, ...change } : s)) },
+      ),
+    }));
+  }
+
+  function validate(setIdx: number) {
+    const s = ex.sets[setIdx];
+    if (s.done) {
+      update(setIdx, { done: false });
+      return;
+    }
+    // La charge saisie se propage aux séries suivantes encore vides.
+    setLog((l) => ({
+      ...l,
+      exercises: l.exercises.map((e, i) =>
+        i !== current
+          ? e
+          : {
+              ...e,
+              sets: e.sets.map((x, j) => (j === setIdx ? { ...x, done: true } : j > setIdx && !x.done && x.kg === null ? { ...x, kg: s.kg } : x)),
+            },
+      ),
+    }));
+    setToast(`+${XP_PER_SET} XP`);
+    setTimeout(() => setToast(null), 1200);
+    const last = setIdx === ex.sets.length - 1;
+    const secs = plan?.restSeconds ?? 90;
+    if (last && current < log.exercises.length - 1) {
+      setRest({ until: Date.now() + secs * 1000, total: secs });
+      setCurrent(current + 1);
+    } else if (!last) {
+      setRest({ until: Date.now() + secs * 1000, total: secs });
+    }
+  }
+
+  function addSet() {
+    setLog((l) => ({
+      ...l,
+      exercises: l.exercises.map((e, i) =>
+        i !== current ? e : { ...e, sets: [...e.sets, { ...(e.sets.at(-1) ?? { kg: null, reps: 10 }), done: false }] },
+      ),
+    }));
+  }
+
+  async function finish() {
+    setFinishing(true);
+    const prevAll: PreviousBest = { ...localBests, ...previous };
+    const summary = summarize(log, prevAll);
+    const input = { userId, gymId, log, summary };
+    let saved = false;
+    if (navigator.onLine !== false) {
+      // Réseau lent ou coupé en salle : au bout de 8 s on garde la séance sur le téléphone.
+      // Si l'envoi finit quand même, le renvoi plus tard ne la comptera pas deux fois.
+      const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 8000));
+      saved = await Promise.race([saveWorkout(createClient(), input).catch(() => false), timeout]);
+    }
+    if (!saved) storePending([...loadPending(), input]);
+    rememberBests(bestOf(log));
+    storeLive(null);
+    setFinishing(false);
+    setRest(null);
+    setResult({ ...summary, saved });
+    router.refresh();
+  }
+
+  function abandon() {
+    storeLive(null);
+    router.push("/app/training");
+  }
+
+  if (result) {
+    return (
+      <section className="live-end rise">
+        <p className="g-kicker gold">Mission accomplie</p>
+        <h1 className="g-title">+{result.xp} XP</h1>
+        <div className="tiles">
+          <div className="g-panel tile">
+            <span>Durée</span>
+            <b>
+              {result.minutes}
+              <small>min</small>
+            </b>
+          </div>
+          <div className="g-panel tile gold">
+            <span>Séries</span>
+            <b>{result.sets}</b>
+          </div>
+          <div className="g-panel tile green">
+            <span>Volume</span>
+            <b>
+              {result.volume.toLocaleString("fr-FR")}
+              <small>kg</small>
+            </b>
+          </div>
+        </div>
+        {result.records.length > 0 && (
+          <div className="g-panel pad live-records">
+            <p className="g-kicker pink">Nouveaux records</p>
+            <ul>
+              {result.records.map((r) => (
+                <li key={r.name}>
+                  <b>{r.name}</b> {r.kg ? `${r.kg} kg × ${r.reps}` : `${r.reps} reps`}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="g-muted">
+          {result.saved
+            ? "Séance enregistrée. Ton XP et ta série de jours sont à jour, aussi dans l'app iPhone."
+            : "Pas de réseau : la séance est gardée sur ton téléphone et sera envoyée dès que la connexion revient."}
+        </p>
+        <Link href="/app" className="g-btn xl block">
+          Retour à la base
+        </Link>
+      </section>
+    );
+  }
+
+  if (!log.warmupDone) {
+    return (
+      <section className="live rise">
+        <div className="live-head">
+          <p className="g-kicker gold">{session.dayLabel} · Échauffement</p>
+          <span className="g-mono">{mmss(elapsed)}</span>
+        </div>
+        <h1 className="g-title live-title">{session.focus}</h1>
+        <ol className="g-panel live-warm">
+          {session.warmup.map((w, i) => (
+            <li key={i}>
+              <b>{w.name}</b>
+              <span>
+                {w.sets > 1 ? `${w.sets} × ` : ""}
+                {w.reps}
+              </span>
+              {w.notes && <small>{w.notes}</small>}
+            </li>
+          ))}
+        </ol>
+        <button className="g-btn xl block" onClick={() => setLog((l) => ({ ...l, warmupDone: true, startedAt: l.startedAt }))}>
+          <span className="g-key">A</span>
+          Échauffé, on attaque
+        </button>
+        <button className="live-quit" onClick={abandon}>
+          Abandonner la séance
+        </button>
+      </section>
+    );
+  }
+
+  const prevBest = ex ? best(ex.exerciseId) : undefined;
+  const allDone = done === total;
+
+  return (
+    <section className="live">
+      <div className="live-head">
+        <p className="g-kicker gold">
+          {session.dayLabel} · {session.focus}
+        </p>
+        <span className="g-mono">{mmss(elapsed)}</span>
+      </div>
+      <div className="live-progress" aria-label={`${done} séries sur ${total}`}>
+        <i style={{ width: `${(done / Math.max(1, total)) * 100}%` }} />
+      </div>
+
+      <div className="live-steps" role="tablist" aria-label="Exercices">
+        {log.exercises.map((e, i) => {
+          const complete = e.sets.every((s) => s.done);
+          return (
+            <button
+              key={i}
+              role="tab"
+              aria-selected={i === current}
+              className={`${i === current ? "on" : ""}${complete ? " ok" : ""}`}
+              onClick={() => setCurrent(i)}
+            >
+              {complete ? "✓" : i + 1}
+            </button>
+          );
+        })}
+      </div>
+
+      {ex && (
+        <article className="g-panel live-card g-bracket">
+          <p className="g-kicker">
+            Exercice {current + 1}/{log.exercises.length} · objectif {plan?.sets ?? ex.sets.length}×{plan?.reps ?? "10"}
+          </p>
+          <h1 className="live-title">{ex.name}</h1>
+          <p className="live-prev">
+            {prevBest
+              ? `Dernière fois : ${prevBest.kg ? `${prevBest.kg} kg × ` : ""}${prevBest.reps} reps`
+              : "Première fois : choisis une charge où tu gardes 2 répétitions en réserve."}
+          </p>
+
+          <div className="live-sets">
+            <div className="live-row live-row-h">
+              <span>Série</span>
+              <span>kg</span>
+              <span>Reps</span>
+              <span />
+            </div>
+            {ex.sets.map((s, j) => (
+              <div key={j} className={`live-row${s.done ? " done" : ""}`}>
+                <span className="live-n">{j + 1}</span>
+                <input
+                  inputMode="decimal"
+                  aria-label={`Charge série ${j + 1}`}
+                  placeholder={prevBest?.kg ? String(prevBest.kg) : "—"}
+                  value={s.kg ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(",", ".");
+                    update(j, { kg: v === "" ? null : Math.min(999, Number(v) || 0) });
+                  }}
+                />
+                <input
+                  inputMode="numeric"
+                  aria-label={`Répétitions série ${j + 1}`}
+                  value={s.reps}
+                  onChange={(e) => update(j, { reps: Math.min(999, parseInt(e.target.value, 10) || 0) })}
+                />
+                <button className="live-check" onClick={() => validate(j)} aria-label={s.done ? "Annuler la série" : "Valider la série"}>
+                  {s.done ? "✓" : ""}
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="live-tools">
+            <button onClick={addSet}>+ Ajouter une série</button>
+            {current < log.exercises.length - 1 && <button onClick={() => setCurrent(current + 1)}>Exercice suivant →</button>}
+          </div>
+        </article>
+      )}
+
+      <button className={`g-btn xl block${allDone ? " gold" : " ghost"}`} onClick={finish} disabled={finishing || done === 0}>
+        {finishing ? "Enregistrement…" : allDone ? "Terminer la séance" : `Terminer (${done}/${total} séries)`}
+      </button>
+      <button className="live-quit" onClick={abandon}>
+        Abandonner la séance
+      </button>
+
+      {toast && <div className="live-toast">{toast}</div>}
+
+      {rest && restLeft > 0 && (
+        <div className="live-rest" role="timer" aria-live="polite">
+          <p className="g-kicker">Repos</p>
+          <div className="live-ring" style={{ ["--p" as string]: `${(restLeft / rest.total) * 100}%` }}>
+            <b>{mmss(restLeft)}</b>
+          </div>
+          {ex && <p className="live-next">Ensuite : {ex.name}</p>}
+          <div className="gm-actions">
+            <button className="g-btn ghost" onClick={() => setRest({ ...rest, until: rest.until - 15000 })}>
+              −15 s
+            </button>
+            <button className="g-btn ghost" onClick={() => setRest({ ...rest, until: rest.until + 15000, total: rest.total + 15 })}>
+              +15 s
+            </button>
+            <button className="g-btn gold" onClick={() => setRest(null)}>
+              Passer
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

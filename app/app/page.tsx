@@ -40,7 +40,7 @@ export default async function AccueilPage() {
         </div>
       </section>
 
-      <Link href="/app/training" className="g-btn xl block rise">
+      <Link href="/app/seance" className="g-btn xl block rise">
         <span className="g-key">A</span>
         {first ? "Lancer ma première séance" : "Démarrer ma séance"}
       </Link>

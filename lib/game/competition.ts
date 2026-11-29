@@ -201,6 +201,11 @@ export async function getMissions(supabase: SupabaseClient, career: Career): Pro
 
 /** Récupère la récompense d'une mission réussie (même format que l'app native). */
 export async function claimMission(supabase: SupabaseClient, userId: string, m: Mission) {
+  // La base vérifie elle-même la progression (avenx_claim_challenge).
+  const { data: rpc, error: rpcErr } = await supabase.rpc("avenx_claim_challenge", { p_challenge_id: m.id });
+  if (!rpcErr) return Boolean((rpc as { ok?: boolean } | null)?.ok);
+  if (rpcErr.code !== "PGRST202" && rpcErr.code !== "42883") return false;
+
   const sourceId = `challenge:${m.id}:${m.periodKey}`;
   const { error } = await supabase.from("xp_events").insert({
     user_id: userId,

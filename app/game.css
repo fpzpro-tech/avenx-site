@@ -540,3 +540,16 @@ button { font: inherit; color: inherit; }
 .adm-tabs a { flex: 1 1 0; min-width: 0; padding: 10px 6px; }
 .adm-tabs a b { font-size: 19px; }
 .adm-card.solo { grid-template-columns: 1fr; }
+
+/* ---------- Confidentialité ---------- */
+.priv { display: grid; gap: 8px; }
+.priv-row { --cut: 12px; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 14px; cursor: pointer; }
+.priv-row strong { display: block; font: 600 22px/1 var(--game); text-transform: uppercase; letter-spacing: .03em; }
+.priv-row small { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+.priv-row input { appearance: none; width: 52px; height: 30px; border-radius: 15px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); position: relative; cursor: pointer; transition: background .15s; }
+.priv-row input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.priv-row input:checked { background: var(--violet); box-shadow: 0 0 12px rgba(139,92,246,.5); }
+.priv-row input:checked::after { transform: translateX(22px); background: #fff; }
+.priv-row input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.priv-state { min-height: 16px; color: var(--green-2); }
+.priv-info ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--muted); line-height: 1.45; }

@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Séance en direct : journal des séries, calcul de l'XP et enregistrement.
- * L'enregistrement reprend ce que fait l'app native (workout_sessions, xp_events,
- * user_progress, public_profiles) pour que les deux apps restent synchronisées.
+ * L'enregistrement passe par la fonction serveur avenx_record_workout ; à défaut, il reprend ce que
+ * fait l'app native (xp_events, user_progress, public_profiles) pour que les deux apps restent synchronisées.
  */
 
 export type SetLog = { kg: number | null; reps: number; done: boolean };
@@ -67,8 +67,27 @@ export type FinishInput = {
 
 /** Enregistre la séance. Renvoie false si le réseau ou Supabase a échoué (à réessayer). */
 export async function saveWorkout(supabase: SupabaseClient, { userId, gymId, log, summary }: FinishInput) {
+  const compact = log.exercises.map((e) => ({
+    id: e.exerciseId,
+    n: e.name,
+    s: e.sets.filter((s) => s.done).map((s) => [s.kg, s.reps]),
+  }));
+
+  // 0. Calcul par le serveur (avenx_record_workout) : XP, records et plafonds anti-triche.
+  const { data: rpc, error: rpcErr } = await supabase.rpc("avenx_record_workout", {
+    p_session_id: log.sessionId,
+    p_started_at: new Date(log.startedAt).toISOString(),
+    p_minutes: summary.minutes,
+    p_gym_id: gymId,
+    p_program_id: log.programId,
+    p_focus: log.focus,
+    p_log: compact,
+  });
+  if (!rpcErr) return Boolean((rpc as { ok?: boolean } | null)?.ok) || (rpc as { reason?: string } | null)?.reason === "empty";
+  // Fonction pas encore installée : on garde l'ancien enregistrement côté client.
+  if (rpcErr.code !== "PGRST202" && rpcErr.code !== "42883") return false;
+
   const date = new Date(log.startedAt).toISOString().slice(0, 10);
-  const names = log.exercises.filter((e) => e.sets.some((s) => s.done)).map((e) => e.name);
 
   // 1. XP (clé unique : une même séance n'est jamais comptée deux fois).
   const sourceId = `workout:${userId}:${log.sessionId}:${log.startedAt}`;
@@ -80,12 +99,6 @@ export async function saveWorkout(supabase: SupabaseClient, { userId, gymId, log
     .maybeSingle();
   if (readErr) return false;
   if (existing) return true;
-
-  const compact = log.exercises.map((e) => ({
-    id: e.exerciseId,
-    n: e.name,
-    s: e.sets.filter((s) => s.done).map((s) => [s.kg, s.reps]),
-  }));
   const { error: xpErr } = await supabase.from("xp_events").insert({
     user_id: userId,
     source: "workout_completed",
@@ -109,14 +122,7 @@ export async function saveWorkout(supabase: SupabaseClient, { userId, gymId, log
   });
   if (xpErr) return false;
 
-  // 2. Historique de séances (lu par l'app native).
-  await supabase.from("workout_sessions").insert({
-    user_id: userId,
-    spot_id: gymId ? `gym:${gymId}` : null,
-    duration_minutes: Math.min(600, summary.minutes),
-    exercises: names.length ? names : [log.focus || "Séance"],
-    performed_at: new Date(log.startedAt).toISOString(),
-  });
+  // workout_sessions n'est pas rempli : spot_id y est obligatoire et ne peut désigner qu'un spot, pas une salle.
 
   // 3. Progression : XP, nombre de séances et série de jours.
   const { data: prog } = await supabase

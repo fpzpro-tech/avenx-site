@@ -1,23 +1,26 @@
 import Link from "next/link";
 import { CategoryPicker } from "@/components/app/CategoryPicker";
 import { RankEmblem } from "@/components/game/RankEmblem";
-import {
-  SCORE_PARTS,
-  daysLeftInMonth,
-  getGymBoard,
-  getHallOfFame,
-  monthLabel,
-  type BoardEntry,
-} from "@/lib/game/competition";
+import { SCORE_PARTS, daysLeftInMonth, getGymBoard, getHallOfFame, monthLabel, type BoardEntry } from "@/lib/game/competition";
 import { progressFromXp } from "@/lib/game/levels";
+import { PremiumGate } from "@/components/app/PremiumGate";
 import { getAthlete } from "@/lib/game/profile";
+import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
 function Crown({ className = "crown" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      className={className}
+      viewBox="0 0 48 48"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M8 34 5 14l11 9 8-13 8 13 11-9-3 20z" />
       <path d="M8 40h32" strokeLinecap="round" />
     </svg>
@@ -46,6 +49,8 @@ function Throne({ title, who, tone }: { title: string; who: BoardEntry | null; t
 
 export default async function SocialPage() {
   const me = (await getAthlete())!;
+  const { premium } = await getPremium();
+  const star = premium ? "" : " ★";
   const supabase = await createClient();
   const [france, board, hall] = await Promise.all([
     supabase
@@ -81,7 +86,7 @@ export default async function SocialPage() {
 
       <Link href="/app/social/binome" className="g-panel pad fig-cta rise">
         <span>
-          <span className="g-kicker gold">Trouve ton binôme</span>
+          <span className="g-kicker gold">Trouve ton binôme{star}</span>
           <b>Un partenaire de ta salle ou de ta ville, aux mêmes créneaux que toi</b>
         </span>
         <span aria-hidden>›</span>
@@ -89,7 +94,7 @@ export default async function SocialPage() {
 
       <Link href="/app/defis?vue=communaute" className="g-panel pad fig-cta rise">
         <span>
-          <span className="g-kicker gold">Défis communauté</span>
+          <span className="g-kicker gold">Défis communauté{star}</span>
           <b>Séries, séances, spots, premières figures : avance avec tout AVENX</b>
         </span>
         <span aria-hidden>›</span>
@@ -101,8 +106,7 @@ export default async function SocialPage() {
           <Crown />
           <h2>Ta salle a un trône</h2>
           <p className="g-muted">
-            Chaque salle couronne son King et sa Queen chaque mois. Choisis ta salle principale pour entrer dans la
-            course.
+            Chaque salle couronne son King et sa Queen chaque mois. Choisis ta salle principale pour entrer dans la course.
           </p>
           <Link href="/app/monde" className="g-btn gold" style={{ marginTop: 8 }}>
             Choisir ma salle
@@ -123,7 +127,9 @@ export default async function SocialPage() {
             </div>
           </section>
 
-          {!board ? (
+          {!premium ? (
+            <PremiumGate feature="ranking" />
+          ) : !board ? (
             <section className="g-panel pad rise">
               <p className="g-kicker">Bientôt</p>
               <p className="g-muted" style={{ marginTop: 6 }}>
@@ -181,7 +187,9 @@ export default async function SocialPage() {
               <section className="rise">
                 <div className="g-panel-head">
                   <h2>Classement de la salle</h2>
-                  <span className="g-mono g-muted">{board.count} athlète{board.count > 1 ? "s" : ""}</span>
+                  <span className="g-mono g-muted">
+                    {board.count} athlète{board.count > 1 ? "s" : ""}
+                  </span>
                 </div>
                 {board.entries.length === 0 ? (
                   <p className="g-muted">Personne n&apos;a encore marqué de points ce mois-ci. La première place est à prendre.</p>
@@ -234,40 +242,31 @@ export default async function SocialPage() {
         </>
       )}
 
-      <section className="rise">
-        <div className="g-panel-head">
-          <h2>Classement France</h2>
-          <span className="g-mono g-muted">XP total</span>
-        </div>
-        {rows.length === 0 ? (
-          <p className="g-muted">Le classement se remplit avec les premières séances.</p>
-        ) : (
-          <ol className="board">
-            {rows.map((r, i) => {
-              const p = progressFromXp(r.total_xp ?? 0);
-              return (
-                <li key={r.user_id} className={`${i === 0 ? "top" : ""}${r.user_id === me.userId ? " me" : ""}`}>
-                  <span className="board-pos">{String(i + 1).padStart(2, "0")}</span>
-                  <RankEmblem rank={p.rank} size={32} />
-                  <span className="board-name">{r.username}</span>
-                  <span className="board-xp">{nf.format(r.total_xp ?? 0)}</span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-
-      <section className="g-panel pad locked rise">
-        <p className="g-kicker pink">Training partners</p>
-        <h2 className="g-title" style={{ fontSize: 19, margin: "8px 0 8px" }}>
-          Trouve ton binôme
-        </h2>
-        <p className="g-muted">
-          Swipe des athlètes de ta salle selon le niveau, l&apos;objectif et les horaires. Gym Wars entre salles et
-          équipes arrivent ensuite.
-        </p>
-      </section>
+      {premium && (
+        <section className="rise">
+          <div className="g-panel-head">
+            <h2>Classement France</h2>
+            <span className="g-mono g-muted">XP total</span>
+          </div>
+          {rows.length === 0 ? (
+            <p className="g-muted">Le classement se remplit avec les premières séances.</p>
+          ) : (
+            <ol className="board">
+              {rows.map((r, i) => {
+                const p = progressFromXp(r.total_xp ?? 0);
+                return (
+                  <li key={r.user_id} className={`${i === 0 ? "top" : ""}${r.user_id === me.userId ? " me" : ""}`}>
+                    <span className="board-pos">{String(i + 1).padStart(2, "0")}</span>
+                    <RankEmblem rank={p.rank} size={32} />
+                    <span className="board-name">{r.username}</span>
+                    <span className="board-xp">{nf.format(r.total_xp ?? 0)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+      )}
     </main>
   );
 }

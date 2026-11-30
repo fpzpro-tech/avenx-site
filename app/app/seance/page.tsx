@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { LiveSession } from "@/components/app/LiveSession";
 import { getAthlete } from "@/lib/game/profile";
+import { getPremium } from "@/lib/premium/access";
 import { readProgram } from "@/lib/training/generate";
 import { oneRm, type PreviousBest } from "@/lib/training/live";
 import { createClient } from "@/lib/supabase/server";
@@ -63,6 +64,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
         previous={previous}
         equipment={a.equipment}
         level={a.level}
+        premium={(await getPremium()).premium}
       />
     </main>
   );

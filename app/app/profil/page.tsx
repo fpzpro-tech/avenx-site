@@ -10,6 +10,7 @@ import { computeTrophies, getCareer, getHallOfFame } from "@/lib/game/competitio
 import { computeStats } from "@/lib/game/stats";
 import { readProgram } from "@/lib/training/generate";
 import { isAdmin } from "@/lib/admin";
+import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
 
 const nf = new Intl.NumberFormat("fr-FR");
@@ -24,6 +25,7 @@ export default async function ProfilPage() {
   const a = (await getAthlete())!;
   const p = a.progress;
   const supabase = await createClient();
+  const { premium } = await getPremium();
   const [career, hall, prog, admin] = await Promise.all([
     getCareer(supabase, a.userId),
     a.gym ? getHallOfFame(supabase, a.gym.id) : Promise.resolve(null),
@@ -63,18 +65,18 @@ export default async function ProfilPage() {
           </span>
         </div>
         <div className="locker-emblem">
-          <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} />
+          <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} premium={premium} />
         </div>
         <Character rank={p.rank} level={p.level} />
       </section>
 
       <div className="gm-actions rise">
-        <Link href="/app/stats" className="g-btn gold">
-          Mes statistiques
+        <Link href="/app/stats" className={`g-btn ${premium ? "gold" : "ghost"}`}>
+          Mes statistiques{premium ? "" : " ★"}
         </Link>
         {a.username && <ShareProfile username={a.username} />}
-        <Link href="/app/premium" className="g-btn ghost">
-          Premium
+        <Link href="/app/premium" className={`g-btn ${premium ? "ghost" : "gold"}`}>
+          {premium ? "Mon Premium" : "Passer Premium ★"}
         </Link>
         <Link href="/app/profil/confidentialite" className="g-btn ghost">
           Confidentialité

@@ -1,3 +1,5 @@
+import { PremiumGate } from "@/components/app/PremiumGate";
+import { getPremium } from "@/lib/premium/access";
 import Link from "next/link";
 import { getAthlete } from "@/lib/game/profile";
 import { assess, fromProfileRow } from "@/lib/coach/assessment";
@@ -21,6 +23,16 @@ const CATEGORY_LABEL: Record<SkillTreeCategory, string> = {
 const num = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 
 export default async function FiguresPage({ searchParams }: Props) {
+  if (!(await getPremium()).premium) {
+    return (
+      <main className="screen">
+        <div className="screen-title rise">
+          <h1>Figures</h1>
+        </div>
+        <PremiumGate feature="figures" />
+      </main>
+    );
+  }
   const tree = (await searchParams).vue === "arbre";
   const a = (await getAthlete())!;
   const supabase = await createClient();

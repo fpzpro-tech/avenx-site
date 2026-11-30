@@ -1,5 +1,6 @@
 import { generateImage, gateway } from "ai";
 import sharp from "sharp";
+import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 120;
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "auth" }, { status: 401 });
+  if (!(await getPremium()).premium) return Response.json({ error: "premium" }, { status: 402 });
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("photo");

@@ -1,3 +1,5 @@
+import { PremiumGate } from "@/components/app/PremiumGate";
+import { getPremium } from "@/lib/premium/access";
 import Link from "next/link";
 import { CoachChat } from "@/components/app/CoachChat";
 import { assess, fromProfileRow } from "@/lib/coach/assessment";
@@ -13,6 +15,16 @@ const fmtDay = (key: string) =>
   new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${key}T12:00:00Z`));
 
 export default async function CoachPage({ searchParams }: Props) {
+  if (!(await getPremium()).premium) {
+    return (
+      <main className="screen">
+        <div className="screen-title rise">
+          <h1>Coach</h1>
+        </div>
+        <PremiumGate feature="coach" />
+      </main>
+    );
+  }
   const sp = await searchParams;
   const chat = sp.vue === "chat";
   const weeksAgo = sp.s === "prev" ? 1 : 0;

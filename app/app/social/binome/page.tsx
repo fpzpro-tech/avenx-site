@@ -1,3 +1,5 @@
+import { PremiumGate } from "@/components/app/PremiumGate";
+import { getPremium } from "@/lib/premium/access";
 import { PartnerHub } from "@/components/app/PartnerHub";
 import { getAthlete } from "@/lib/game/profile";
 import { loadPartners } from "@/lib/social/partners";
@@ -6,6 +8,16 @@ import { createClient } from "@/lib/supabase/server";
 type Props = { searchParams: Promise<{ vue?: string; zone?: string; creneau?: string }> };
 
 export default async function BinomePage({ searchParams }: Props) {
+  if (!(await getPremium()).premium) {
+    return (
+      <main className="screen">
+        <div className="screen-title rise">
+          <h1>Trouve ton binôme</h1>
+        </div>
+        <PremiumGate feature="binome" />
+      </main>
+    );
+  }
   const sp = await searchParams;
   const me = (await getAthlete())!;
   const scope = sp.zone === "ville" ? "city" : "gym";

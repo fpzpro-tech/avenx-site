@@ -18,10 +18,13 @@ export function ProfilePhoto({
   userId,
   current,
   rankColor,
+  premium = true,
 }: {
   userId: string;
   current: string | null;
   rankColor: string;
+  /** L'avatar IA est réservé au Premium. */
+  premium?: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -212,11 +215,25 @@ export function ProfilePhoto({
                             {aiBusy ? "Création…" : "✦"}
                           </i>
                         )}
-                        <span>{LABEL[v]}</span>
+                        <span>
+                          {LABEL[v]}
+                          {v === "ia" && !premium && <b className="g-lock">★</b>}
+                        </span>
                       </button>
                     ))}
                   </div>
-                  {aiConsent && !preview.urls.ia && (
+                  {aiConsent && !preview.urls.ia && !premium && (
+                    <div className="pp-consent">
+                      <p className="g-muted fr-help">
+                        L&apos;avatar IA fait partie de Premium. Ton avatar AVENX (filtre) reste
+                        gratuit.
+                      </p>
+                      <a className="g-btn gold block" href="/app/premium?f=avatar">
+                        Passer Premium
+                      </a>
+                    </div>
+                  )}
+                  {aiConsent && !preview.urls.ia && premium && (
                     <div className="pp-consent">
                       <p className="g-muted fr-help">
                         Pour l&apos;avatar IA, ta photo est envoyée à un service

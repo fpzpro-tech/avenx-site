@@ -49,6 +49,9 @@ export default async function AccueilPage() {
         <span className="g-key">A</span>
         {first ? "Lancer ma première séance" : "Démarrer ma séance"}
       </Link>
+      <Link href="/app/seance/perso" className="g-link g-mono home-perso">
+        Ou lance ta propre séance ›
+      </Link>
 
       <section className="tiles rise" aria-label="Tes chiffres">
         <div className="g-panel tile gold">

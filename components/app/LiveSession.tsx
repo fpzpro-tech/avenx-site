@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProgramSession } from "@/lib/training/generate";
+import { estimateMinutes, tempoHelp, tempoOf } from "@/lib/training/session";
 import {
   bestOf,
   flushPending,
@@ -13,9 +14,14 @@ import {
   rememberBests,
   saveWorkout,
   storeLive,
+  loadRest,
+  storeRest,
   storePending,
   summarize,
+  XP_COMPLETED,
   XP_PER_SET,
+  XP_RECORD,
+  XP_SETS_MAX,
   type PreviousBest,
   type WorkoutLog,
 } from "@/lib/training/live";
@@ -44,11 +50,12 @@ function fresh(p: Props): WorkoutLog {
     sessionId: p.session.sessionId,
     focus: p.session.focus,
     startedAt: Date.now(),
+    started: false,
     warmupDone: p.session.warmup.length === 0,
     exercises: p.session.mainBlock.map((it) => ({
       exerciseId: it.exerciseId,
       name: it.name,
-      sets: Array.from({ length: it.sets }, () => ({ kg: null, reps: firstNumber(it.reps), done: false })),
+      sets: Array.from({ length: it.sets }, () => ({ kg: it.kg ?? null, reps: firstNumber(it.reps), done: false })),
     })),
   };
 }
@@ -73,6 +80,8 @@ function beep() {
 }
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
+const hmmss = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : mmss(s));
+const restLabel = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
 
 export function LiveSession(props: Props) {
   const { userId, gymId, session } = props;
@@ -95,9 +104,13 @@ export function LiveSession(props: Props) {
     if (restored.current) return;
     restored.current = true;
     const saved = loadLive();
+    const r = loadRest();
     const key = `${props.programId ?? "libre"}:${session.sessionId}`;
     queueMicrotask(() => {
-      if (saved && saved.key === key && Date.now() - saved.startedAt < 6 * 3600 * 1000) setLog(saved);
+      if (saved && saved.key === key && Date.now() - saved.startedAt < 6 * 3600 * 1000) {
+        setLog(saved);
+        if (r && r.until > Date.now()) setRest(r);
+      }
       setLocalBests(loadLocalBests());
     });
     const supabase = createClient();
@@ -110,6 +123,9 @@ export function LiveSession(props: Props) {
   useEffect(() => {
     storeLive(result ? null : log);
   }, [log, result]);
+  useEffect(() => {
+    if (restored.current) storeRest(rest);
+  }, [rest]);
 
   // Horloge (chrono de séance et minuteur de repos).
   useEffect(() => {
@@ -141,7 +157,9 @@ export function LiveSession(props: Props) {
   const plan = session.mainBlock[current];
   const total = log.exercises.reduce((n, e) => n + e.sets.length, 0);
   const done = log.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
-  const elapsed = Math.floor((now - log.startedAt) / 1000);
+  const started = log.started !== false;
+  const elapsed = started ? Math.max(0, Math.floor((now - log.startedAt) / 1000)) : 0;
+  const estimate = useMemo(() => session.estimatedMinutes || estimateMinutes(session), [session]);
 
   function update(setIdx: number, change: Partial<WorkoutLog["exercises"][number]["sets"][number]>) {
     setLog((l) => ({
@@ -159,26 +177,26 @@ export function LiveSession(props: Props) {
       return;
     }
     // La charge saisie se propage aux séries suivantes encore vides.
-    setLog((l) => ({
-      ...l,
-      exercises: l.exercises.map((e, i) =>
-        i !== current
-          ? e
-          : {
-              ...e,
-              sets: e.sets.map((x, j) => (j === setIdx ? { ...x, done: true } : j > setIdx && !x.done && x.kg === null ? { ...x, kg: s.kg } : x)),
-            },
+    const next: WorkoutLog = {
+      ...log,
+      exercises: log.exercises.map((e, i) =>
+        i !== current ? e : { ...e, sets: e.sets.map((x, j) => (j === setIdx ? { ...x, done: true } : j > setIdx && !x.done && x.kg === null ? { ...x, kg: s.kg } : x)) },
       ),
-    }));
+    };
+    setLog(next);
     setToast(`+${XP_PER_SET} XP`);
     setTimeout(() => setToast(null), 1200);
-    const last = setIdx === ex.sets.length - 1;
+    // Dernière série de la séance : on passe directement au bilan (XP + ressenti).
+    if (next.exercises.every((e) => e.sets.every((x) => x.done))) {
+      finish(next);
+      return;
+    }
     const secs = plan?.restSeconds ?? 90;
-    if (last && current < log.exercises.length - 1) {
-      setRest({ until: Date.now() + secs * 1000, total: secs });
-      setCurrent(current + 1);
-    } else if (!last) {
-      setRest({ until: Date.now() + secs * 1000, total: secs });
+    setRest({ until: Date.now() + secs * 1000, total: secs });
+    if (next.exercises[current].sets.every((x) => x.done)) {
+      const i = next.exercises.findIndex((e, k) => k > current && e.sets.some((x) => !x.done));
+      const j = i >= 0 ? i : next.exercises.findIndex((e) => e.sets.some((x) => !x.done));
+      if (j >= 0) setCurrent(j);
     }
   }
 
@@ -191,7 +209,8 @@ export function LiveSession(props: Props) {
     }));
   }
 
-  async function finish() {
+  async function finish(final: WorkoutLog = log) {
+    const log = final;
     setFinishing(true);
     const prevAll: PreviousBest = { ...localBests, ...previous };
     const summary = summarize(log, prevAll);
@@ -221,7 +240,27 @@ export function LiveSession(props: Props) {
     return (
       <section className="live-end rise">
         <p className="g-kicker gold">Mission accomplie</p>
-        <h1 className="g-title">+{result.xp} XP</h1>
+        <h1 className="g-title live-xp">+{result.xp} XP</h1>
+        <ul className="g-panel live-xp-list" aria-label="Détail de l'XP">
+          <li>
+            <span>Séance terminée</span>
+            <b>+{XP_COMPLETED}</b>
+          </li>
+          <li>
+            <span>
+              {result.sets} série{result.sets > 1 ? "s" : ""} validée{result.sets > 1 ? "s" : ""}
+            </span>
+            <b>+{Math.min(XP_SETS_MAX, result.sets * XP_PER_SET)}</b>
+          </li>
+          {result.records.length > 0 && (
+            <li>
+              <span>
+                {result.records.length} record{result.records.length > 1 ? "s" : ""} battu{result.records.length > 1 ? "s" : ""}
+              </span>
+              <b>+{result.records.length * XP_RECORD}</b>
+            </li>
+          )}
+        </ul>
         <div className="tiles">
           <div className="g-panel tile">
             <span>Durée</span>
@@ -275,6 +314,63 @@ export function LiveSession(props: Props) {
     );
   }
 
+  if (!started) {
+    return (
+      <section className="live rise">
+        <div className="live-head">
+          <p className="g-kicker gold">{session.dayLabel}</p>
+          <span className="live-est">≈ {estimate} min</span>
+        </div>
+        <h1 className="g-title live-title">{session.focus}</h1>
+        <div className="tiles live-brief-tiles">
+          <div className="g-panel tile gold">
+            <span>Durée estimée</span>
+            <b>
+              {estimate}
+              <small>min</small>
+            </b>
+          </div>
+          <div className="g-panel tile">
+            <span>Exercices</span>
+            <b>{session.mainBlock.length}</b>
+          </div>
+          <div className="g-panel tile green">
+            <span>Séries</span>
+            <b>{total}</b>
+          </div>
+        </div>
+        <ol className="g-panel live-brief">
+          {session.mainBlock.map((it, i) => {
+            const t = tempoOf(it);
+            return (
+              <li key={i}>
+                <b>{it.name}</b>
+                <span>
+                  {it.sets} × {it.reps}
+                  {it.kg ? ` · ${it.kg} kg` : ""}
+                </span>
+                <small>
+                  Repos {restLabel(it.restSeconds)}
+                  {t ? ` · tempo ${t}` : ""}
+                </small>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="g-muted live-brief-help">
+          Le chrono démarre quand tu lances la séance. Après chaque série validée, ton temps de repos se lance tout seul.
+        </p>
+        <button className="g-btn xl block gold" onClick={() => setLog((l) => ({ ...l, started: true, startedAt: Date.now() }))}>
+          <span className="g-key">A</span>
+          Démarrer la séance
+        </button>
+        <button className="live-quit" onClick={abandon}>
+          Plus tard
+        </button>
+      </section>
+    );
+  }
+
   if (!log.warmupDone) {
     return (
       <section className="live rise">
@@ -308,6 +404,12 @@ export function LiveSession(props: Props) {
 
   const prevBest = ex ? best(ex.exerciseId) : undefined;
   const allDone = done === total;
+  const cur = ex ? ex.sets.findIndex((x) => !x.done) : -1;
+  const set = cur >= 0 ? ex.sets[cur] : null;
+  const nextOpen = () => {
+    const i = log.exercises.findIndex((e, k) => k > current && e.sets.some((x) => !x.done));
+    return i >= 0 ? i : Math.min(current + 1, log.exercises.length - 1);
+  };
 
   return (
     <section className="live">
@@ -315,7 +417,10 @@ export function LiveSession(props: Props) {
         <p className="g-kicker gold">
           {session.dayLabel} · {session.focus}
         </p>
-        <span className="g-mono">{mmss(elapsed)}</span>
+        <span className="live-clock" role="timer" aria-label="Durée de la séance">
+          <b className="g-mono">{hmmss(elapsed)}</b>
+          <small>/ ≈ {estimate} min</small>
+        </span>
       </div>
       <div className="live-progress" aria-label={`${done} séries sur ${total}`}>
         <i style={{ width: `${(done / Math.max(1, total)) * 100}%` }} />
@@ -344,54 +449,105 @@ export function LiveSession(props: Props) {
             Exercice {current + 1}/{log.exercises.length} · objectif {plan?.sets ?? ex.sets.length}×{plan?.reps ?? "10"}
           </p>
           <h1 className="live-title">{ex.name}</h1>
-          <p className="live-prev">
-            {prevBest
-              ? `Dernière fois : ${prevBest.kg ? `${prevBest.kg} kg × ` : ""}${prevBest.reps} reps`
-              : "Première fois : choisis une charge où tu gardes 2 répétitions en réserve."}
-          </p>
-
-          <div className="live-sets">
-            <div className="live-row live-row-h">
-              <span>Série</span>
-              <span>kg</span>
-              <span>Reps</span>
-              <span />
-            </div>
-            {ex.sets.map((s, j) => (
-              <div key={j} className={`live-row${s.done ? " done" : ""}`}>
-                <span className="live-n">{j + 1}</span>
-                <input
-                  inputMode="decimal"
-                  aria-label={`Charge série ${j + 1}`}
-                  placeholder={prevBest?.kg ? String(prevBest.kg) : "—"}
-                  value={s.kg ?? ""}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(",", ".");
-                    update(j, { kg: v === "" ? null : Math.min(999, Number(v) || 0) });
-                  }}
-                />
-                <input
-                  inputMode="numeric"
-                  aria-label={`Répétitions série ${j + 1}`}
-                  value={s.reps}
-                  onChange={(e) => update(j, { reps: Math.min(999, parseInt(e.target.value, 10) || 0) })}
-                />
-                <button className="live-check" onClick={() => validate(j)} aria-label={s.done ? "Annuler la série" : "Valider la série"}>
-                  {s.done ? "✓" : ""}
-                </button>
-              </div>
-            ))}
+          <div className="live-chips">
+            <span>Repos {restLabel(plan?.restSeconds ?? 90)}</span>
+            {plan && tempoOf(plan) && <span>Tempo {tempoOf(plan)}</span>}
           </div>
+          {plan && tempoOf(plan) && <p className="live-tempo">{tempoHelp(tempoOf(plan)!)}</p>}
+
+          {cur >= 0 && set ? (
+            <div className="live-focus">
+              <div className="live-dots" aria-hidden>
+                {ex.sets.map((x, j) => (
+                  <i key={j} className={x.done ? "ok" : j === cur ? "on" : ""} />
+                ))}
+              </div>
+              <p className="live-setno">
+                Série <b>{cur + 1}</b> / {ex.sets.length}
+              </p>
+              <p className="live-prev">
+                {prevBest
+                  ? `Dernière fois : ${prevBest.kg ? `${prevBest.kg} kg × ` : ""}${prevBest.reps} reps`
+                  : "Première fois : choisis une charge où tu gardes 2 répétitions en réserve."}
+              </p>
+              <div className="live-steppers">
+                <div className="live-stepper">
+                  <span>Répétitions</span>
+                  <div>
+                    <button onClick={() => update(cur, { reps: Math.max(0, set.reps - 1) })} aria-label="Une répétition de moins">−</button>
+                    <input
+                      inputMode="numeric"
+                      aria-label="Répétitions"
+                      value={set.reps}
+                      onChange={(e) => update(cur, { reps: Math.min(999, parseInt(e.target.value, 10) || 0) })}
+                    />
+                    <button onClick={() => update(cur, { reps: Math.min(999, set.reps + 1) })} aria-label="Une répétition de plus">+</button>
+                  </div>
+                </div>
+                <div className="live-stepper">
+                  <span>Charge (kg)</span>
+                  <div>
+                    <button onClick={() => update(cur, { kg: set.kg ? Math.max(0, +(set.kg - 2.5).toFixed(1)) || null : null })} aria-label="2,5 kg de moins">−</button>
+                    <input
+                      inputMode="decimal"
+                      aria-label="Charge en kg"
+                      placeholder={prevBest?.kg ? String(prevBest.kg) : "PDC"}
+                      value={set.kg ?? ""}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(",", ".");
+                        update(cur, { kg: v === "" ? null : Math.min(999, Number(v) || 0) });
+                      }}
+                    />
+                    <button onClick={() => update(cur, { kg: +((set.kg ?? 0) + 2.5).toFixed(1) })} aria-label="2,5 kg de plus">+</button>
+                  </div>
+                </div>
+              </div>
+              <button className="g-btn xl block gold live-validate" onClick={() => validate(cur)} disabled={finishing}>
+                <span className="g-key">A</span>
+                {finishing ? "Enregistrement…" : `Valider la série ${cur + 1}`}
+              </button>
+            </div>
+          ) : (
+            <div className="live-focus">
+              <p className="live-setno">Exercice terminé ✓</p>
+              {current < log.exercises.length - 1 && (
+                <button className="g-btn xl block gold" onClick={() => setCurrent(nextOpen())}>
+                  Exercice suivant →
+                </button>
+              )}
+            </div>
+          )}
+
+          {ex.sets.some((x) => x.done) && (
+            <ol className="live-donelist" aria-label="Séries validées">
+              {ex.sets.map((x, j) =>
+                x.done ? (
+                  <li key={j}>
+                    <span>Série {j + 1}</span>
+                    <b>
+                      {x.reps} reps{x.kg ? ` · ${x.kg} kg` : ""}
+                    </b>
+                    <button onClick={() => update(j, { done: false })} aria-label={`Refaire la série ${j + 1}`}>
+                      ↺
+                    </button>
+                  </li>
+                ) : null,
+              )}
+            </ol>
+          )}
+
           <div className="live-tools">
-            <button onClick={addSet}>+ Ajouter une série</button>
-            {current < log.exercises.length - 1 && <button onClick={() => setCurrent(current + 1)}>Exercice suivant →</button>}
+            <button onClick={addSet}>+1 série</button>
+            {current < log.exercises.length - 1 && <button onClick={() => setCurrent(current + 1)}>Passer l&apos;exercice</button>}
           </div>
         </article>
       )}
 
-      <button className={`g-btn xl block${allDone ? " gold" : " ghost"}`} onClick={finish} disabled={finishing || done === 0}>
-        {finishing ? "Enregistrement…" : allDone ? "Terminer la séance" : `Terminer (${done}/${total} séries)`}
-      </button>
+      {done > 0 && !allDone && (
+        <button className="g-btn ghost block" onClick={() => finish()} disabled={finishing}>
+          {finishing ? "Enregistrement…" : `Terminer maintenant (${done}/${total} séries)`}
+        </button>
+      )}
       <button className="live-quit" onClick={abandon}>
         Abandonner la séance
       </button>
@@ -404,7 +560,16 @@ export function LiveSession(props: Props) {
           <div className="live-ring" style={{ ["--p" as string]: `${(restLeft / rest.total) * 100}%` }}>
             <b>{mmss(restLeft)}</b>
           </div>
-          {ex && <p className="live-next">Ensuite : {ex.name}</p>}
+          {ex && (
+            <p className="live-next">
+              Ensuite : {ex.name}
+              {(() => {
+                const n = ex.sets.findIndex((x) => !x.done);
+                return n >= 0 ? ` · série ${n + 1}/${ex.sets.length} · ${ex.sets[n].reps} reps${ex.sets[n].kg ? ` à ${ex.sets[n].kg} kg` : ""}` : "";
+              })()}
+            </p>
+          )}
+          {plan && tempoOf(plan) && <p className="g-muted live-next">Tempo {tempoOf(plan)} : {tempoHelp(tempoOf(plan)!)}</p>}
           <div className="gm-actions">
             <button className="g-btn ghost" onClick={() => setRest({ ...rest, until: rest.until - 15000 })}>
               −15 s

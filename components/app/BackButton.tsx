@@ -6,6 +6,8 @@ const ROOTS = new Set(["/app", "/app/monde", "/app/training", "/app/social", "/a
 const PARENT: Record<string, string> = {
   "/app/seance": "/app/training",
   "/app/stats": "/app/profil",
+  "/app/premium": "/app/profil",
+  "/app/defis": "/app",
   "/app/admin": "/app/profil",
 };
 

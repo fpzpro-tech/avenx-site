@@ -73,6 +73,9 @@ export default async function ProfilPage() {
           Mes statistiques
         </Link>
         {a.username && <ShareProfile username={a.username} />}
+        <Link href="/app/premium" className="g-btn ghost">
+          Premium
+        </Link>
         <Link href="/app/profil/confidentialite" className="g-btn ghost">
           Confidentialité
         </Link>

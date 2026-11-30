@@ -49,6 +49,14 @@ export default async function TrainingPage() {
         current={current}
       />
 
+      <Link href="/app/training/coach" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Bilan de la semaine &amp; coach</span>
+          <b>Ton score hebdo, ce que le coach retient, et ses réponses à tes questions</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
       <Link href="/app/training/figures" className="g-panel pad fig-cta rise">
         <span>
           <span className="g-kicker gold">Figures &amp; compétences</span>

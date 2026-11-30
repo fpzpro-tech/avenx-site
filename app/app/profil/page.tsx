@@ -4,7 +4,7 @@ import { ProfileTabs } from "@/components/app/ProfileTabs";
 import { ShareProfile } from "@/components/app/ShareProfile";
 import { Bar } from "@/components/game/Bar";
 import { Character } from "@/components/game/Character";
-import { RankEmblem } from "@/components/game/RankEmblem";
+import { ProfilePhoto } from "@/components/app/ProfilePhoto";
 import { GOAL_LABELS, LEVEL_LABELS, getAthlete } from "@/lib/game/profile";
 import { computeTrophies, getCareer, getHallOfFame } from "@/lib/game/competition";
 import { computeStats } from "@/lib/game/stats";
@@ -63,7 +63,7 @@ export default async function ProfilPage() {
           </span>
         </div>
         <div className="locker-emblem">
-          <RankEmblem rank={p.rank} size={64} />
+          <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} />
         </div>
         <Character rank={p.rank} level={p.level} />
       </section>

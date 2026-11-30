@@ -22,7 +22,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="hud">
         <BackButton />
         <Link href="/app/profil" className="hud-id" style={{ ["--rank" as string]: p.rank.color }} aria-label="Mon profil">
-          <RankEmblem rank={p.rank} size={40} />
+          {a.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="hud-photo" src={a.avatarUrl} alt="" width={40} height={40} />
+          ) : (
+            <RankEmblem rank={p.rank} size={40} />
+          )}
           <span className="hud-id-text">
             <b>Niv. {p.level}</b>
             <Bar ratio={p.ratio} label="XP du niveau" thin />

@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -85,7 +86,7 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
     return (
       <li key={a.id} className="fr-row">
         <span className="fr-av" style={{ ["--rank" as string]: p.rank.color }} aria-hidden>
-          {a.name.slice(0, 1).toUpperCase()}
+          {a.avatarUrl ? <img src={a.avatarUrl} alt="" loading="lazy" /> : a.name.slice(0, 1).toUpperCase()}
         </span>
         <div className="fr-id">
           {a.username ? <Link href={`/u/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}
@@ -149,7 +150,7 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
                     <li key={a.id} className={`g-panel fr-card rise${a.fresh ? " fresh" : ""}`}>
                       <div className="fr-card-head">
                         <span className="fr-av" style={{ ["--rank" as string]: p.rank.color }} aria-hidden>
-                          {a.name.slice(0, 1).toUpperCase()}
+                          {a.avatarUrl ? <img src={a.avatarUrl} alt="" loading="lazy" /> : a.name.slice(0, 1).toUpperCase()}
                         </span>
                         <div className="fr-id">
                           {a.username ? <Link href={`/u/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}

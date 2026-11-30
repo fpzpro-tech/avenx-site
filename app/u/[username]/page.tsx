@@ -40,7 +40,12 @@ export default async function PublicProfilePage({ params }: Props) {
             <span className="g-mono g-muted">{nf.format(card.total_xp)} XP</span>
           </div>
           <div className="locker-emblem">
+            {card.avatar_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="pp-public" src={card.avatar_url} alt={`Photo de ${card.username}`} width={76} height={76} style={{ ["--rank" as string]: p.rank.color }} />
+          ) : (
             <RankEmblem rank={p.rank} size={64} />
+          )}
           </div>
           <Character rank={p.rank} level={p.level} />
         </section>

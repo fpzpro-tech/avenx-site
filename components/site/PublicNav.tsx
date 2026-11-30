@@ -10,6 +10,7 @@ export function PublicNav({ back }: { back?: string } = {}) {
       <nav aria-label="Navigation principale">
         <Link href="/#univers">Le jeu</Link>
         <Link href="/salles">Salles</Link>
+        <Link href="/tarifs">Tarifs</Link>
         <Link href="/#couronne">Couronnes</Link>
       </nav>
       <Link href="/connexion" className="l-login">

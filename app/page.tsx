@@ -162,11 +162,17 @@ export default function Home() {
         <Link href="/inscription" className="g-btn gold xl">
           Lancer la partie
         </Link>
+        <Link href="/tarifs" className="g-link g-mono">
+          Gratuit ou Premium à 4,99 €/mois : voir les tarifs ›
+        </Link>
       </section>
 
       <footer className="l-footer">
         <Logo small />
         <span className="g-mono g-muted">© {new Date().getFullYear()} AVENX</span>
+        <Link className="g-mono g-muted" href="/tarifs">
+          Tarifs
+        </Link>
         <a className="g-mono g-muted" href="mailto:contact@avenx.app">
           contact@avenx.app
         </a>

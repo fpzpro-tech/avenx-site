@@ -82,7 +82,7 @@ export function isoWeek(date: string) {
   return `${year}-W${String(week).padStart(2, "0")}`;
 }
 
-function weekBounds(date: string) {
+export function weekBounds(date: string) {
   const d = new Date(`${date}T12:00:00Z`);
   const day = (d.getUTCDay() + 6) % 7;
   const start = new Date(d.getTime() - day * 86400000).toISOString().slice(0, 10);

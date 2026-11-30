@@ -32,7 +32,9 @@ export function Missions({ userId, missions }: { userId: string; missions: Missi
     <section className="rise">
       <div className="g-panel-head">
         <h2>Missions</h2>
-        <span className="g-mono g-muted">{open ? `${open} en cours` : "Toutes réussies"}</span>
+        <Link href="/app/defis" className="g-link g-mono">
+          {open ? `${open} en cours` : "Toutes réussies"} · tous les défis ›
+        </Link>
       </div>
       <ul className="quests">
         {list.map((m) => {

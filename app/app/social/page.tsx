@@ -79,6 +79,14 @@ export default async function SocialPage() {
         <span aria-hidden>›</span>
       </Link>
 
+      <Link href="/app/defis?vue=communaute" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Défis communauté</span>
+          <b>Séries, séances, spots, premières figures : avance avec tout AVENX</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
       {!me.gym ? (
         <section className="g-panel crown-card rise">
           <p className="g-mono g-muted">King &amp; Queen of the Gym</p>

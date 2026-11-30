@@ -796,3 +796,19 @@ a, button { touch-action: manipulation; }
 .meet-levels { display: flex; flex-wrap: wrap; gap: 6px; }
 .meet-levels button { min-height: 32px; padding: 0 12px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; }
 .meet-levels button.on { border-color: #22d3ee; color: #fff; background: rgba(34,211,238,.08); }
+
+/* ── Défis ── */
+.ch-list { list-style: none; margin: 0; padding: 2px 16px; }
+.ch-list li { padding: 12px 0; }
+.ch-list li + li { border-top: 1px solid rgba(255,255,255,.05); }
+.ch-list li.done b { color: var(--gold-2); }
+.ch-list small, .ch-card > small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.ch-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ch-top b { font-size: 14px; font-weight: 500; }
+.ch-top .g-mono { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ch-card { padding: 14px 16px; }
+.ch-card.in { border-color: rgba(157,107,255,.35); }
+.ch-card h3 { margin: 8px 0 2px; font-size: 15px; font-weight: 500; }
+.ch-cat { font: 400 10px/1 var(--game); font-stretch: 112.5%; letter-spacing: .14em; text-transform: uppercase; color: #22d3ee; }
+.ch-xp { font-size: 11px; color: var(--gold-2); letter-spacing: .06em; }
+.ch-meta { margin: 8px 0 0; font-size: 11.5px; color: var(--dim); }

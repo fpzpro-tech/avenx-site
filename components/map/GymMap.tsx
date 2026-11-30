@@ -396,6 +396,13 @@ export function GymMap({
                 </Link>
               </div>
             )}
+            {selected.kind === "spot" && mode === "app" && (
+              <div className="gm-actions">
+                <Link className="g-btn gold" href={`/app/spot/${selected.id.slice(1).split("/").map(encodeURIComponent).join("/")}`} prefetch>
+                  Communauté du spot
+                </Link>
+              </div>
+            )}
             <div className="info-rows">
               <span>Membres AVENX : bientôt</span>
               <span>Couronne : libre</span>

@@ -14,7 +14,7 @@ export function BackButton({ fallback }: { fallback?: string }) {
   const path = usePathname();
   const router = useRouter();
   if (!fallback && ROOTS.has(path)) return null;
-  const parent = fallback ?? PARENT[path] ?? (path.split("/").slice(0, -1).join("/") || "/app");
+  const parent = fallback ?? PARENT[path] ?? (path.startsWith("/app/spot/") ? "/app/monde" : null) ?? (path.split("/").slice(0, -1).join("/") || "/app");
   return (
     <button
       type="button"

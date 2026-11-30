@@ -915,3 +915,40 @@ a, button { touch-action: manipulation; }
   .screen-title h1 { font-size: 20px; letter-spacing: .1em; }
   .g-kicker { letter-spacing: .18em; }
 }
+
+/* ── Trouve ton binôme ── */
+.bn { display: grid; gap: 14px; }
+.seg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.seg4 button { font-size: 10px; letter-spacing: .02em; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bn-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bn-toggle { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1px solid rgba(255,255,255,.1); }
+.bn-toggle button { min-height: 34px; padding: 0 14px; background: transparent; border: 0; color: var(--muted); font: 400 10.5px/1 var(--game); font-stretch: 112.5%; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.bn-toggle button.on { background: rgba(157,107,255,.18); color: #fff; }
+.bn-filters select { flex: 1 1 140px; min-width: 0; min-height: 36px; padding: 0 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 12.5px; }
+.bn-list, .bn-reqs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bn-card { display: grid; gap: 10px; padding: 14px; }
+.bn-reqs li { display: grid; gap: 8px; padding: 12px 0; }
+.bn-reqs li + li { border-top: 1px solid rgba(255,255,255,.06); }
+.bn-reqs li.bn-out { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.bn-head { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.bn-bio { margin: 0; font-size: 13px; color: #d5cff0; font-style: italic; overflow-wrap: anywhere; }
+.bn-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.bn-tags span { padding: 4px 8px; border: 1px solid rgba(255,255,255,.1); font-size: 11px; color: var(--muted); }
+.bn-tags.slots span.match { border-color: rgba(245,215,110,.55); color: var(--gold-2); background: rgba(245,215,110,.06); }
+.bn-common { margin: 0; font-size: 12.5px; }
+.bn-form { display: grid; gap: 14px; }
+.bn-form > .g-muted { margin: 0; font-size: 13px; }
+.bn-field { display: grid; gap: 8px; }
+.bn-field > span { font: 400 10px/1 var(--game); font-stretch: 112.5%; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.bn-field b { font-weight: 400; font-size: 13.5px; }
+.bn-field input, .bn-field textarea { width: 100%; padding: 10px 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 13.5px; resize: none; }
+.bn-link { color: var(--violet-2); font-size: 13px; }
+.bn-grid { display: grid; grid-template-columns: 40px repeat(3, minmax(0, 1fr)); gap: 5px; align-items: center; }
+.bn-grid > i, .bn-row > i { font-style: normal; font-size: 10.5px; color: var(--dim); text-align: center; letter-spacing: .06em; }
+.bn-row { display: contents; }
+.bn-row > i { text-align: left; }
+.bn-grid button { min-height: 30px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.02); cursor: pointer; }
+.bn-grid button.on { border-color: var(--gold-2); background: rgba(245,215,110,.16); box-shadow: inset 0 0 0 1px rgba(245,215,110,.3); }
+.fr-reasons button.on.gold { border-color: var(--gold-2); background: rgba(245,215,110,.08); }
+.bn-adult { display: flex; gap: 10px; align-items: center; font-size: 13.5px; }
+.bn-adult input { width: 18px; height: 18px; accent-color: #d6a042; }

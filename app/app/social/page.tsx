@@ -79,6 +79,14 @@ export default async function SocialPage() {
         <span aria-hidden>›</span>
       </Link>
 
+      <Link href="/app/social/binome" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Trouve ton binôme</span>
+          <b>Un partenaire de ta salle ou de ta ville, aux mêmes créneaux que toi</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
       <Link href="/app/defis?vue=communaute" className="g-panel pad fig-cta rise">
         <span>
           <span className="g-kicker gold">Défis communauté</span>

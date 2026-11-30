@@ -66,22 +66,7 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
   };
 });
 
-export const GOAL_LABELS: Record<string, string> = {
-  muscle_gain: "Prise de muscle",
-  strength: "Force",
-  fat_loss: "Perte de gras",
-  fitness: "Remise en forme",
-  endurance: "Endurance",
-  calisthenics_skills: "Calisthénie",
-  mobility: "Mobilité",
-};
-
-export const LEVEL_LABELS: Record<string, string> = {
-  beginner: "Débutant",
-  intermediate: "Intermédiaire",
-  advanced: "Confirmé",
-  expert: "Expert",
-};
+export { GOAL_LABELS, LEVEL_LABELS } from "./labels";
 
 function parseGym(v: unknown): AthleteSnapshot["gym"] {
   if (!v || typeof v !== "object") return null;

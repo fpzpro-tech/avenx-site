@@ -306,7 +306,7 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
   );
 }
 
-function ReportSheet({ who, onClose }: { who: Athlete; onClose: (msg?: string) => void }) {
+export function ReportSheet({ who, onClose }: { who: Athlete; onClose: (msg?: string) => void }) {
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);

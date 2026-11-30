@@ -1,3 +1,5 @@
+import { PremiumGate } from "@/components/app/PremiumGate";
+import { getPremium } from "@/lib/premium/access";
 import Link from "next/link";
 import { ColumnChart } from "@/components/app/Charts";
 import { RecordsPanel } from "@/components/app/RecordsPanel";
@@ -12,6 +14,16 @@ const fmtDay = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 export default async function StatsPage() {
+  if (!(await getPremium()).premium) {
+    return (
+      <main className="screen">
+        <div className="screen-title rise">
+          <h1>Statistiques</h1>
+        </div>
+        <PremiumGate feature="stats" />
+      </main>
+    );
+  }
   const a = (await getAthlete())!;
   const supabase = await createClient();
   const history = await getHistory(supabase, a.userId);

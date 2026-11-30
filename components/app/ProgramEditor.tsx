@@ -24,11 +24,15 @@ type Props = {
   coach: CoachInput | null;
   /** Programme existant (web ou natif), déjà normalisé. */
   current: { id: string; weekNumber: number; web: boolean; note?: string; sessions: ProgramSession[]; raw: unknown } | null;
+  /** Formule gratuite : programme standard, sans bilan ni modification. */
+  premium?: boolean;
 };
 
 const fmtRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
 
-export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, coach, current }: Props) {
+export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, coach, current, premium = true }: Props) {
+  const lock = (href: string, f: string) => (premium ? href : `/app/premium?f=${f}`);
+  const star = premium ? "" : " ★";
   const router = useRouter();
   const [sessions, setSessions] = useState<ProgramSession[]>(current?.sessions ?? []);
   const [day, setDay] = useState(0);
@@ -93,6 +97,37 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
     setDirty(true);
   }
 
+  if ((!current || !sessions.length) && !premium) {
+    return (
+      <section className="g-panel pad g-bracket rise">
+        <p className="g-kicker gold">Quête principale</p>
+        <h2 className="g-title" style={{ fontSize: 21, margin: "8px 0 8px" }}>
+          Ton programme standard
+        </h2>
+        <p className="g-muted">
+          {equipment.length
+            ? "Une semaine d'entraînement construite selon ton objectif, ton niveau et les appareils de ta salle."
+            : "Compose d'abord ta salle : le programme utilise les appareils que tu as sous la main."}
+        </p>
+        <div className="gm-actions" style={{ marginTop: 14 }}>
+          {equipment.length ? (
+            <button className="g-btn gold" onClick={forge} disabled={busy}>
+              {busy ? "Création…" : "Créer ma semaine"}
+            </button>
+          ) : (
+            <Link className="g-btn gold" href="/app/training/arsenal">
+              Composer ma salle
+            </Link>
+          )}
+          <Link className="g-btn ghost" href="/app/premium?f=program">
+            Personnalisé ★
+          </Link>
+        </div>
+        {error && <p className="gm-error">{error}</p>}
+      </section>
+    );
+  }
+
   if (!current || !sessions.length) {
     return (
       <section className="g-panel pad g-bracket rise">
@@ -123,7 +158,7 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
     );
   }
 
-  const canEdit = current.web;
+  const canEdit = current.web && premium;
 
   return (
     <section className="rise prog">
@@ -265,29 +300,38 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
             Annuler
           </button>
         )}
+        {!editing && current.web && !premium && (
+          <Link className="g-btn ghost" href="/app/premium?f=program">
+            Modifier ★
+          </Link>
+        )}
         {!editing && (
           <button className="g-btn ghost" onClick={forge} disabled={busy || (!equipment.length && !coach)}>
             {busy ? "…" : current.web ? "Nouvelle semaine" : "Programme salle"}
           </button>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href="/app/training/bilan">
+          <Link className="g-btn ghost" href={lock("/app/training/bilan", "bilan")}>
             Bilan
+            {star}
           </Link>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href="/app/training/calendrier">
+          <Link className="g-btn ghost" href={lock("/app/training/calendrier", "calendar")}>
             Calendrier
+            {star}
           </Link>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href="/app/training/coach">
+          <Link className="g-btn ghost" href={lock("/app/training/coach", "coach")}>
             Coach
+            {star}
           </Link>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href="/app/training/figures">
+          <Link className="g-btn ghost" href={lock("/app/training/figures", "figures")}>
             Figures
+            {star}
           </Link>
         )}
         {!editing && (

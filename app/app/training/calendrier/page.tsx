@@ -1,3 +1,5 @@
+import { PremiumGate } from "@/components/app/PremiumGate";
+import { getPremium } from "@/lib/premium/access";
 import Link from "next/link";
 import { getAthlete } from "@/lib/game/profile";
 import { loadCalendarWeek, type DayStatus } from "@/lib/training/calendar";
@@ -17,6 +19,16 @@ const STATUS: Record<DayStatus, { label: string; tone: string }> = {
 const fmt = (k: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${k}T12:00:00Z`));
 
 export default async function CalendrierPage({ searchParams }: Props) {
+  if (!(await getPremium()).premium) {
+    return (
+      <main className="screen">
+        <div className="screen-title rise">
+          <h1>Calendrier</h1>
+        </div>
+        <PremiumGate feature="calendar" />
+      </main>
+    );
+  }
   const w = Math.max(-12, Math.min(4, Math.trunc(Number((await searchParams).w) || 0)));
   const a = (await getAthlete())!;
   const week = await loadCalendarWeek(await createClient(), a, w);

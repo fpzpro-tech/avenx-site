@@ -1050,3 +1050,17 @@ a, button { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .live-xp { animation: none; } }
 .live { grid-template-columns: minmax(0, 1fr); }
 .live > .g-btn { white-space: normal; text-align: center; line-height: 1.25; padding-block: 10px; }
+
+/* ── Premium ── */
+.pr-price small { font-size: 13px; color: var(--muted); }
+.pr-small { margin: 10px 0 0; font-size: 11.5px; text-align: center; }
+.pr-plan form { margin: 0; }
+.pr-plan form .g-btn { width: 100%; }
+.pg { display: grid; gap: 10px; }
+.pg h2 { margin: 0; font: 400 18px/1.1 var(--game); font-stretch: 112.5%; letter-spacing: .06em; text-transform: uppercase; }
+.pg .g-muted { margin: 0; font-size: 13px; }
+.pg-help { font-size: 11.5px !important; text-align: center; }
+.pg-compact .g-kicker { white-space: normal; }
+.g-lock { margin-left: 6px; font-size: .85em; color: var(--gold-2); }
+.pg, .pr-plans, .pr-plan { min-width: 0; }
+.pg .g-btn, .pr-plan .g-btn { white-space: normal; text-align: center; line-height: 1.25; padding-block: 10px; }

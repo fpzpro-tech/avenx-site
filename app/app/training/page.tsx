@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ProgramEditor } from "@/components/app/ProgramEditor";
 import { MachineIcon } from "@/components/game/MachineIcon";
+import { PremiumGate } from "@/components/app/PremiumGate";
 import { getAthlete } from "@/lib/game/profile";
+import { getPremium } from "@/lib/premium/access";
 import { EQUIPMENT_BY_ID } from "@/lib/training/equipment";
 import { readProgram, type CoachInput } from "@/lib/training/generate";
 import { assess, fromProfileRow } from "@/lib/coach/assessment";
@@ -9,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export default async function TrainingPage() {
   const a = (await getAthlete())!;
+  const { premium } = await getPremium();
   const supabase = await createClient();
   const { data } = await supabase
     .from("ai_weekly_programs")
@@ -21,13 +24,27 @@ export default async function TrainingPage() {
   // Bilan fait (sur le web ou l'iPhone) : l'historique sportif est renseigné.
   const { data: row } = await supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle();
   const r = row?.training_experience ? assess(fromProfileRow(row), a.workoutsCompleted) : null;
-  const coach: CoachInput | null = r
-    ? { realLevel: r.realLevel, score: r.score, frequency: r.frequency, intensity: r.intensity, minutes: r.minutes, limitations: r.limitations, message: r.coachMessage }
-    : null;
+  const coach: CoachInput | null =
+    r && premium
+      ? {
+          realLevel: r.realLevel,
+          score: r.score,
+          frequency: r.frequency,
+          intensity: r.intensity,
+          minutes: r.minutes,
+          limitations: r.limitations,
+          message: r.coachMessage,
+        }
+      : null;
   const parsed = data ? readProgram(data.program_json) : null;
   const current =
     data && parsed && parsed.sessions.length
-      ? { id: String(data.id), weekNumber: data.week_number ?? 1, raw: data.program_json, ...parsed }
+      ? {
+          id: String(data.id),
+          weekNumber: data.week_number ?? 1,
+          raw: data.program_json,
+          ...parsed,
+        }
       : null;
   const arsenal = a.equipment.map((id) => EQUIPMENT_BY_ID.get(id)).filter((e) => e !== undefined);
 
@@ -47,6 +64,7 @@ export default async function TrainingPage() {
         equipment={a.equipment}
         coach={coach}
         current={current}
+        premium={premium}
       />
 
       <Link href="/app/seance/perso" className="g-panel pad fig-cta rise">
@@ -57,21 +75,30 @@ export default async function TrainingPage() {
         <span aria-hidden>›</span>
       </Link>
 
-      <Link href="/app/training/coach" className="g-panel pad fig-cta rise">
-        <span>
-          <span className="g-kicker gold">Bilan de la semaine &amp; coach</span>
-          <b>Ton score hebdo, ce que le coach retient, et ses réponses à tes questions</b>
-        </span>
-        <span aria-hidden>›</span>
-      </Link>
+      {premium ? (
+        <>
+          <Link href="/app/training/coach" className="g-panel pad fig-cta rise">
+            <span>
+              <span className="g-kicker gold">Bilan de la semaine &amp; coach</span>
+              <b>Ton score hebdo, ce que le coach retient, et ses réponses à tes questions</b>
+            </span>
+            <span aria-hidden>›</span>
+          </Link>
 
-      <Link href="/app/training/figures" className="g-panel pad fig-cta rise">
-        <span>
-          <span className="g-kicker gold">Figures &amp; compétences</span>
-          <b>Human flag, planche, muscle-up, front lever…</b>
-        </span>
-        <span aria-hidden>›</span>
-      </Link>
+          <Link href="/app/training/figures" className="g-panel pad fig-cta rise">
+            <span>
+              <span className="g-kicker gold">Figures &amp; compétences</span>
+              <b>Human flag, planche, muscle-up, front lever…</b>
+            </span>
+            <span aria-hidden>›</span>
+          </Link>
+        </>
+      ) : (
+        <>
+          <PremiumGate feature="coach" compact />
+          <PremiumGate feature="figures" compact />
+        </>
+      )}
 
       <section className="rise">
         <div className="g-panel-head">
@@ -102,9 +129,9 @@ export default async function TrainingPage() {
       <section className="g-panel pad rise">
         <p className="g-kicker">Mode séance</p>
         <p className="g-muted" style={{ marginTop: 6 }}>
-          Pendant la séance, note tes charges et répétitions à chaque série. Le minuteur de repos se lance tout seul,
-          ta charge de la dernière fois s&apos;affiche, et chaque record rapporte de l&apos;XP. Sans réseau, la séance
-          est gardée sur ton téléphone et envoyée au retour de la connexion.
+          Pendant la séance, note tes charges et répétitions à chaque série. Le minuteur de repos se lance tout seul, ta charge de la
+          dernière fois s&apos;affiche, et chaque record rapporte de l&apos;XP. Sans réseau, la séance est gardée sur ton téléphone et
+          envoyée au retour de la connexion.
         </p>
       </section>
     </main>

@@ -1,3 +1,5 @@
+import { PremiumGate } from "@/components/app/PremiumGate";
+import { getPremium } from "@/lib/premium/access";
 import { Challenges } from "@/components/app/Challenges";
 import { coachChallenges, loadChallengeContext } from "@/lib/challenges/coach";
 import { getCommunityChallenges, progressOf, timeLeft } from "@/lib/challenges/community";
@@ -8,6 +10,16 @@ import { createClient } from "@/lib/supabase/server";
 type Props = { searchParams: Promise<{ vue?: string }> };
 
 export default async function DefisPage({ searchParams }: Props) {
+  if (!(await getPremium()).premium) {
+    return (
+      <main className="screen">
+        <div className="screen-title rise">
+          <h1>Défis</h1>
+        </div>
+        <PremiumGate feature="defis" />
+      </main>
+    );
+  }
   const vue = (await searchParams).vue === "communaute" ? "communaute" : "coach";
   const a = (await getAthlete())!;
   const supabase = await createClient();

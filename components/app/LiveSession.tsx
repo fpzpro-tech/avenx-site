@@ -27,6 +27,7 @@ import {
 } from "@/lib/training/live";
 import { createClient } from "@/lib/supabase/client";
 import { PostWorkoutFeedback } from "./PostWorkoutFeedback";
+import { PremiumGate } from "./PremiumGate";
 
 type Props = {
   userId: string;
@@ -36,6 +37,8 @@ type Props = {
   previous: PreviousBest;
   equipment: string[];
   level: string | null;
+  /** Ressenti et adaptation du programme : Premium. */
+  premium?: boolean;
 };
 
 const firstNumber = (reps: string) => {
@@ -80,7 +83,10 @@ function beep() {
 }
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
-const hmmss = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : mmss(s));
+const hmmss = (s: number) =>
+  s >= 3600
+    ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`
+    : mmss(s);
 const restLabel = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
 
 export function LiveSession(props: Props) {
@@ -180,7 +186,14 @@ export function LiveSession(props: Props) {
     const next: WorkoutLog = {
       ...log,
       exercises: log.exercises.map((e, i) =>
-        i !== current ? e : { ...e, sets: e.sets.map((x, j) => (j === setIdx ? { ...x, done: true } : j > setIdx && !x.done && x.kg === null ? { ...x, kg: s.kg } : x)) },
+        i !== current
+          ? e
+          : {
+              ...e,
+              sets: e.sets.map((x, j) =>
+                j === setIdx ? { ...x, done: true } : j > setIdx && !x.done && x.kg === null ? { ...x, kg: s.kg } : x,
+              ),
+            },
       ),
     };
     setLog(next);
@@ -293,15 +306,19 @@ export function LiveSession(props: Props) {
             </ul>
           </div>
         )}
-        <PostWorkoutFeedback
-          userId={userId}
-          programId={props.programId}
-          sessionId={session.sessionId}
-          completedPct={(result.sets / Math.max(1, total)) * 100}
-          durationSeconds={result.minutes * 60}
-          equipment={props.equipment}
-          level={props.level}
-        />
+        {props.premium === false ? (
+          <PremiumGate feature="program" compact />
+        ) : (
+          <PostWorkoutFeedback
+            userId={userId}
+            programId={props.programId}
+            sessionId={session.sessionId}
+            completedPct={(result.sets / Math.max(1, total)) * 100}
+            durationSeconds={result.minutes * 60}
+            equipment={props.equipment}
+            level={props.level}
+          />
+        )}
         <p className="g-muted">
           {result.saved
             ? "Séance enregistrée. Ton XP et ta série de jours sont à jour, aussi dans l'app iPhone."
@@ -474,20 +491,29 @@ export function LiveSession(props: Props) {
                 <div className="live-stepper">
                   <span>Répétitions</span>
                   <div>
-                    <button onClick={() => update(cur, { reps: Math.max(0, set.reps - 1) })} aria-label="Une répétition de moins">−</button>
+                    <button onClick={() => update(cur, { reps: Math.max(0, set.reps - 1) })} aria-label="Une répétition de moins">
+                      −
+                    </button>
                     <input
                       inputMode="numeric"
                       aria-label="Répétitions"
                       value={set.reps}
                       onChange={(e) => update(cur, { reps: Math.min(999, parseInt(e.target.value, 10) || 0) })}
                     />
-                    <button onClick={() => update(cur, { reps: Math.min(999, set.reps + 1) })} aria-label="Une répétition de plus">+</button>
+                    <button onClick={() => update(cur, { reps: Math.min(999, set.reps + 1) })} aria-label="Une répétition de plus">
+                      +
+                    </button>
                   </div>
                 </div>
                 <div className="live-stepper">
                   <span>Charge (kg)</span>
                   <div>
-                    <button onClick={() => update(cur, { kg: set.kg ? Math.max(0, +(set.kg - 2.5).toFixed(1)) || null : null })} aria-label="2,5 kg de moins">−</button>
+                    <button
+                      onClick={() => update(cur, { kg: set.kg ? Math.max(0, +(set.kg - 2.5).toFixed(1)) || null : null })}
+                      aria-label="2,5 kg de moins"
+                    >
+                      −
+                    </button>
                     <input
                       inputMode="decimal"
                       aria-label="Charge en kg"
@@ -498,7 +524,9 @@ export function LiveSession(props: Props) {
                         update(cur, { kg: v === "" ? null : Math.min(999, Number(v) || 0) });
                       }}
                     />
-                    <button onClick={() => update(cur, { kg: +((set.kg ?? 0) + 2.5).toFixed(1) })} aria-label="2,5 kg de plus">+</button>
+                    <button onClick={() => update(cur, { kg: +((set.kg ?? 0) + 2.5).toFixed(1) })} aria-label="2,5 kg de plus">
+                      +
+                    </button>
                   </div>
                 </div>
               </div>
@@ -565,11 +593,17 @@ export function LiveSession(props: Props) {
               Ensuite : {ex.name}
               {(() => {
                 const n = ex.sets.findIndex((x) => !x.done);
-                return n >= 0 ? ` · série ${n + 1}/${ex.sets.length} · ${ex.sets[n].reps} reps${ex.sets[n].kg ? ` à ${ex.sets[n].kg} kg` : ""}` : "";
+                return n >= 0
+                  ? ` · série ${n + 1}/${ex.sets.length} · ${ex.sets[n].reps} reps${ex.sets[n].kg ? ` à ${ex.sets[n].kg} kg` : ""}`
+                  : "";
               })()}
             </p>
           )}
-          {plan && tempoOf(plan) && <p className="g-muted live-next">Tempo {tempoOf(plan)} : {tempoHelp(tempoOf(plan)!)}</p>}
+          {plan && tempoOf(plan) && (
+            <p className="g-muted live-next">
+              Tempo {tempoOf(plan)} : {tempoHelp(tempoOf(plan)!)}
+            </p>
+          )}
           <div className="gm-actions">
             <button className="g-btn ghost" onClick={() => setRest({ ...rest, until: rest.until - 15000 })}>
               −15 s

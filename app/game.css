@@ -725,3 +725,44 @@ a, button { touch-action: manipulation; }
 .fig-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit; }
 .fig-cta b { display: block; margin-top: 5px; font-size: 13px; font-weight: 400; color: var(--muted); }
 .fig-cta > span[aria-hidden] { font-size: 22px; color: var(--gold-2); font-weight: 200; }
+
+/* ── Amis, fil et sécurité ── */
+.fr { display: grid; gap: 14px; }
+.seg3 { grid-template-columns: repeat(3, 1fr); }
+.fr-notice { margin: 0; padding: 10px 14px; font-size: 12.5px; color: var(--gold-2); border: 1px solid rgba(245,215,110,.25); background: rgba(245,215,110,.05); cursor: pointer; }
+.fr-list { list-style: none; margin: 0; padding: 2px 14px; }
+.fr-row { display: grid; grid-template-columns: 34px 1fr auto auto; align-items: center; gap: 10px; padding: 11px 0; }
+.fr-row + .fr-row { border-top: 1px solid rgba(255,255,255,.05); }
+.fr-av { --rank: #9d6bff; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--rank); color: var(--rank); font: 400 13px/1 var(--game); font-stretch: 112.5%; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); background: rgba(255,255,255,.02); }
+.fr-id { min-width: 0; }
+.fr-id a, .fr-id b { display: block; font-size: 14px; font-weight: 500; color: #fff; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-id small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--dim); }
+.fr-follow { min-height: 32px; padding: 0 12px; border: 1px solid rgba(157,107,255,.6); background: rgba(157,107,255,.12); color: #fff; font: 400 10.5px/1 var(--game); font-stretch: 112.5%; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.fr-follow.on { border-color: rgba(255,255,255,.14); background: transparent; color: var(--muted); }
+.fr-more { width: 30px; min-height: 32px; border: 0; background: transparent; color: var(--muted); cursor: pointer; letter-spacing: .1em; }
+.fr-search { display: flex; gap: 8px; padding: 8px; }
+.fr-search input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 14px; }
+.fr-search .g-btn { min-height: 40px; }
+.fr-help { font-size: 12.5px; margin: 0 0 10px; }
+.fr-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fr-card { padding: 14px 16px; }
+.fr-card.fresh { border-color: rgba(157,107,255,.35); }
+.fr-card-head { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; }
+.fr-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 10px; }
+.fr-stats p { margin: 0; }
+.fr-stats b { display: block; font: 300 19px/1 var(--body); font-stretch: 112.5%; }
+.fr-stats small { display: block; margin-top: 4px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.fr-rank { list-style: none; margin: 10px 0 0; padding: 0; }
+.fr-rank li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 6px 0; font-size: 13px; }
+.fr-rank li span { color: var(--dim); font-family: var(--game); }
+.fr-rank li b { font-weight: 400; }
+.fr-rank li em { font-style: normal; color: var(--muted); font-size: 12px; }
+.fr-rank li.me b { color: var(--gold-2); }
+.fr-sheet { position: fixed; inset: 0; z-index: 80; background: rgba(4,3,10,.66); backdrop-filter: blur(6px); display: grid; align-items: end; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+.fr-sheet-body { display: grid; gap: 8px; padding: 18px 16px; max-width: 480px; width: 100%; margin: 0 auto; }
+.fr-sheet-body .g-kicker { margin: 0 0 6px; }
+.g-btn.danger, .g-btn.ghost.danger { color: #ff7a9a; box-shadow: inset 0 0 0 1px rgba(255,122,154,.4); }
+.fr-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.fr-reasons button { min-height: 34px; padding: 0 12px; border: 1px solid rgba(255,255,255,.12); background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.fr-reasons button.on { border-color: #ff7a9a; color: #fff; background: rgba(255,122,154,.1); }
+.fr-sheet-body textarea { width: 100%; padding: 10px 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 13.5px; resize: none; }

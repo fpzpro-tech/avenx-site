@@ -71,6 +71,14 @@ export default async function SocialPage() {
         </span>
       </div>
 
+      <Link href="/app/social/amis" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Amis &amp; fil d&apos;activité</span>
+          <b>Suis tes partenaires, vois leur progression, gère tes blocages</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
       {!me.gym ? (
         <section className="g-panel crown-card rise">
           <p className="g-mono g-muted">King &amp; Queen of the Gym</p>

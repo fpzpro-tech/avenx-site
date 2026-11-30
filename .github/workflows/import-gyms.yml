@@ -1,0 +1,41 @@
+name: Import des salles (OpenStreetMap)
+
+on:
+  schedule:
+    - cron: "17 3 * * 1" # chaque lundi vers 4 h (heure de Paris)
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/import-gyms.mjs
+      - lib/gyms/brands.ts
+      - .github/workflows/import-gyms.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-gyms
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node --experimental-strip-types scripts/import-gyms.mjs
+      - name: Enregistrer le fichier s'il a changé
+        run: |
+          if git diff --quiet public/data/gyms.json; then
+            echo "Aucun changement."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/gyms.json
+          git commit -m "Salles : mise à jour depuis OpenStreetMap"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

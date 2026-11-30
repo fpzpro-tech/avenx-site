@@ -1,0 +1,476 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import {
+  BASIC_EQUIPMENT,
+  EXPERIENCES,
+  FIGURES,
+  GENDERS,
+  GOALS,
+  INTENSITIES,
+  LEVELS,
+  LIMITATIONS,
+  LOCATIONS,
+  RECOVERIES,
+  STYLES,
+  assess,
+  toProfileRow,
+  type AssessmentValues,
+  type Limitation,
+} from "@/lib/coach/assessment";
+import { generateProgram } from "@/lib/training/generate";
+import { createClient } from "@/lib/supabase/client";
+
+type Props = {
+  userId: string;
+  initial: AssessmentValues;
+  /** Appareils de salle cochés dans l'arsenal (hors matériel de base). */
+  arsenalCount: number;
+  completedSessions: number;
+  lastWeek: number;
+};
+
+const STEPS = ["Objectif", "Niveau", "Infos", "Fréquence", "Durée", "Lieu", "Matériel", "Santé", "Capacités", "Style", "Résumé"] as const;
+const BASIC_IDS = new Set(BASIC_EQUIPMENT.map((e) => e.value));
+const label = <T,>(list: readonly { value: T; label: string }[], v: T) => list.find((o) => o.value === v)?.label ?? "Non défini";
+
+function Choice<T extends string | number>({
+  options,
+  value,
+  onPick,
+  two,
+}: {
+  options: readonly { value: T; label: string; hint?: string }[];
+  value: T | T[];
+  onPick: (v: T) => void;
+  two?: boolean;
+}) {
+  const on = (v: T) => (Array.isArray(value) ? value.includes(v) : value === v);
+  return (
+    <div className={`bilan-list${two ? " two" : ""}`} role={Array.isArray(value) ? "group" : "radiogroup"}>
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          type="button"
+          role={Array.isArray(value) ? "checkbox" : "radio"}
+          aria-checked={on(o.value)}
+          className={`bilan-opt${on(o.value) ? " on" : ""}`}
+          onClick={() => onPick(o.value)}
+        >
+          <span>
+            {o.label}
+            {o.hint && <small>{o.hint}</small>}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Field({ label: l, value, onChange, unit }: { label: string; value: string; onChange: (v: string) => void; unit?: string }) {
+  return (
+    <label>
+      {l}
+      <input
+        inputMode="numeric"
+        value={value}
+        placeholder={unit ?? "0"}
+        onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, "").slice(0, 4))}
+      />
+    </label>
+  );
+}
+
+export function CoachAssessment({ userId, initial, arsenalCount, completedSessions, lastWeek }: Props) {
+  const router = useRouter();
+  const [v, setV] = useState<AssessmentValues>(initial);
+  const [step, setStep] = useState(0);
+  const [phase, setPhase] = useState<"form" | "loading" | "result">("form");
+  const [tick, setTick] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = (patch: Partial<AssessmentValues>) => setV((p) => ({ ...p, ...patch }));
+  const result = useMemo(() => assess(v, completedSessions), [v, completedSessions]);
+
+  useEffect(() => {
+    if (phase !== "loading") return;
+    if (tick >= 4) {
+      const t = setTimeout(() => setPhase("result"), 350);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => setTick((n) => n + 1), 550);
+    return () => clearTimeout(t);
+  }, [phase, tick]);
+
+  const gymWorld = v.trainingLocation === "gym" || v.trainingLocation === "mixed";
+
+  function toggleEquipment(id: string) {
+    const has = v.equipment.includes(id);
+    if (id === "floor_only") return set({ equipment: has ? v.equipment.filter((e) => e !== id) : [...v.equipment.filter((e) => !BASIC_IDS.has(e)), "floor_only"] });
+    const rest = v.equipment.filter((e) => e !== "floor_only" && e !== id);
+    set({ equipment: has ? rest : [...rest, id] });
+  }
+
+  function toggleLimitation(id: Limitation) {
+    const has = v.limitations.includes(id);
+    if (id === "none") return set({ limitations: ["none"] });
+    const rest = v.limitations.filter((x) => x !== "none" && x !== id);
+    set({ limitations: has ? (rest.length ? rest : ["none"]) : [...rest, id] });
+  }
+
+  async function finish() {
+    setBusy(true);
+    setError(null);
+    const supabase = createClient();
+    const { error: e1 } = await supabase.from("user_profile").upsert(toProfileRow(userId, v), { onConflict: "user_id" });
+    if (e1) {
+      setBusy(false);
+      setError("Ton bilan n'a pas pu être enregistré. Réessaie.");
+      return;
+    }
+    const week = lastWeek + 1;
+    const program = generateProgram({
+      goal: v.goal,
+      level: v.level,
+      sessionsPerWeek: v.sessionsPerWeek,
+      equipment: v.equipment,
+      weekNumber: week,
+      coach: {
+        realLevel: result.realLevel,
+        score: result.score,
+        frequency: result.frequency,
+        intensity: result.intensity,
+        minutes: result.minutes,
+        limitations: result.limitations,
+        message: result.coachMessage,
+      },
+    });
+    const { error: e2 } = await supabase
+      .from("ai_weekly_programs")
+      .insert({ user_id: userId, week_number: week, program_json: program, generated_at: program.generatedAt });
+    if (e2) {
+      setBusy(false);
+      setError("Le programme n'a pas pu être créé. Réessaie.");
+      return;
+    }
+    router.replace("/app/training");
+    router.refresh();
+  }
+
+  if (phase === "loading") {
+    const lines = ["Lecture de tes capacités", "Calcul de ton niveau réel", "Prise en compte de ta récupération", "Calibrage de la semaine"];
+    return (
+      <section className="g-panel bilan-load rise" aria-live="polite">
+        <div className="bilan-spin" aria-hidden="true" />
+        <p className="g-kicker gold">Analyse du coach</p>
+        <ul>
+          {lines.map((l, i) => (
+            <li key={l} className={i < tick ? "on" : ""}>
+              {l}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="g-link" style={{ background: "none", border: 0, cursor: "pointer" }} onClick={() => setPhase("result")}>
+          Passer
+        </button>
+      </section>
+    );
+  }
+
+  if (phase === "result") {
+    const r = result;
+    return (
+      <div className="bilan rise">
+        <section className="g-panel pad g-bracket">
+          <p className="g-kicker gold">Ton coach AVENX est prêt</p>
+          <div className="bilan-score" style={{ marginTop: 14 }}>
+            <div className="bilan-ring" style={{ ["--p" as string]: r.score }}>
+              <b>{r.score}</b>
+              <small>/ 100</small>
+            </div>
+            <div>
+              <p className="g-mono g-muted">Indice de préparation</p>
+              <p className="bilan-band">{r.band}</p>
+              <p className="g-muted" style={{ fontSize: 13, marginTop: 6 }}>
+                Calculé sur tes capacités réelles, ton historique, ta récupération et tes zones sensibles.
+              </p>
+            </div>
+          </div>
+          <div className="bilan-facts">
+            <div>
+              <span>Niveau réel</span>
+              <b>{r.levelLabel}</b>
+            </div>
+            <div>
+              <span>Objectif</span>
+              <b>{r.goalLabel}</b>
+            </div>
+            <div>
+              <span>Difficulté</span>
+              <b>{r.difficultyLabel}</b>
+            </div>
+          </div>
+        </section>
+
+        <section className="g-panel pad">
+          <p className="g-kicker">Ce que le coach a retenu</p>
+          <ul className="bilan-points">
+            {r.insights.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+            {r.reasons.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="g-panel pad">
+          <p className="g-kicker">Dans 30 jours</p>
+          <div className="bilan-proj">
+            {r.projection.map((p) => (
+              <div key={p.title}>
+                <b>{p.title}</b>
+                <span>{p.detail}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {v.goal === "calisthenics_skills" && (
+          <Link href="/app/training/figures" className="g-panel pad fig-cta">
+            <span>
+              <span className="g-kicker gold">Ta figure</span>
+              <b>Voir les étapes et ta progression</b>
+            </span>
+            <span aria-hidden>›</span>
+          </Link>
+        )}
+
+        {error && (
+          <p className="alert" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="bilan-nav">
+          <button type="button" className="g-btn ghost" onClick={() => { setPhase("form"); setStep(STEPS.length - 1); }}>
+            Modifier
+          </button>
+          <button type="button" className="g-btn gold" onClick={finish} disabled={busy}>
+            {busy ? "Création…" : "Créer mon programme"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const figure = FIGURES.find((f) => f.id === v.targetSkillId);
+  const body = (() => {
+    switch (STEPS[step]) {
+      case "Objectif":
+        return (
+          <>
+            <h2 className="bilan-q">Quel est ton objectif principal ?</h2>
+            <Choice options={GOALS} value={v.goal} onPick={(goal) => set({ goal, targetSkillId: goal === "calisthenics_skills" ? v.targetSkillId : null })} />
+            {v.goal === "calisthenics_skills" && (
+              <>
+                <p className="bilan-sub">Quelle figure veux-tu maîtriser ?</p>
+                <Choice
+                  two
+                  options={FIGURES.map((f) => ({ value: f.id as string, label: f.name, hint: `${f.difficulty} · ${f.weeks} sem.` }))}
+                  value={v.targetSkillId ?? ""}
+                  onPick={(id) => set({ targetSkillId: id })}
+                />
+              </>
+            )}
+          </>
+        );
+      case "Niveau":
+        return (
+          <>
+            <h2 className="bilan-q">Quel est ton niveau actuel ?</h2>
+            <Choice options={LEVELS} value={v.level} onPick={(level) => set({ level })} />
+          </>
+        );
+      case "Infos":
+        return (
+          <>
+            <h2 className="bilan-q">Tes infos physiques</h2>
+            <div className="bilan-fields">
+              <Field label="Âge" value={v.age} onChange={(age) => set({ age })} unit="ans" />
+              <Field label="Taille" value={v.heightCm} onChange={(heightCm) => set({ heightCm })} unit="cm" />
+              <Field label="Poids" value={v.weightKg} onChange={(weightKg) => set({ weightKg })} unit="kg" />
+            </div>
+            <p className="bilan-sub">Sexe</p>
+            <Choice two options={GENDERS} value={v.gender} onPick={(gender) => set({ gender })} />
+            <p className="bilan-note">Ces infos ne sont jamais publiques. Elles servent seulement à doser le programme.</p>
+          </>
+        );
+      case "Fréquence":
+        return (
+          <>
+            <h2 className="bilan-q">Combien de jours par semaine veux-tu t&apos;entraîner ?</h2>
+            <Choice
+              two
+              options={([2, 3, 4, 5, 6, 7] as const).map((n) => ({ value: n, label: `${n} jours` }))}
+              value={v.sessionsPerWeek}
+              onPick={(sessionsPerWeek) => set({ sessionsPerWeek })}
+            />
+          </>
+        );
+      case "Durée":
+        return (
+          <>
+            <h2 className="bilan-q">Combien de temps as-tu par séance ?</h2>
+            <Choice
+              two
+              options={([20, 30, 45, 60, 75] as const).map((n) => ({ value: n, label: `${n} min` }))}
+              value={v.preferredSessionMinutes}
+              onPick={(preferredSessionMinutes) => set({ preferredSessionMinutes })}
+            />
+          </>
+        );
+      case "Lieu":
+        return (
+          <>
+            <h2 className="bilan-q">Où t&apos;entraînes-tu le plus souvent ?</h2>
+            <Choice options={LOCATIONS} value={v.trainingLocation} onPick={(trainingLocation) => set({ trainingLocation })} />
+          </>
+        );
+      case "Matériel":
+        return (
+          <>
+            <h2 className="bilan-q">Quel matériel as-tu ?</h2>
+            {gymWorld && (
+              <p className="bilan-note">
+                {arsenalCount
+                  ? `Les ${arsenalCount} appareils de ton arsenal de salle sont pris en compte.`
+                  : "Pour la salle, coche aussi tes machines dans l'arsenal après le bilan."}{" "}
+                <Link href="/app/training/arsenal" className="g-link">
+                  Mon arsenal
+                </Link>
+              </p>
+            )}
+            <Choice two options={BASIC_EQUIPMENT} value={v.equipment} onPick={toggleEquipment} />
+          </>
+        );
+      case "Santé":
+        return (
+          <>
+            <h2 className="bilan-q">As-tu une gêne ou une douleur à prendre en compte ?</h2>
+            <Choice two options={LIMITATIONS} value={v.limitations} onPick={toggleLimitation} />
+            <p className="bilan-note">Les exercices qui sollicitent ces zones sont écartés du programme.</p>
+          </>
+        );
+      case "Capacités":
+        return (
+          <>
+            <h2 className="bilan-q">Pour adapter ton niveau, indique ce que tu peux faire aujourd&apos;hui.</h2>
+            <div className="bilan-fields">
+              <Field label="Pompes max" value={v.pushupsMax} onChange={(pushupsMax) => set({ pushupsMax })} />
+              <Field label="Tractions max" value={v.pullupsMax} onChange={(pullupsMax) => set({ pullupsMax })} />
+              <Field label="Dips max" value={v.dipsMax} onChange={(dipsMax) => set({ dipsMax })} />
+              <Field label="Gainage" value={v.plankSeconds} onChange={(plankSeconds) => set({ plankSeconds })} unit="sec" />
+            </div>
+            <p className="bilan-sub">Historique sportif</p>
+            <Choice two options={EXPERIENCES} value={v.trainingExperience} onPick={(trainingExperience) => set({ trainingExperience })} />
+          </>
+        );
+      case "Style":
+        return (
+          <>
+            <h2 className="bilan-q">Comment veux-tu t&apos;entraîner ?</h2>
+            <Choice two options={STYLES} value={v.workoutStyle} onPick={(workoutStyle) => set({ workoutStyle })} />
+            <p className="bilan-sub">Intensité préférée</p>
+            <Choice two options={INTENSITIES} value={v.intensityPreference} onPick={(intensityPreference) => set({ intensityPreference })} />
+            <p className="bilan-sub">Ta récupération (sommeil, fatigue)</p>
+            <Choice two options={RECOVERIES} value={v.recoveryLevel} onPick={(recoveryLevel) => set({ recoveryLevel })} />
+          </>
+        );
+      default:
+        return (
+          <>
+            <h2 className="bilan-q">Ton résumé</h2>
+            <dl className="bilan-sum">
+              <div>
+                <dt>Objectif</dt>
+                <dd>{label(GOALS, v.goal)}{figure ? ` · ${figure.name}` : ""}</dd>
+              </div>
+              <div>
+                <dt>Niveau</dt>
+                <dd>{label(LEVELS, v.level)}</dd>
+              </div>
+              <div>
+                <dt>Fréquence</dt>
+                <dd>{v.sessionsPerWeek} jours par semaine</dd>
+              </div>
+              <div>
+                <dt>Durée</dt>
+                <dd>{v.preferredSessionMinutes} min</dd>
+              </div>
+              <div>
+                <dt>Lieu</dt>
+                <dd>{label(LOCATIONS, v.trainingLocation)}</dd>
+              </div>
+              <div>
+                <dt>Santé</dt>
+                <dd>{v.limitations.map((l) => label(LIMITATIONS, l)).join(", ")}</dd>
+              </div>
+              <div>
+                <dt>Capacités</dt>
+                <dd>
+                  {v.pushupsMax || 0} pompes · {v.pullupsMax || 0} tractions · {v.dipsMax || 0} dips
+                </dd>
+              </div>
+            </dl>
+          </>
+        );
+    }
+  })();
+
+  const last = step === STEPS.length - 1;
+  return (
+    <div className="bilan rise">
+      <div className="bilan-steps" aria-hidden="true">
+        {STEPS.map((s, i) => (
+          <i key={s} className={i <= step ? "on" : ""} />
+        ))}
+      </div>
+      <div className="bilan-head">
+        <p className="g-kicker gold">{STEPS[step]}</p>
+        <span className="g-mono g-muted">
+          {step + 1} / {STEPS.length}
+        </span>
+      </div>
+      <section className="g-panel pad">{body}</section>
+      <div className="bilan-nav">
+        {step > 0 ? (
+          <button type="button" className="g-btn ghost" onClick={() => setStep((s) => s - 1)}>
+            Retour
+          </button>
+        ) : (
+          <Link href="/app/training" className="g-btn ghost">
+            Annuler
+          </Link>
+        )}
+        <button
+          type="button"
+          className={`g-btn${last ? " gold" : ""}`}
+          disabled={STEPS[step] === "Objectif" && v.goal === "calisthenics_skills" && !v.targetSkillId}
+          onClick={() => {
+            if (!last) {
+              setStep((s) => s + 1);
+              window.scrollTo({ top: 0 });
+            } else {
+              setTick(0);
+              setPhase("loading");
+            }
+          }}
+        >
+          {last ? "Analyser mon profil" : "Continuer"}
+        </button>
+      </div>
+    </div>
+  );
+}

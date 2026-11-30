@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { ProgramEditor } from "@/components/app/ProgramEditor";
+import { MachineIcon } from "@/components/game/MachineIcon";
+import { getAthlete } from "@/lib/game/profile";
+import { EQUIPMENT_BY_ID } from "@/lib/training/equipment";
+import { readProgram, type CoachInput } from "@/lib/training/generate";
+import { assess, fromProfileRow } from "@/lib/coach/assessment";
+import { createClient } from "@/lib/supabase/server";
+
+export default async function TrainingPage() {
+  const a = (await getAthlete())!;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("ai_weekly_programs")
+    .select("id, week_number, program_json")
+    .eq("user_id", a.userId)
+    .order("week_number", { ascending: false })
+    .order("generated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  // Bilan fait (sur le web ou l'iPhone) : l'historique sportif est renseigné.
+  const { data: row } = await supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle();
+  const r = row?.training_experience ? assess(fromProfileRow(row), a.workoutsCompleted) : null;
+  const coach: CoachInput | null = r
+    ? { realLevel: r.realLevel, score: r.score, frequency: r.frequency, intensity: r.intensity, minutes: r.minutes, limitations: r.limitations, message: r.coachMessage }
+    : null;
+  const parsed = data ? readProgram(data.program_json) : null;
+  const current =
+    data && parsed && parsed.sessions.length
+      ? { id: String(data.id), weekNumber: data.week_number ?? 1, raw: data.program_json, ...parsed }
+      : null;
+  const arsenal = a.equipment.map((id) => EQUIPMENT_BY_ID.get(id)).filter((e) => e !== undefined);
+
+  return (
+    <main className="screen">
+      <div className="screen-title rise">
+        <h1>Training</h1>
+        <span className="g-tag">Coach</span>
+      </div>
+
+      <ProgramEditor
+        key={current?.id ?? "none"}
+        userId={a.userId}
+        goal={a.goal}
+        level={a.level}
+        sessionsPerWeek={a.sessionsPerWeek}
+        equipment={a.equipment}
+        coach={coach}
+        current={current}
+      />
+
+      <Link href="/app/training/coach" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Bilan de la semaine &amp; coach</span>
+          <b>Ton score hebdo, ce que le coach retient, et ses réponses à tes questions</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
+      <Link href="/app/training/figures" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Figures &amp; compétences</span>
+          <b>Human flag, planche, muscle-up, front lever…</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
+      <section className="rise">
+        <div className="g-panel-head">
+          <h2>Arsenal de ta salle</h2>
+          {arsenal.length > 0 && (
+            <Link href="/app/training/arsenal" className="g-link g-mono">
+              {arsenal.length} appareils · modifier
+            </Link>
+          )}
+        </div>
+        {arsenal.length ? (
+          <div className="machines">
+            {arsenal.slice(0, 9).map((m) => (
+              <div key={m.id} className="g-panel machine">
+                <MachineIcon id={m.icon} />
+                <span>{m.name}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <Link href="/app/training/arsenal" className="g-panel pad empty-arsenal">
+            <span className="g-kicker">0 appareil</span>
+            <span>Touche pour cocher les machines, haltères et barres de ta salle.</span>
+          </Link>
+        )}
+      </section>
+
+      <section className="g-panel pad rise">
+        <p className="g-kicker">Mode séance</p>
+        <p className="g-muted" style={{ marginTop: 6 }}>
+          Pendant la séance, note tes charges et répétitions à chaque série. Le minuteur de repos se lance tout seul,
+          ta charge de la dernière fois s&apos;affiche, et chaque record rapporte de l&apos;XP. Sans réseau, la séance
+          est gardée sur ton téléphone et envoyée au retour de la connexion.
+        </p>
+      </section>
+    </main>
+  );
+}

@@ -56,7 +56,7 @@ export default async function SallePage({ params }: Props) {
 
   return (
     <div className="g-world landing">
-      <PublicNav />
+      <PublicNav back="/salles" />
       <main className="screen gym-page">
         <p className="g-kicker pink">{BRAND_LABEL[gym.brand]}</p>
         <h1 className="g-title gym-title">{title}</h1>

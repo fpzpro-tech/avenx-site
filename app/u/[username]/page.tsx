@@ -29,7 +29,7 @@ export default async function PublicProfilePage({ params }: Props) {
 
   return (
     <div className="g-world landing">
-      <PublicNav />
+      <PublicNav back="/" />
       <main className="screen pub-profile">
         <section className="g-panel locker-stage" style={{ ["--rank" as string]: p.rank.color }}>
           <div className="locker-id">

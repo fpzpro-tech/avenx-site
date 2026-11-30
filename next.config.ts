@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     "/salle/*": ["./public/data/gyms.json"],
     "/u/*": ["./assets/og/*.woff", "./public/brand/logo.png"],
   },
+  // Écrans déjà visités gardés en mémoire 3 min : retour et changement d'onglet instantanés.
+  experimental: { staleTimes: { dynamic: 180, static: 300 } },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

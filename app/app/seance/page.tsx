@@ -61,6 +61,8 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
         programId={String(program.id)}
         session={sessions[index]}
         previous={previous}
+        equipment={a.equipment}
+        level={a.level}
       />
     </main>
   );

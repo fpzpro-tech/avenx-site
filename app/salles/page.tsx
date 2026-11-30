@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default function SallesPage() {
   return (
     <div className="g-world landing">
-      <PublicNav />
+      <PublicNav back="/" />
       <main>
         <h1 className="sr-only">Carte des salles de sport en France</h1>
         <GymMap mode="public" />

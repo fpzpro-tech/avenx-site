@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackButton } from "@/components/app/BackButton";
 import { TabBar } from "@/components/app/TabBar";
 import { Bar } from "@/components/game/Bar";
 import { RankEmblem } from "@/components/game/RankEmblem";
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="g-world">
       <header className="hud">
+        <BackButton />
         <Link href="/app/profil" className="hud-id" style={{ ["--rank" as string]: p.rank.color }} aria-label="Mon profil">
           <RankEmblem rank={p.rank} size={40} />
           <span className="hud-id-text">

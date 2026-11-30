@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { BackButton } from "@/components/app/BackButton";
 import { Logo } from "@/components/game/Logo";
 
-export function PublicNav() {
+export function PublicNav({ back }: { back?: string } = {}) {
   return (
     <header className="l-nav">
+      {back && <BackButton fallback={back} />}
       <Logo small />
       <nav aria-label="Navigation principale">
         <Link href="/#univers">Le jeu</Link>

@@ -20,6 +20,7 @@ import {
   type WorkoutLog,
 } from "@/lib/training/live";
 import { createClient } from "@/lib/supabase/client";
+import { PostWorkoutFeedback } from "./PostWorkoutFeedback";
 
 type Props = {
   userId: string;
@@ -27,6 +28,8 @@ type Props = {
   programId: string | null;
   session: ProgramSession;
   previous: PreviousBest;
+  equipment: string[];
+  level: string | null;
 };
 
 const firstNumber = (reps: string) => {
@@ -251,6 +254,15 @@ export function LiveSession(props: Props) {
             </ul>
           </div>
         )}
+        <PostWorkoutFeedback
+          userId={userId}
+          programId={props.programId}
+          sessionId={session.sessionId}
+          completedPct={(result.sets / Math.max(1, total)) * 100}
+          durationSeconds={result.minutes * 60}
+          equipment={props.equipment}
+          level={props.level}
+        />
         <p className="g-muted">
           {result.saved
             ? "Séance enregistrée. Ton XP et ta série de jours sont à jour, aussi dans l'app iPhone."

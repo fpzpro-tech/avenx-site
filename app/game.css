@@ -667,3 +667,19 @@ input, select, textarea { font-weight: 400; }
 .machine span { font-size: 10px; letter-spacing: 0.12em; }
 .tabs button { font-size: 11px; letter-spacing: 0.16em; min-height: 40px; }
 .locker-stage .locker-id h1 { font-size: 22px; font-weight: 400; letter-spacing: 0.08em; }
+
+/* ---------- Navigation ---------- */
+.hud-back { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: 2px; border: 0; padding: 0; cursor: pointer; background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--line-2); border-radius: 50%; }
+.hud-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hud-back:active { background: rgba(255,255,255,.06); }
+/* Réponse immédiate au toucher */
+a, button { touch-action: manipulation; }
+.g-btn:active, .bilan-opt:active, .tabbar a:active, .g-panel a:active, .hud-back:active { transform: scale(0.97); transition: transform 0.05s; }
+.skel { background: linear-gradient(90deg, rgba(255,255,255,.03), rgba(255,255,255,.07), rgba(255,255,255,.03)); background-size: 200% 100%; animation: skel 1.1s linear infinite; }
+.skel-title { height: 26px; width: 45%; }
+.skel-card { height: 180px; }
+.skel-card.short { height: 110px; }
+.skel-row { height: 56px; }
+@keyframes skel { to { background-position: -200% 0; } }
+.feedback .bilan-q { margin-bottom: 2px; }
+.feedback-msg { font-size: 15px; margin-top: 8px; }

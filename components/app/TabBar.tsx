@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 const TABS = [
   {
@@ -48,13 +49,23 @@ const TABS = [
 ];
 
 export function TabBar() {
-  const path = usePathname();
+  const real = usePathname();
+  // Onglet allumé dès le toucher, sans attendre la fin du chargement.
+  const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
+  const path = tapped && tapped.from === real ? tapped.href : real;
   return (
     <nav className="tabbar" aria-label="Navigation de l'app">
       {TABS.map((t) => {
         const active = t.href === "/app" ? path === "/app" : path.startsWith(t.href);
         return (
-          <Link key={t.href} href={t.href} className={active ? "on" : ""} aria-current={active ? "page" : undefined}>
+          <Link
+            key={t.href}
+            href={t.href}
+            prefetch
+            className={active ? "on" : ""}
+            aria-current={active ? "page" : undefined}
+            onClick={() => setTapped({ href: t.href, from: real })}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               {t.icon}
             </svg>

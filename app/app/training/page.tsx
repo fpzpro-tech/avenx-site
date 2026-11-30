@@ -49,6 +49,14 @@ export default async function TrainingPage() {
         current={current}
       />
 
+      <Link href="/app/training/figures" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Figures &amp; compétences</span>
+          <b>Human flag, planche, muscle-up, front lever…</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
       <section className="rise">
         <div className="g-panel-head">
           <h2>Arsenal de ta salle</h2>

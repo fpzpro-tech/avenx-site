@@ -238,6 +238,16 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
           </div>
         </section>
 
+        {v.goal === "calisthenics_skills" && (
+          <Link href="/app/training/figures" className="g-panel pad fig-cta">
+            <span>
+              <span className="g-kicker gold">Ta figure</span>
+              <b>Voir les étapes et ta progression</b>
+            </span>
+            <span aria-hidden>›</span>
+          </Link>
+        )}
+
         {error && (
           <p className="alert" role="alert">
             {error}

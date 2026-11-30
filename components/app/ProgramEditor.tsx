@@ -276,6 +276,11 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
           </Link>
         )}
         {!editing && (
+          <Link className="g-btn ghost" href="/app/training/figures">
+            Figures
+          </Link>
+        )}
+        {!editing && (
           <Link className="g-btn ghost" href="/app/training/arsenal">
             Arsenal
           </Link>

@@ -52,3 +52,35 @@
 .l-final h2 { font-size: clamp(48px, 8vw, 96px); }
 .l-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; justify-content: space-between; padding: 22px max(16px, 4vw) calc(22px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 .l-footer a { text-decoration: none; }
+
+/* ── Téléphone : rien ne dépasse, typo plus fine ── */
+.l-hero-inner { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+.l-hero-copy { grid-template-columns: minmax(0, 1fr); }
+.l-hero h1 { font-size: clamp(40px, 8.4vw, 112px); font-weight: 500; line-height: .92; overflow-wrap: break-word; }
+.l-h2, .l-final h2 { overflow-wrap: break-word; }
+.l-hero .g-kicker { line-height: 1.5; }
+@media (max-width: 900px) {
+  .l-hero-inner { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .l-nav { gap: 12px; }
+  .l-nav-cta { min-height: 38px; padding: 0 14px; font-size: 12px; }
+  .l-login { font-size: 12px; letter-spacing: .06em; }
+  .l-hero-inner { padding-top: 24px; padding-bottom: 40px; gap: 32px; }
+  .l-hero-copy { gap: 16px; }
+  .l-hero h1 { font-size: clamp(34px, 10.6vw, 46px); letter-spacing: 0; }
+  .l-hero .g-kicker { font-size: 10px; letter-spacing: .14em; }
+  .l-lede { font-size: 15.5px; line-height: 1.55; }
+  .l-cta > * { flex: 1 1 100%; justify-content: center; }
+  .l-section { padding: 56px 16px; }
+  .l-h2 { font-size: clamp(28px, 8.4vw, 40px); }
+  .l-final { padding: 64px 16px; }
+  .l-final h2 { font-size: clamp(30px, 9vw, 44px); }
+  .l-p { font-size: 15.5px; }
+  .g-btn { letter-spacing: .14em; }
+}
+@media (max-width: 400px) {
+  .l-nav { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .l-nav-cta { padding: 0 12px; letter-spacing: .1em; }
+  .l-login { letter-spacing: .04em; }
+}

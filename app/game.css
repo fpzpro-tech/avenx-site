@@ -902,3 +902,16 @@ a, button { touch-action: manipulation; }
 .pp-ia-slot.busy { font-size: 11px; letter-spacing: .08em; animation: pp-pulse 1.4s ease-in-out infinite; }
 @keyframes pp-pulse { 50% { opacity: .45; } }
 .pp-consent { display: grid; gap: 8px; margin-top: 10px; }
+
+/* ── Téléphone : les grilles ne s'élargissent jamais au-delà de l'écran ── */
+.screen, .gate, .gate-inner, .create, .priv, .create-stage { grid-template-columns: minmax(0, 1fr); }
+.screen > *, .gate-inner > *, .create > * { min-width: 0; }
+.priv-row { grid-template-columns: minmax(0, 1fr) auto; }
+.priv-row span, .priv-row small, .fr-id, .fr-id small { overflow-wrap: anywhere; min-width: 0; }
+.g-title, .screen-title h1, .screen-title h2 { overflow-wrap: break-word; }
+.screen-title { flex-wrap: wrap; }
+.screen-title h1 { min-width: 0; }
+@media (max-width: 420px) {
+  .screen-title h1 { font-size: 20px; letter-spacing: .1em; }
+  .g-kicker { letter-spacing: .18em; }
+}

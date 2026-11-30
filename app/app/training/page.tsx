@@ -49,6 +49,14 @@ export default async function TrainingPage() {
         current={current}
       />
 
+      <Link href="/app/seance/perso" className="g-panel pad fig-cta rise">
+        <span>
+          <span className="g-kicker gold">Mes séances perso</span>
+          <b>Tu as déjà ta séance ? Rentre tes exercices, séries, reps, charges, repos et tempo</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
       <Link href="/app/training/coach" className="g-panel pad fig-cta rise">
         <span>
           <span className="g-kicker gold">Bilan de la semaine &amp; coach</span>

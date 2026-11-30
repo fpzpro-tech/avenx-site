@@ -15,6 +15,8 @@ export type WorkoutLog = {
   sessionId: string;
   focus: string;
   startedAt: number;
+  /** Faux tant que l'athlète n'a pas appuyé sur « Démarrer » (le chrono ne tourne pas). */
+  started?: boolean;
   warmupDone: boolean;
   exercises: ExerciseLog[];
 };
@@ -159,6 +161,7 @@ export async function saveWorkout(supabase: SupabaseClient, { userId, gymId, log
 const LIVE = "avenx_live";
 const PENDING = "avenx_pending";
 const BESTS = "avenx_bests";
+const REST = "avenx_live_rest";
 
 function read<T>(k: string, fallback: T): T {
   try {
@@ -179,6 +182,24 @@ function write(k: string, v: unknown) {
 
 export const loadLive = () => read<WorkoutLog | null>(LIVE, null);
 export const storeLive = (log: WorkoutLog | null) => write(LIVE, log);
+export type LiveRest = { until: number; total: number };
+export const loadRest = () => read<LiveRest | null>(REST, null);
+export const storeRest = (r: LiveRest | null) => write(REST, r);
+
+/** Séance en cours encore valable (lancée il y a moins de 6 h), pour la barre de reprise. */
+export function activeLive(now: number) {
+  const log = loadLive();
+  if (!log || log.started === false || now - log.startedAt > 6 * 3600 * 1000) return null;
+  return log;
+}
+
+/** Adresse qui rouvre la séance en plein écran. */
+export function liveHref(log: WorkoutLog) {
+  if (log.programId) return `/app/seance?p=${encodeURIComponent(log.programId)}&s=${encodeURIComponent(log.sessionId)}`;
+  if (log.sessionId.startsWith("perso-")) return `/app/seance/perso/lancer?t=${encodeURIComponent(log.sessionId.slice(6))}`;
+  return "/app/training";
+}
+
 export const loadPending = () => read<FinishInput[]>(PENDING, []);
 export const storePending = (list: FinishInput[]) => write(PENDING, list.length ? list : null);
 export const loadLocalBests = () => read<PreviousBest>(BESTS, {});

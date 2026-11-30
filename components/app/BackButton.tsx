@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 const ROOTS = new Set(["/app", "/app/monde", "/app/training", "/app/social", "/app/profil"]);
 const PARENT: Record<string, string> = {
   "/app/seance": "/app/training",
+  "/app/seance/perso": "/app/training",
+  "/app/seance/perso/lancer": "/app/seance/perso",
   "/app/stats": "/app/profil",
   "/app/premium": "/app/profil",
   "/app/defis": "/app",

@@ -15,6 +15,10 @@ export type ProgramItem = {
   reps: string;
   restSeconds: number;
   notes?: string;
+  /** Tempo conseillé « descente-pause-montée » en secondes, ex. 3-1-1 (facultatif). */
+  tempo?: string;
+  /** Charge prévue (séance perso). */
+  kg?: number | null;
 };
 
 export type ProgramSession = {

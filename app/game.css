@@ -896,3 +896,9 @@ a, button { touch-action: manipulation; }
 .fr-av img { width: 100%; height: 100%; object-fit: cover; }
 .hud-photo { width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--rank, #9d6bff); clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
 .pp-public { width: 76px; height: 76px; object-fit: cover; border: 1px solid var(--rank); clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); box-shadow: 0 0 24px -8px var(--rank); }
+.pp-choices { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pp-choices button { font-size: 10px; letter-spacing: .06em; }
+.pp-ia-slot { display: grid; place-items: center; aspect-ratio: 1; border: 1px dashed rgba(214,160,66,.45); color: var(--gold-2); font-style: normal; font-size: 22px; font-weight: 200; }
+.pp-ia-slot.busy { font-size: 11px; letter-spacing: .08em; animation: pp-pulse 1.4s ease-in-out infinite; }
+@keyframes pp-pulse { 50% { opacity: .45; } }
+.pp-consent { display: grid; gap: 8px; margin-top: 10px; }

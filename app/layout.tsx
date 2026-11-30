@@ -12,13 +12,6 @@ const archivo = localFont({
   display: "swap",
 });
 
-const teko = localFont({
-  src: "./fonts/teko.woff2",
-  variable: "--font-teko",
-  weight: "300 700",
-  display: "swap",
-});
-
 const jetbrainsMono = localFont({
   src: "./fonts/jetbrains-mono.woff2",
   variable: "--font-jetbrains-mono",
@@ -65,7 +58,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${archivo.variable} ${teko.variable} ${jetbrainsMono.variable}`}>
+    <html lang="fr" className={`${archivo.variable} ${jetbrainsMono.variable}`}>
       <body>
         {children}
         <RegisterServiceWorker />

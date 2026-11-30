@@ -29,6 +29,17 @@ export type ProgramSession = {
   figureBlock: null;
 };
 
+/** Résultat du bilan de forme, appliqué au programme. */
+export type CoachInput = {
+  realLevel: string;
+  score: number;
+  frequency: number;
+  intensity: "low" | "moderate" | "high";
+  minutes: number;
+  limitations: string[];
+  message: string;
+};
+
 export type WeeklyProgram = {
   source: "web";
   weekNumber: number;
@@ -38,6 +49,7 @@ export type WeeklyProgram = {
   equipment: string[];
   weeklyProgressionNote: string;
   sessions: ProgramSession[];
+  coach?: { realLevel: string; score: number; intensity: string; limitations: string[] };
 };
 
 type Template = { focus: string; slots: Slot[]; message: string };
@@ -93,6 +105,25 @@ function dose(goal: string, level: string, ex: Exercise): Omit<ProgramItem, "exe
   return { sets, reps: noLoad && ex.slot !== "core" ? bodyReps : d.reps, restSeconds: d.rest };
 }
 
+/** Exercices écartés selon les zones sensibles déclarées dans le bilan. */
+const AVOID: Record<string, RegExp> = {
+  knees: /squat|lunge|fentes|bulgarian|hack|jump|nordic|leg-extension/,
+  back: /deadlift|barbell-row|back-squat|good-morning|swing|back-extension|smith-squat/,
+  shoulders: /overhead|military|dips|pike|upright|behind|incline-dumbbell|smith-incline/,
+  wrists: /push-ups|pushups|front-squat|barbell-bench|plank|skull/,
+  elbows: /skull|dips|diamond|overhead-extension|chin-ups/,
+  hips: /deadlift|bulgarian|lunge|fentes|hip-thrust|abductor|adductor|swing/,
+  ankles: /lunge|fentes|jump|calf-raises|bulgarian/,
+  neck: /overhead|military|shrug|back-squat/,
+};
+
+export function safeFor(id: string, limitations: string[]) {
+  return limitations.every((l) => !AVOID[l]?.test(id));
+}
+
+/** Nombre d'exercices principaux selon la durée choisie. */
+const SLOTS_FOR_MINUTES: Record<number, number> = { 20: 3, 30: 4, 45: 5, 60: 6, 75: 6 };
+
 function warmup(owned: Set<string>, first?: ProgramItem): ProgramItem[] {
   const cardio = ["rowing_machine", "bike", "elliptical", "treadmill", "stair_climber"].find((c) => owned.has(c));
   const items: ProgramItem[] = [];
@@ -125,11 +156,24 @@ export function generateProgram(input: {
   sessionsPerWeek: number | null;
   equipment: string[];
   weekNumber: number;
+  coach?: CoachInput | null;
 }): WeeklyProgram {
+  const coach = input.coach ?? null;
   const goal = input.goal ?? "fitness";
-  const level = input.level ?? "beginner";
-  const n = Math.min(6, Math.max(1, input.sessionsPerWeek ?? 3));
-  const owned = new Set(input.equipment);
+  // Le niveau réel du bilan prime sur le niveau déclaré.
+  const level = coach
+    ? coach.realLevel === "true_beginner" || coach.realLevel === "beginner"
+      ? "beginner"
+      : coach.realLevel === "intermediate"
+        ? "intermediate"
+        : "advanced"
+    : (input.level ?? "beginner");
+  const n = Math.min(6, Math.max(1, coach?.frequency ?? input.sessionsPerWeek ?? 3));
+  // Matériel de l'app iPhone : mêmes appareils sous un autre nom.
+  const owned = new Set(input.equipment.flatMap((e) => (e === "kettlebell" ? ["kettlebells"] : e === "bench" ? ["flat_bench"] : [e])));
+  const limits = coach?.limitations ?? [];
+  const maxSlots = coach ? (SLOTS_FOR_MINUTES[coach.minutes] ?? 6) : 6;
+  const soft = coach?.intensity === "low";
   // Varie les choix d'une semaine à l'autre.
   const usage = new Map<string, number>();
   const shift = (input.weekNumber - 1) % 2;
@@ -139,14 +183,22 @@ export function generateProgram(input: {
     const used = new Set<string>();
     const mainBlock: ProgramItem[] = [];
     for (const slot of t.slots) {
-      const opts = optionsFor(slot, owned, level).filter((e) => !used.has(e.id));
+      if (mainBlock.length >= maxSlots) break;
+      const opts = optionsFor(slot, owned, level).filter((e) => !used.has(e.id) && safeFor(e.id, limits));
       if (!opts.length) continue;
       // Préfère l'option la moins utilisée cette semaine, puis l'ordre de préférence.
       const ranked = [...opts].sort((a, b) => (usage.get(a.id) ?? 0) - (usage.get(b.id) ?? 0) || opts.indexOf(a) - opts.indexOf(b));
       const ex = ranked[Math.min(shift, ranked.length - 1)] ?? ranked[0];
       used.add(ex.id);
       usage.set(ex.id, (usage.get(ex.id) ?? 0) + 1);
-      mainBlock.push({ exerciseId: ex.id, name: ex.name, slot, ...dose(goal, level, ex) });
+      const d = dose(goal, level, ex);
+      // Intensité basse (récupération faible, débutant réel) : une série de moins, un peu plus de repos.
+      if (soft) {
+        d.sets = Math.max(2, d.sets - 1);
+        d.restSeconds += 15;
+      }
+      if (coach?.minutes === 75) d.sets += 1;
+      mainBlock.push({ exerciseId: ex.id, name: ex.name, slot, ...d });
     }
     if (goal === "fat_loss" || goal === "endurance") {
       const cardio = ["rowing_machine", "bike", "stair_climber", "treadmill", "elliptical"].find((c) => owned.has(c));
@@ -163,8 +215,8 @@ export function generateProgram(input: {
       warmup: warmup(owned, mainBlock[0]),
       mainBlock,
       cooldown: COOLDOWN[isLower ? "lower" : "upper"],
-      coachMessage: t.message,
-      estimatedMinutes: Math.min(90, Math.max(30, Math.round(minutes / 5) * 5)),
+      coachMessage: coach && i === 0 ? `${coach.message} ${t.message}` : t.message,
+      estimatedMinutes: coach ? coach.minutes : Math.min(90, Math.max(30, Math.round(minutes / 5) * 5)),
       figureBlock: null,
     } satisfies ProgramSession;
   });
@@ -178,6 +230,7 @@ export function generateProgram(input: {
     equipment: [...owned],
     weeklyProgressionNote: (DOSE[goal] ?? DOSE.default).note,
     sessions,
+    ...(coach ? { coach: { realLevel: coach.realLevel, score: coach.score, intensity: coach.intensity, limitations: limits } } : {}),
   };
 }
 

@@ -9,6 +9,7 @@ import {
   generateProgram,
   type ProgramItem,
   type ProgramSession,
+  type CoachInput,
   type WeeklyProgram,
 } from "@/lib/training/generate";
 import { createClient } from "@/lib/supabase/client";
@@ -19,13 +20,15 @@ type Props = {
   level: string | null;
   sessionsPerWeek: number | null;
   equipment: string[];
+  /** Résultat du bilan de forme (null tant que le bilan n'est pas fait). */
+  coach: CoachInput | null;
   /** Programme existant (web ou natif), déjà normalisé. */
   current: { id: string; weekNumber: number; web: boolean; note?: string; sessions: ProgramSession[]; raw: unknown } | null;
 };
 
 const fmtRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
 
-export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, current }: Props) {
+export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, coach, current }: Props) {
   const router = useRouter();
   const [sessions, setSessions] = useState<ProgramSession[]>(current?.sessions ?? []);
   const [day, setDay] = useState(0);
@@ -41,7 +44,7 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
     setBusy(true);
     setError(null);
     const week = (current?.weekNumber ?? 0) + 1;
-    const program = generateProgram({ goal, level, sessionsPerWeek, equipment, weekNumber: week });
+    const program = generateProgram({ goal, level, sessionsPerWeek, equipment, weekNumber: week, coach });
     const { error } = await createClient()
       .from("ai_weekly_programs")
       .insert({ user_id: userId, week_number: week, program_json: program, generated_at: program.generatedAt });
@@ -94,31 +97,28 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
     return (
       <section className="g-panel pad g-bracket rise">
         <p className="g-kicker gold">Quête principale</p>
-        <h2 className="g-title" style={{ fontSize: 34, margin: "6px 0 8px" }}>
+        <h2 className="g-title" style={{ fontSize: 21, margin: "8px 0 8px" }}>
           Forge ton programme
         </h2>
         <p className="g-muted">
-          {equipment.length
-            ? `${equipment.length} appareils dans ton arsenal. Le coach construit ta semaine avec uniquement ce matériel, selon ton objectif et ton niveau.`
-            : "Commence par cocher les appareils de ta salle : le coach construit ta semaine uniquement avec ce que tu as sous la main."}
+          {coach
+            ? "Ton bilan est fait. Le coach construit ta semaine selon ton niveau réel, ta récupération, tes zones sensibles et ton matériel."
+            : "Avant de construire ta semaine, le coach fait le point avec toi : objectif, capacités, récupération, douleurs. Onze questions, deux minutes."}
         </p>
         <div className="gm-actions" style={{ marginTop: 14 }}>
-          {equipment.length ? (
+          {coach ? (
             <button className="g-btn gold" onClick={forge} disabled={busy}>
-              {busy ? "Forge en cours…" : "Forger ma semaine"}
+              {busy ? "Création…" : "Créer ma semaine"}
             </button>
           ) : (
-            <Link className="g-btn gold" href="/app/training/arsenal">
-              Cocher mes appareils
+            <Link className="g-btn gold" href="/app/training/bilan">
+              Faire mon bilan
             </Link>
           )}
-          {equipment.length > 0 && (
-            <Link className="g-btn ghost" href="/app/training/arsenal">
-              Mon arsenal
-            </Link>
-          )}
+          <Link className="g-btn ghost" href={coach ? "/app/training/bilan" : "/app/training/arsenal"}>
+            {coach ? "Refaire mon bilan" : "Mon arsenal"}
+          </Link>
         </div>
-        {error && <p className="gm-error" style={{ marginTop: 10 }}>{error}</p>}
       </section>
     );
   }
@@ -266,9 +266,14 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
           </button>
         )}
         {!editing && (
-          <button className="g-btn ghost" onClick={forge} disabled={busy || !equipment.length}>
+          <button className="g-btn ghost" onClick={forge} disabled={busy || (!equipment.length && !coach)}>
             {busy ? "…" : current.web ? "Nouvelle semaine" : "Programme salle"}
           </button>
+        )}
+        {!editing && (
+          <Link className="g-btn ghost" href="/app/training/bilan">
+            Bilan
+          </Link>
         )}
         {!editing && (
           <Link className="g-btn ghost" href="/app/training/arsenal">

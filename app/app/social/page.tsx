@@ -236,7 +236,7 @@ export default async function SocialPage() {
 
       <section className="g-panel pad locked rise">
         <p className="g-kicker pink">Training partners</p>
-        <h2 className="g-title" style={{ fontSize: 30, margin: "6px 0 8px" }}>
+        <h2 className="g-title" style={{ fontSize: 19, margin: "8px 0 8px" }}>
           Trouve ton binôme
         </h2>
         <p className="g-muted">

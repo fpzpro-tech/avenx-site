@@ -3,7 +3,8 @@ import { ProgramEditor } from "@/components/app/ProgramEditor";
 import { MachineIcon } from "@/components/game/MachineIcon";
 import { getAthlete } from "@/lib/game/profile";
 import { EQUIPMENT_BY_ID } from "@/lib/training/equipment";
-import { readProgram } from "@/lib/training/generate";
+import { readProgram, type CoachInput } from "@/lib/training/generate";
+import { assess, fromProfileRow } from "@/lib/coach/assessment";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function TrainingPage() {
@@ -17,6 +18,12 @@ export default async function TrainingPage() {
     .order("generated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // Bilan fait (sur le web ou l'iPhone) : l'historique sportif est renseigné.
+  const { data: row } = await supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle();
+  const r = row?.training_experience ? assess(fromProfileRow(row), a.workoutsCompleted) : null;
+  const coach: CoachInput | null = r
+    ? { realLevel: r.realLevel, score: r.score, frequency: r.frequency, intensity: r.intensity, minutes: r.minutes, limitations: r.limitations, message: r.coachMessage }
+    : null;
   const parsed = data ? readProgram(data.program_json) : null;
   const current =
     data && parsed && parsed.sessions.length
@@ -38,6 +45,7 @@ export default async function TrainingPage() {
         level={a.level}
         sessionsPerWeek={a.sessionsPerWeek}
         equipment={a.equipment}
+        coach={coach}
         current={current}
       />
 

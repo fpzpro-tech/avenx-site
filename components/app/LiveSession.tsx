@@ -18,7 +18,10 @@ import {
   storeRest,
   storePending,
   summarize,
+  XP_COMPLETED,
   XP_PER_SET,
+  XP_RECORD,
+  XP_SETS_MAX,
   type PreviousBest,
   type WorkoutLog,
 } from "@/lib/training/live";
@@ -174,32 +177,27 @@ export function LiveSession(props: Props) {
       return;
     }
     // La charge saisie se propage aux séries suivantes encore vides.
-    setLog((l) => ({
-      ...l,
-      exercises: l.exercises.map((e, i) =>
-        i !== current
-          ? e
-          : {
-              ...e,
-              sets: e.sets.map((x, j) => (j === setIdx ? { ...x, done: true } : j > setIdx && !x.done && x.kg === null ? { ...x, kg: s.kg } : x)),
-            },
+    const next: WorkoutLog = {
+      ...log,
+      exercises: log.exercises.map((e, i) =>
+        i !== current ? e : { ...e, sets: e.sets.map((x, j) => (j === setIdx ? { ...x, done: true } : j > setIdx && !x.done && x.kg === null ? { ...x, kg: s.kg } : x)) },
       ),
-    }));
+    };
+    setLog(next);
     setToast(`+${XP_PER_SET} XP`);
     setTimeout(() => setToast(null), 1200);
-    const last = setIdx === ex.sets.length - 1;
-    const secs = plan?.restSeconds ?? 90;
-    if (last && current < log.exercises.length - 1) {
-      setRest({ until: Date.now() + secs * 1000, total: secs });
-      setCurrent(current + 1);
-    } else if (!last) {
-      setRest({ until: Date.now() + secs * 1000, total: secs });
+    // Dernière série de la séance : on passe directement au bilan (XP + ressenti).
+    if (next.exercises.every((e) => e.sets.every((x) => x.done))) {
+      finish(next);
+      return;
     }
-  }
-
-  function startRest() {
     const secs = plan?.restSeconds ?? 90;
     setRest({ until: Date.now() + secs * 1000, total: secs });
+    if (next.exercises[current].sets.every((x) => x.done)) {
+      const i = next.exercises.findIndex((e, k) => k > current && e.sets.some((x) => !x.done));
+      const j = i >= 0 ? i : next.exercises.findIndex((e) => e.sets.some((x) => !x.done));
+      if (j >= 0) setCurrent(j);
+    }
   }
 
   function addSet() {
@@ -211,7 +209,8 @@ export function LiveSession(props: Props) {
     }));
   }
 
-  async function finish() {
+  async function finish(final: WorkoutLog = log) {
+    const log = final;
     setFinishing(true);
     const prevAll: PreviousBest = { ...localBests, ...previous };
     const summary = summarize(log, prevAll);
@@ -241,7 +240,27 @@ export function LiveSession(props: Props) {
     return (
       <section className="live-end rise">
         <p className="g-kicker gold">Mission accomplie</p>
-        <h1 className="g-title">+{result.xp} XP</h1>
+        <h1 className="g-title live-xp">+{result.xp} XP</h1>
+        <ul className="g-panel live-xp-list" aria-label="Détail de l'XP">
+          <li>
+            <span>Séance terminée</span>
+            <b>+{XP_COMPLETED}</b>
+          </li>
+          <li>
+            <span>
+              {result.sets} série{result.sets > 1 ? "s" : ""} validée{result.sets > 1 ? "s" : ""}
+            </span>
+            <b>+{Math.min(XP_SETS_MAX, result.sets * XP_PER_SET)}</b>
+          </li>
+          {result.records.length > 0 && (
+            <li>
+              <span>
+                {result.records.length} record{result.records.length > 1 ? "s" : ""} battu{result.records.length > 1 ? "s" : ""}
+              </span>
+              <b>+{result.records.length * XP_RECORD}</b>
+            </li>
+          )}
+        </ul>
         <div className="tiles">
           <div className="g-panel tile">
             <span>Durée</span>
@@ -385,6 +404,12 @@ export function LiveSession(props: Props) {
 
   const prevBest = ex ? best(ex.exerciseId) : undefined;
   const allDone = done === total;
+  const cur = ex ? ex.sets.findIndex((x) => !x.done) : -1;
+  const set = cur >= 0 ? ex.sets[cur] : null;
+  const nextOpen = () => {
+    const i = log.exercises.findIndex((e, k) => k > current && e.sets.some((x) => !x.done));
+    return i >= 0 ? i : Math.min(current + 1, log.exercises.length - 1);
+  };
 
   return (
     <section className="live">
@@ -426,58 +451,103 @@ export function LiveSession(props: Props) {
           <h1 className="live-title">{ex.name}</h1>
           <div className="live-chips">
             <span>Repos {restLabel(plan?.restSeconds ?? 90)}</span>
-            {plan && tempoOf(plan) && <span title={tempoHelp(tempoOf(plan)!)}>Tempo {tempoOf(plan)}</span>}
+            {plan && tempoOf(plan) && <span>Tempo {tempoOf(plan)}</span>}
           </div>
           {plan && tempoOf(plan) && <p className="live-tempo">{tempoHelp(tempoOf(plan)!)}</p>}
-          <p className="live-prev">
-            {prevBest
-              ? `Dernière fois : ${prevBest.kg ? `${prevBest.kg} kg × ` : ""}${prevBest.reps} reps`
-              : "Première fois : choisis une charge où tu gardes 2 répétitions en réserve."}
-          </p>
 
-          <div className="live-sets">
-            <div className="live-row live-row-h">
-              <span>Série</span>
-              <span>kg</span>
-              <span>Reps</span>
-              <span />
-            </div>
-            {ex.sets.map((s, j) => (
-              <div key={j} className={`live-row${s.done ? " done" : ""}`}>
-                <span className="live-n">{j + 1}</span>
-                <input
-                  inputMode="decimal"
-                  aria-label={`Charge série ${j + 1}`}
-                  placeholder={prevBest?.kg ? String(prevBest.kg) : "—"}
-                  value={s.kg ?? ""}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(",", ".");
-                    update(j, { kg: v === "" ? null : Math.min(999, Number(v) || 0) });
-                  }}
-                />
-                <input
-                  inputMode="numeric"
-                  aria-label={`Répétitions série ${j + 1}`}
-                  value={s.reps}
-                  onChange={(e) => update(j, { reps: Math.min(999, parseInt(e.target.value, 10) || 0) })}
-                />
-                <button className="live-check" onClick={() => validate(j)} aria-label={s.done ? "Annuler la série" : "Valider la série"}>
-                  {s.done ? "✓" : ""}
-                </button>
+          {cur >= 0 && set ? (
+            <div className="live-focus">
+              <div className="live-dots" aria-hidden>
+                {ex.sets.map((x, j) => (
+                  <i key={j} className={x.done ? "ok" : j === cur ? "on" : ""} />
+                ))}
               </div>
-            ))}
-          </div>
+              <p className="live-setno">
+                Série <b>{cur + 1}</b> / {ex.sets.length}
+              </p>
+              <p className="live-prev">
+                {prevBest
+                  ? `Dernière fois : ${prevBest.kg ? `${prevBest.kg} kg × ` : ""}${prevBest.reps} reps`
+                  : "Première fois : choisis une charge où tu gardes 2 répétitions en réserve."}
+              </p>
+              <div className="live-steppers">
+                <div className="live-stepper">
+                  <span>Répétitions</span>
+                  <div>
+                    <button onClick={() => update(cur, { reps: Math.max(0, set.reps - 1) })} aria-label="Une répétition de moins">−</button>
+                    <input
+                      inputMode="numeric"
+                      aria-label="Répétitions"
+                      value={set.reps}
+                      onChange={(e) => update(cur, { reps: Math.min(999, parseInt(e.target.value, 10) || 0) })}
+                    />
+                    <button onClick={() => update(cur, { reps: Math.min(999, set.reps + 1) })} aria-label="Une répétition de plus">+</button>
+                  </div>
+                </div>
+                <div className="live-stepper">
+                  <span>Charge (kg)</span>
+                  <div>
+                    <button onClick={() => update(cur, { kg: set.kg ? Math.max(0, +(set.kg - 2.5).toFixed(1)) || null : null })} aria-label="2,5 kg de moins">−</button>
+                    <input
+                      inputMode="decimal"
+                      aria-label="Charge en kg"
+                      placeholder={prevBest?.kg ? String(prevBest.kg) : "PDC"}
+                      value={set.kg ?? ""}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(",", ".");
+                        update(cur, { kg: v === "" ? null : Math.min(999, Number(v) || 0) });
+                      }}
+                    />
+                    <button onClick={() => update(cur, { kg: +((set.kg ?? 0) + 2.5).toFixed(1) })} aria-label="2,5 kg de plus">+</button>
+                  </div>
+                </div>
+              </div>
+              <button className="g-btn xl block gold live-validate" onClick={() => validate(cur)} disabled={finishing}>
+                <span className="g-key">A</span>
+                {finishing ? "Enregistrement…" : `Valider la série ${cur + 1}`}
+              </button>
+            </div>
+          ) : (
+            <div className="live-focus">
+              <p className="live-setno">Exercice terminé ✓</p>
+              {current < log.exercises.length - 1 && (
+                <button className="g-btn xl block gold" onClick={() => setCurrent(nextOpen())}>
+                  Exercice suivant →
+                </button>
+              )}
+            </div>
+          )}
+
+          {ex.sets.some((x) => x.done) && (
+            <ol className="live-donelist" aria-label="Séries validées">
+              {ex.sets.map((x, j) =>
+                x.done ? (
+                  <li key={j}>
+                    <span>Série {j + 1}</span>
+                    <b>
+                      {x.reps} reps{x.kg ? ` · ${x.kg} kg` : ""}
+                    </b>
+                    <button onClick={() => update(j, { done: false })} aria-label={`Refaire la série ${j + 1}`}>
+                      ↺
+                    </button>
+                  </li>
+                ) : null,
+              )}
+            </ol>
+          )}
+
           <div className="live-tools">
-            <button onClick={addSet}>+ Ajouter une série</button>
-            <button onClick={startRest}>Lancer le repos</button>
-            {current < log.exercises.length - 1 && <button onClick={() => setCurrent(current + 1)}>Exercice suivant →</button>}
+            <button onClick={addSet}>+1 série</button>
+            {current < log.exercises.length - 1 && <button onClick={() => setCurrent(current + 1)}>Passer l&apos;exercice</button>}
           </div>
         </article>
       )}
 
-      <button className={`g-btn xl block${allDone ? " gold" : " ghost"}`} onClick={finish} disabled={finishing || done === 0}>
-        {finishing ? "Enregistrement…" : allDone ? "Terminer la séance" : `Terminer (${done}/${total} séries)`}
-      </button>
+      {done > 0 && !allDone && (
+        <button className="g-btn ghost block" onClick={() => finish()} disabled={finishing}>
+          {finishing ? "Enregistrement…" : `Terminer maintenant (${done}/${total} séries)`}
+        </button>
+      )}
       <button className="live-quit" onClick={abandon}>
         Abandonner la séance
       </button>

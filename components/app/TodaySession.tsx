@@ -3,14 +3,38 @@
 import Link from "next/link";
 import { useState } from "react";
 
-export type TodayItem = { id: string; name: string; exercises: number; sets: number; minutes: number; preview: string };
+export type TodayItem = {
+  id: string;
+  name: string;
+  exercises: number;
+  sets: number;
+  minutes: number;
+  preview: string;
+  /** Jours choisis à la création (« le mardi »), ou null. */
+  days: string | null;
+  /** Prévue aujourd'hui. */
+  planned: boolean;
+};
 export type CoachItem = { name: string; day: string; exercises: number; sets: number; minutes: number; preview: string; href: string };
 
 /**
  * Séance du jour quand l'athlète a ses propres séances : flèches pour passer de l'une à l'autre,
  * et un bouton qui bascule sur la séance du coach (puis revient à la sienne).
  */
-export function TodaySession({ items, start, coach, today }: { items: TodayItem[]; start: number; coach: CoachItem | null; today: string }) {
+export function TodaySession({
+  items,
+  start,
+  coach,
+  today,
+  inTraining = false,
+}: {
+  items: TodayItem[];
+  start: number;
+  coach: CoachItem | null;
+  today: string;
+  /** Dans l'onglet Training : le programme du coach est juste en dessous, pas de bascule. */
+  inTraining?: boolean;
+}) {
   const [i, setI] = useState(start);
   const [mode, setMode] = useState<"perso" | "coach">("perso");
   const n = items.length;
@@ -23,7 +47,7 @@ export function TodaySession({ items, start, coach, today }: { items: TodayItem[
         </div>
         <h2 className="today-name">{coach.name}</h2>
         <p className="g-muted today-meta">
-          {coach.exercises} exercice{coach.exercises > 1 ? "s" : ""} · {coach.sets} séries · ≈ {coach.minutes} min · prévue le {coach.day.toLowerCase()}
+          {coach.exercises} exercice{coach.exercises > 1 ? "s" : ""} · {coach.sets} séries · ≈ {coach.minutes} min · {coach.day === today ? "prévue aujourd’hui" : `prévue le ${coach.day.toLowerCase()}`}
         </p>
         <p className="today-preview">{coach.preview}</p>
         <Link href={coach.href} className="g-btn xl block">
@@ -61,6 +85,7 @@ export function TodaySession({ items, start, coach, today }: { items: TodayItem[
       <h2 className="today-name">{s.name}</h2>
       <p className="g-muted today-meta">
         {s.exercises} exercice{s.exercises > 1 ? "s" : ""} · {s.sets} séries · ≈ {s.minutes} min
+        {s.days ? ` · ${s.planned ? "prévue aujourd’hui" : `prévue ${s.days}`}` : ""}
       </p>
       <p className="today-preview">{s.preview}</p>
       {n > 1 && (
@@ -75,7 +100,7 @@ export function TodaySession({ items, start, coach, today }: { items: TodayItem[
         Démarrer
       </Link>
       <div className="today-switch">
-        {coach ? (
+        {inTraining ? null : coach ? (
           <button className="g-btn ghost block" onClick={() => setMode("coach")}>
             Voir la séance du coach
           </button>

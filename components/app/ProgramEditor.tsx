@@ -13,6 +13,8 @@ import {
   type WeeklyProgram,
 } from "@/lib/training/generate";
 import { createClient } from "@/lib/supabase/client";
+import { placeSessions } from "@/lib/training/calendar";
+import { DAY_SHORT } from "@/lib/training/session";
 
 type Props = {
   userId: string;
@@ -26,16 +28,20 @@ type Props = {
   current: { id: string; weekNumber: number; web: boolean; note?: string; sessions: ProgramSession[]; raw: unknown } | null;
   /** Formule gratuite : programme standard, sans bilan ni modification. */
   premium?: boolean;
+  /** Semaine en cours à Paris (numéros des jours, libellés « Mardi 1er décembre »), calculée côté serveur. */
+  week?: { today: number; dom: number[]; labels: string[] };
+  /** Séance à ouvrir : celle du jour. */
+  startDay?: number;
 };
 
 const fmtRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
 
-export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, coach, current, premium = true }: Props) {
+export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, coach, current, premium = true, week, startDay = 0 }: Props) {
   const lock = (href: string, f: string) => (premium ? href : `/app/premium?f=${f}`);
   const star = premium ? "" : " ★";
   const router = useRouter();
   const [sessions, setSessions] = useState<ProgramSession[]>(current?.sessions ?? []);
-  const [day, setDay] = useState(0);
+  const [day, setDay] = useState(() => Math.min(startDay, Math.max(0, (current?.sessions.length ?? 1) - 1)));
   const [editing, setEditing] = useState(false);
   const [swap, setSwap] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,15 +49,17 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
   const [error, setError] = useState<string | null>(null);
 
   const s = sessions[day];
+  const slots = placeSessions(sessions);
+  const wd = sessions.map((x) => slots.indexOf(x));
 
   async function forge() {
     setBusy(true);
     setError(null);
-    const week = (current?.weekNumber ?? 0) + 1;
-    const program = generateProgram({ goal, level, sessionsPerWeek, equipment, weekNumber: week, coach });
+    const nextWeek = (current?.weekNumber ?? 0) + 1;
+    const program = generateProgram({ goal, level, sessionsPerWeek, equipment, weekNumber: nextWeek, coach });
     const { error } = await createClient()
       .from("ai_weekly_programs")
-      .insert({ user_id: userId, week_number: week, program_json: program, generated_at: program.generatedAt });
+      .insert({ user_id: userId, week_number: nextWeek, program_json: program, generated_at: program.generatedAt });
     setBusy(false);
     if (error) {
       setError("Le programme n'a pas pu être enregistré. Réessaie.");
@@ -173,20 +181,23 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
             key={ses.sessionId}
             role="tab"
             aria-selected={i === day}
-            className={i === day ? "on" : ""}
+            className={`${i === day ? "on" : ""}${week && wd[i] === week.today ? " today" : ""}`}
+            aria-label={week && wd[i] >= 0 ? week.labels[wd[i]] : undefined}
             onClick={() => {
               setDay(i);
               setSwap(null);
             }}
           >
-            <small>{ses.dayLabel.slice(0, 3)}</small>
-            <b>{String(i + 1).padStart(2, "0")}</b>
+            <small>{week && wd[i] >= 0 ? (wd[i] === week.today ? "Auj." : DAY_SHORT[wd[i]]) : ses.dayLabel.slice(0, 3)}</small>
+            <b>{week && wd[i] >= 0 ? String(week.dom[wd[i]]).padStart(2, "0") : String(i + 1).padStart(2, "0")}</b>
           </button>
         ))}
       </div>
 
       <article className="g-panel prog-session g-bracket">
-        <p className="g-kicker gold">{s.dayLabel} · {s.estimatedMinutes} min</p>
+        <p className="g-kicker gold">
+          {week && wd[day] >= 0 ? `${wd[day] === week.today ? "Aujourd’hui · " : ""}${week.labels[wd[day]]}` : s.dayLabel} · {s.estimatedMinutes} min
+        </p>
         <h3>{s.focus || `Séance ${day + 1}`}</h3>
         {s.coachMessage && <p className="prog-coach">« {s.coachMessage} »</p>}
 

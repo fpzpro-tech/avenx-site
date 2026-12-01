@@ -8,6 +8,9 @@ import { EQUIPMENT_BY_ID } from "@/lib/training/equipment";
 import { readProgram, type CoachInput } from "@/lib/training/generate";
 import { assess, fromProfileRow } from "@/lib/coach/assessment";
 import { createClient } from "@/lib/supabase/server";
+import { TodaySession } from "@/components/app/TodaySession";
+import { getPersoToday, getProgramStart, parisTodayLabel, parisWeek } from "@/lib/training/today";
+import { CUSTOM_KEY, parseCustom } from "@/lib/training/session";
 
 export default async function TrainingPage() {
   const a = (await getAthlete())!;
@@ -46,6 +49,14 @@ export default async function TrainingPage() {
           ...parsed,
         }
       : null;
+  // Ouvre le programme sur la séance du jour (Paris), et montre en premier la séance perso du jour.
+  const startDay = current ? await getProgramStart(supabase, a.userId, current.id, current.sessions) : 0;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
+  const perso = custom.length ? await getPersoToday(supabase, a.userId, custom) : null;
+  const today = parisTodayLabel();
   const arsenal = a.equipment.map((id) => EQUIPMENT_BY_ID.get(id)).filter((e) => e !== undefined);
 
   return (
@@ -54,6 +65,8 @@ export default async function TrainingPage() {
         <h1>Training</h1>
         <span className="g-tag">Coach</span>
       </div>
+
+      {perso && <TodaySession items={perso.items} start={perso.start} coach={null} today={today} inTraining />}
 
       <ProgramEditor
         key={current?.id ?? "none"}
@@ -65,6 +78,8 @@ export default async function TrainingPage() {
         coach={coach}
         current={current}
         premium={premium}
+        week={parisWeek()}
+        startDay={startDay}
       />
 
       <Link href="/app/seance/perso" className="g-panel pad fig-cta rise">

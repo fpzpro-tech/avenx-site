@@ -7,11 +7,14 @@ import { SLOT_LABEL } from "@/lib/training/exercises";
 import { saveWorkout, summarize, type WorkoutLog } from "@/lib/training/live";
 import {
   CUSTOM_KEY,
+  DAY_NAMES,
+  DAY_SHORT,
   LIBRARY,
   MAX_CUSTOM,
   RESTS,
   TEMPOS,
   customToSession,
+  daysLabel,
   defaultsFor,
   estimateMinutes,
   slug,
@@ -19,6 +22,7 @@ import {
   type CustomSession,
 } from "@/lib/training/session";
 import { createClient } from "@/lib/supabase/client";
+import { NumberInput } from "@/components/app/NumberInput";
 
 const restLabel = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -86,6 +90,7 @@ export function SessionBuilder({ userId, gymId, sessions, editId }: { userId: st
                   <b>{s.name || "Ma séance"}</b>
                   <span className="live-est">≈ {estimateMinutes(customToSession(s))} min</span>
                 </div>
+                {daysLabel(s.days) && <p className="g-kicker gold sb-when">Prévue {daysLabel(s.days)}</p>}
                 <p className="g-muted">
                   {s.items.length} exercice{s.items.length > 1 ? "s" : ""} · {sets} séries · {s.items.slice(0, 3).map((it) => it.name).join(", ")}
                   {s.items.length > 3 ? "…" : ""}
@@ -160,6 +165,27 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
           <span className="live-est">≈ {est} min</span>
         </div>
         <input className="sb-name" value={s.name} onChange={(e) => setS({ ...s, name: e.target.value.slice(0, 40) })} placeholder="Nom de la séance (ex. Push lourd)" aria-label="Nom de la séance" />
+        <div className="sb-days">
+          <span className="g-kicker">Jour de la séance (facultatif)</span>
+          <div role="group" aria-label="Jours de la séance">
+            {DAY_SHORT.map((d, k) => {
+              const on = (s.days ?? []).includes(k);
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={DAY_NAMES[k]}
+                  className={on ? "on" : ""}
+                  onClick={() => setS((x) => ({ ...x, days: on ? (x.days ?? []).filter((y) => y !== k) : [...(x.days ?? []), k].sort() }))}
+                >
+                  {d}
+                </button>
+              );
+            })}
+          </div>
+          <small className="g-muted">{daysLabel(s.days) ? `Elle sera ta séance du jour ${daysLabel(s.days)}.` : "Sans jour choisi, tes séances tournent dans l’ordre."}</small>
+        </div>
 
         <ol className="sb-items">
           {s.items.map((it, i) => (
@@ -183,7 +209,7 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
               <div className="sb-fields">
                 <label>
                   <span>Séries</span>
-                  <input inputMode="numeric" value={it.sets} onChange={(e) => setItem(i, { sets: Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1)) })} />
+                  <NumberInput value={it.sets} min={1} max={10} onChange={(v) => v !== null && setItem(i, { sets: v })} />
                 </label>
                 <label>
                   <span>Reps</span>
@@ -191,15 +217,7 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
                 </label>
                 <label>
                   <span>Charge kg</span>
-                  <input
-                    inputMode="decimal"
-                    value={it.kg ?? ""}
-                    placeholder="—"
-                    onChange={(e) => {
-                      const v = e.target.value.replace(",", ".");
-                      setItem(i, { kg: v === "" ? null : Math.min(500, Number(v) || 0) });
-                    }}
-                  />
+                  <NumberInput decimal allowEmpty max={500} value={it.kg} placeholder="—" onChange={(v) => setItem(i, { kg: v })} />
                 </label>
                 <label>
                   <span>Repos</span>
@@ -334,7 +352,7 @@ function PastSheet({ session, userId, gymId, onClose }: { session: CustomSession
           </label>
           <label>
             <span>Durée (min)</span>
-            <input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(Math.max(1, Math.min(300, parseInt(e.target.value, 10) || 1)))} />
+            <NumberInput value={minutes} min={1} max={300} onChange={(v) => v !== null && setMinutes(v)} />
           </label>
         </div>
         <ol className="sb-past-list">
@@ -344,23 +362,20 @@ function PastSheet({ session, userId, gymId, onClose }: { session: CustomSession
               {it.sets.map((st, j) => (
                 <div key={j} className="sb-past-row">
                   <span>S{j + 1}</span>
-                  <input
-                    inputMode="decimal"
+                  <NumberInput
+                    decimal
+                    allowEmpty
+                    max={500}
                     aria-label={`Charge série ${j + 1}`}
                     placeholder="kg"
-                    value={st.kg ?? ""}
-                    onChange={(e) => {
-                      const v = e.target.value.replace(",", ".");
-                      setItems((x) => x.map((y, a) => (a !== i ? y : { ...y, sets: y.sets.map((z, b) => (b === j ? { ...z, kg: v === "" ? null : Math.min(500, Number(v) || 0) } : z)) })));
-                    }}
+                    value={st.kg}
+                    onChange={(v) => setItems((x) => x.map((y, a) => (a !== i ? y : { ...y, sets: y.sets.map((z, b) => (b === j ? { ...z, kg: v } : z)) })))}
                   />
-                  <input
-                    inputMode="numeric"
+                  <NumberInput
+                    max={100}
                     aria-label={`Répétitions série ${j + 1}`}
                     value={st.reps}
-                    onChange={(e) =>
-                      setItems((x) => x.map((y, a) => (a !== i ? y : { ...y, sets: y.sets.map((z, b) => (b === j ? { ...z, reps: Math.min(100, parseInt(e.target.value, 10) || 0) } : z)) })))
-                    }
+                    onChange={(v) => v !== null && setItems((x) => x.map((y, a) => (a !== i ? y : { ...y, sets: y.sets.map((z, b) => (b === j ? { ...z, reps: v } : z)) })))}
                   />
                   <small>reps</small>
                 </div>

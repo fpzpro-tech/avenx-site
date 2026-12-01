@@ -1104,3 +1104,12 @@ a, button { touch-action: manipulation; }
 .today { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .today .g-btn { white-space: normal; text-align: center; line-height: 1.25; padding-block: 10px; }
 .today-head .g-kicker { min-width: 0; overflow-wrap: anywhere; }
+
+/* Jours d'une séance perso, et jour J dans le programme */
+.sb-days { display: grid; gap: 8px; }
+.sb-days > div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.sb-days button { min-height: 40px; border: 0; cursor: pointer; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--muted); font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .04em; padding: 0; }
+.sb-days button.on { background: linear-gradient(180deg, #9d6bff, #6d3df2); color: #fff; box-shadow: none; }
+.sb-days small { font-size: 12px; line-height: 1.4; }
+.sb-when { margin: 2px 0 -2px; }
+.prog-days .today:not(.on) { box-shadow: inset 0 0 0 1px var(--gold-2); color: var(--gold-2); }

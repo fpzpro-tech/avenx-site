@@ -46,7 +46,7 @@ function weekRangeLabel(start: string, end: string) {
 }
 
 /** Place chaque séance du programme sur son jour (« Lundi », « Jeudi »…), sinon dans l'ordre sur les jours libres. */
-function placeSessions(sessions: ProgramSession[]): (ProgramSession | null)[] {
+export function placeSessions(sessions: ProgramSession[]): (ProgramSession | null)[] {
   const slots: (ProgramSession | null)[] = Array(7).fill(null);
   const rest: ProgramSession[] = [];
   for (const s of sessions) {

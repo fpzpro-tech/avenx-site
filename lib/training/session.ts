@@ -46,7 +46,20 @@ export function estimateMinutes(s: Pick<ProgramSession, "warmup" | "mainBlock" |
 // ---------- Séances perso ----------
 
 export type CustomItem = { id: string; name: string; sets: number; reps: string; kg: number | null; rest: number; tempo: string };
-export type CustomSession = { id: string; name: string; items: CustomItem[]; updatedAt: string };
+/** days : jours prévus, 0 = lundi … 6 = dimanche (facultatif). */
+export type CustomSession = { id: string; name: string; items: CustomItem[]; updatedAt: string; days?: number[] };
+
+export const DAY_NAMES = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"] as const;
+export const DAY_SHORT = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"] as const;
+
+/** « le mardi », « le lundi et le jeudi », « lun, mer, ven »… ou null si aucun jour choisi. */
+export function daysLabel(days: number[] | undefined) {
+  const d = [...new Set(days ?? [])].filter((x) => x >= 0 && x <= 6).sort();
+  if (!d.length) return null;
+  if (d.length === 7) return "tous les jours";
+  if (d.length <= 2) return d.map((x) => `le ${DAY_NAMES[x].toLowerCase()}`).join(" et ");
+  return d.map((x) => DAY_SHORT[x].toLowerCase()).join(", ");
+}
 
 export const CUSTOM_KEY = "avenx_custom_sessions";
 export const MAX_CUSTOM = 8;
@@ -55,7 +68,8 @@ export function parseCustom(v: unknown): CustomSession[] {
   if (!Array.isArray(v)) return [];
   return v
     .filter((x): x is CustomSession => !!x && typeof x === "object" && typeof (x as CustomSession).id === "string" && Array.isArray((x as CustomSession).items))
-    .slice(0, MAX_CUSTOM);
+    .slice(0, MAX_CUSTOM)
+    .map((c) => ({ ...c, days: Array.isArray(c.days) ? c.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [] }));
 }
 
 export function customToSession(c: CustomSession): ProgramSession {

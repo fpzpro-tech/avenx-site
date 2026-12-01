@@ -11,7 +11,7 @@ const ERRORS: Record<string, string> = {
   portail: "Ton espace abonnement n'a pas pu s'ouvrir. Réessaie dans un instant.",
 };
 
-const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 
 export default async function PremiumPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; f?: string }> }) {
   const sp = await searchParams;

@@ -1097,4 +1097,10 @@ a, button { touch-action: manipulation; }
 .today-dots { display: flex; gap: 5px; margin-bottom: 4px; }
 .today-dots i { width: 18px; height: 3px; background: rgba(255,255,255,.12); }
 .today-dots i.on { background: var(--gold-2); }
-.today-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; }
+.today-switch { display: grid; gap: 8px; justify-items: center; font-size: 12px; }
+.today-switch .g-btn { width: 100%; }
+.today.coach { border-color: rgba(157,107,255,.45); }
+.live-plan { margin: -4px 0 0; font-size: 12.5px; }
+.today { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.today .g-btn { white-space: normal; text-align: center; line-height: 1.25; padding-block: 10px; }
+.today-head .g-kicker { min-width: 0; overflow-wrap: anywhere; }

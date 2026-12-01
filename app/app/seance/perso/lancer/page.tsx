@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LiveSession } from "@/components/app/LiveSession";
 import { getAthlete } from "@/lib/game/profile";
 import { getPremium } from "@/lib/premium/access";
+import { parisTodayLabel } from "@/lib/training/today";
 import { oneRm, type PreviousBest } from "@/lib/training/live";
 import { CUSTOM_KEY, customToSession, parseCustom } from "@/lib/training/session";
 import { createClient } from "@/lib/supabase/server";
@@ -50,6 +51,7 @@ export default async function LancerPersoPage({ searchParams }: { searchParams: 
         equipment={a.equipment}
         level={a.level}
         premium={(await getPremium()).premium}
+        today={parisTodayLabel()}
       />
     </main>
   );

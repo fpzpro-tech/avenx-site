@@ -9,6 +9,7 @@ import { GOAL_LABELS, LEVEL_LABELS, getAthlete } from "@/lib/game/profile";
 import { computeTrophies, getCareer, getHallOfFame } from "@/lib/game/competition";
 import { computeStats } from "@/lib/game/stats";
 import { readProgram } from "@/lib/training/generate";
+import { IdentityForm } from "@/components/app/IdentityForm";
 import { isAdmin } from "@/lib/admin";
 import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
@@ -67,8 +68,10 @@ export default async function ProfilPage() {
         <div className="locker-emblem">
           <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} premium={premium} />
         </div>
-        <Character rank={p.rank} level={p.level} />
+        <Character rank={p.rank} level={p.level} gender={a.gender} />
       </section>
+
+      <IdentityForm userId={a.userId} gender={a.gender} age={a.age} />
 
       <div className="gm-actions rise">
         <Link href="/app/stats" className={`g-btn ${premium ? "gold" : "ghost"}`}>

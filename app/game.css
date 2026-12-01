@@ -1075,3 +1075,26 @@ a, button { touch-action: manipulation; }
 .tf-faq h2 { margin: 6px 0 2px; font: 400 16px/1.2 var(--game); font-stretch: 112.5%; letter-spacing: .08em; text-transform: uppercase; }
 .tf-faq h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 500; }
 .tf-faq .g-muted { margin: 0; font-size: 13.5px; line-height: 1.55; }
+
+/* ── Personnage : homme / femme, âge ── */
+.id-form { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px 12px; align-items: end; }
+.id-form .g-kicker, .id-form .fr-help, .id-form .gm-error { grid-column: 1 / -1; margin: 0; }
+.id-form .seg { padding: 0; }
+.id-age { display: grid; gap: 4px; }
+.id-age span { font: 400 9.5px/1 var(--game); font-stretch: 112.5%; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.id-age input { width: 100%; min-height: 44px; padding: 0 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 15px; text-align: center; }
+
+/* ── Séance du jour (séances perso) ── */
+.today { display: grid; gap: 8px; padding: 16px; border-color: rgba(245,215,110,.35); }
+.today-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.today-head .g-kicker { margin: 0; }
+.today-nav { display: flex; align-items: center; gap: 6px; }
+.today-nav button { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); color: var(--gold-2); font-size: 22px; line-height: 1; cursor: pointer; }
+.today-nav span { font-size: 11px; color: var(--dim); min-width: 28px; text-align: center; }
+.today-name { margin: 0; font: 450 21px/1.1 var(--game); font-stretch: 112.5%; letter-spacing: .04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.today-meta { margin: 0; font-size: 12.5px; }
+.today-preview { margin: 0 0 4px; font-size: 13px; color: #ddd8f5; line-height: 1.5; overflow-wrap: anywhere; }
+.today-dots { display: flex; gap: 5px; margin-bottom: 4px; }
+.today-dots i { width: 18px; height: 3px; background: rgba(255,255,255,.12); }
+.today-dots i.on { background: var(--gold-2); }
+.today-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; }

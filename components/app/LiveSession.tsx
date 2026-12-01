@@ -39,6 +39,8 @@ type Props = {
   level: string | null;
   /** Ressenti et adaptation du programme : Premium. */
   premium?: boolean;
+  /** Date du jour à Paris (« Mardi 1er décembre »), calculée côté serveur. */
+  today?: string;
 };
 
 const firstNumber = (reps: string) => {
@@ -335,10 +337,13 @@ export function LiveSession(props: Props) {
     return (
       <section className="live rise">
         <div className="live-head">
-          <p className="g-kicker gold">{session.dayLabel}</p>
+          <p className="g-kicker gold">{props.today ?? session.dayLabel}</p>
           <span className="live-est">≈ {estimate} min</span>
         </div>
         <h1 className="g-title live-title">{session.focus}</h1>
+        {props.programId && props.today && !props.today.startsWith(session.dayLabel) && (
+          <p className="g-muted live-plan">Séance du programme prévue le {session.dayLabel.toLowerCase()}</p>
+        )}
         <div className="tiles live-brief-tiles">
           <div className="g-panel tile gold">
             <span>Durée estimée</span>
@@ -392,7 +397,7 @@ export function LiveSession(props: Props) {
     return (
       <section className="live rise">
         <div className="live-head">
-          <p className="g-kicker gold">{session.dayLabel} · Échauffement</p>
+          <p className="g-kicker gold">Échauffement</p>
           <span className="g-mono">{mmss(elapsed)}</span>
         </div>
         <h1 className="g-title live-title">{session.focus}</h1>
@@ -432,7 +437,7 @@ export function LiveSession(props: Props) {
     <section className="live">
       <div className="live-head">
         <p className="g-kicker gold">
-          {session.dayLabel} · {session.focus}
+          {session.focus}
         </p>
         <span className="live-clock" role="timer" aria-label="Durée de la séance">
           <b className="g-mono">{hmmss(elapsed)}</b>

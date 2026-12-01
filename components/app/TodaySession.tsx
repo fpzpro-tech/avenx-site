@@ -4,16 +4,46 @@ import Link from "next/link";
 import { useState } from "react";
 
 export type TodayItem = { id: string; name: string; exercises: number; sets: number; minutes: number; preview: string };
+export type CoachItem = { name: string; day: string; exercises: number; sets: number; minutes: number; preview: string; href: string };
 
-/** Séance du jour quand l'athlète a ses propres séances : flèches pour passer de l'une à l'autre. */
-export function TodaySession({ items, start }: { items: TodayItem[]; start: number }) {
+/**
+ * Séance du jour quand l'athlète a ses propres séances : flèches pour passer de l'une à l'autre,
+ * et un bouton qui bascule sur la séance du coach (puis revient à la sienne).
+ */
+export function TodaySession({ items, start, coach, today }: { items: TodayItem[]; start: number; coach: CoachItem | null; today: string }) {
   const [i, setI] = useState(start);
-  const s = items[i];
+  const [mode, setMode] = useState<"perso" | "coach">("perso");
   const n = items.length;
+
+  if (mode === "coach" && coach) {
+    return (
+      <section className="g-panel today coach rise" aria-label="Séance du coach">
+        <div className="today-head">
+          <p className="g-kicker">Séance du coach · {today}</p>
+        </div>
+        <h2 className="today-name">{coach.name}</h2>
+        <p className="g-muted today-meta">
+          {coach.exercises} exercice{coach.exercises > 1 ? "s" : ""} · {coach.sets} séries · ≈ {coach.minutes} min · prévue le {coach.day.toLowerCase()}
+        </p>
+        <p className="today-preview">{coach.preview}</p>
+        <Link href={coach.href} className="g-btn xl block">
+          <span className="g-key">A</span>
+          Démarrer
+        </Link>
+        <div className="today-switch">
+          <button className="g-btn ghost block" onClick={() => setMode("perso")}>
+            ← Revenir à ma séance
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const s = items[i];
   return (
     <section className="g-panel today rise" aria-label="Séance du jour">
       <div className="today-head">
-        <p className="g-kicker gold">{i === start ? "Séance du jour" : `Séance ${i + 1} / ${n}`}</p>
+        <p className="g-kicker gold">{i === start ? `Séance du jour · ${today}` : `Ma séance ${i + 1} / ${n}`}</p>
         {n > 1 && (
           <div className="today-nav">
             <button onClick={() => setI((i - 1 + n) % n)} aria-label="Séance précédente">
@@ -44,12 +74,18 @@ export function TodaySession({ items, start }: { items: TodayItem[]; start: numb
         <span className="g-key">A</span>
         Démarrer
       </Link>
-      <div className="today-links">
+      <div className="today-switch">
+        {coach ? (
+          <button className="g-btn ghost block" onClick={() => setMode("coach")}>
+            Voir la séance du coach
+          </button>
+        ) : (
+          <Link className="g-btn ghost block" href="/app/training">
+            Créer mon programme coach
+          </Link>
+        )}
         <Link href="/app/seance/perso" className="g-link g-mono">
-          Mes séances ›
-        </Link>
-        <Link href="/app/seance" className="g-link g-mono">
-          Programme du coach ›
+          Gérer mes séances ›
         </Link>
       </div>
     </section>

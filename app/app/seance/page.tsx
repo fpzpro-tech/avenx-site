@@ -3,6 +3,7 @@ import { LiveSession } from "@/components/app/LiveSession";
 import { getAthlete } from "@/lib/game/profile";
 import { getPremium } from "@/lib/premium/access";
 import { readProgram } from "@/lib/training/generate";
+import { chooseSessionIndex, parisTodayLabel } from "@/lib/training/today";
 import { oneRm, type PreviousBest } from "@/lib/training/live";
 import { createClient } from "@/lib/supabase/server";
 
@@ -49,10 +50,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
 
   const sessions = parsed.sessions;
   let index = s ? sessions.findIndex((x) => x.sessionId === s) : -1;
-  if (index < 0) {
-    const last = sessions.findIndex((x) => x.sessionId === lastSession);
-    index = last >= 0 ? (last + 1) % sessions.length : 0;
-  }
+  if (index < 0) index = chooseSessionIndex(sessions, lastSession);
 
   return (
     <main className="screen">
@@ -65,6 +63,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
         equipment={a.equipment}
         level={a.level}
         premium={(await getPremium()).premium}
+        today={parisTodayLabel()}
       />
     </main>
   );

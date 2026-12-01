@@ -23,6 +23,8 @@ export default async function BienvenuePage() {
             goal: athlete.goal ?? "muscle_gain",
             level: athlete.level ?? "beginner",
             sessionsPerWeek: athlete.sessionsPerWeek ?? 3,
+            gender: athlete.gender ?? "",
+            age: athlete.age ? String(athlete.age) : "",
           }}
         />
       </div>

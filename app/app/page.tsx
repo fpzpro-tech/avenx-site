@@ -3,6 +3,8 @@ import { Bar } from "@/components/game/Bar";
 import { Character } from "@/components/game/Character";
 import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
 import { Missions } from "@/components/app/Missions";
+import { TodaySession, type TodayItem } from "@/components/app/TodaySession";
+import { CUSTOM_KEY, customToSession, estimateMinutes, parseCustom } from "@/lib/training/session";
 import { getCareer, getMissions } from "@/lib/game/competition";
 import { getAthlete } from "@/lib/game/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -16,13 +18,47 @@ export default async function AccueilPage() {
   const supabase = await createClient();
   const missions = await getMissions(supabase, await getCareer(supabase, a.userId));
 
+  // Séances perso : c'est l'une d'elles qui devient la séance du jour (la suivante de la dernière faite).
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
+  let today: { items: TodayItem[]; start: number } | null = null;
+  if (custom.length) {
+    const { data: last } = await supabase
+      .from("xp_events")
+      .select("metadata")
+      .eq("user_id", a.userId)
+      .eq("source", "workout_completed")
+      .like("metadata->>session_id", "perso-%")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const lastId = String((last?.metadata as { session_id?: string } | null)?.session_id ?? "").replace(/^perso-/, "");
+    const at = custom.findIndex((c) => c.id === lastId);
+    today = {
+      start: at >= 0 ? (at + 1) % custom.length : 0,
+      items: custom.map((c) => ({
+        id: c.id,
+        name: c.name || "Ma séance",
+        exercises: c.items.length,
+        sets: c.items.reduce((n, it) => n + it.sets, 0),
+        minutes: estimateMinutes(customToSession(c)),
+        preview: c.items
+          .slice(0, 4)
+          .map((it) => `${it.name} ${it.sets}×${it.reps}${it.kg ? ` · ${it.kg} kg` : ""}`)
+          .join(" — "),
+      })),
+    };
+  }
+
   return (
     <main className="screen">
       <p className="g-kicker pink rise">Saison 01 · L&apos;hiver des titans</p>
 
       <section className="g-panel player rise" style={{ ["--rank" as string]: p.rank.color }}>
         <div className="player-portrait">
-          <Character rank={p.rank} level={p.level} platform={false} />
+          <Character rank={p.rank} level={p.level} platform={false} gender={a.gender} />
         </div>
         <div className="player-info">
           <p className="g-kicker">Rang {p.rank.name}</p>
@@ -45,13 +81,19 @@ export default async function AccueilPage() {
         </div>
       </section>
 
-      <Link href="/app/seance" className="g-btn xl block rise">
-        <span className="g-key">A</span>
-        {first ? "Lancer ma première séance" : "Démarrer ma séance"}
-      </Link>
-      <Link href="/app/seance/perso" className="g-link g-mono home-perso">
-        Ou lance ta propre séance ›
-      </Link>
+      {today ? (
+        <TodaySession items={today.items} start={today.start} />
+      ) : (
+        <>
+          <Link href="/app/seance" className="g-btn xl block rise">
+            <span className="g-key">A</span>
+            {first ? "Lancer ma première séance" : "Démarrer ma séance"}
+          </Link>
+          <Link href="/app/seance/perso" className="g-link g-mono home-perso">
+            Ou crée ta propre séance ›
+          </Link>
+        </>
+      )}
 
       <section className="tiles rise" aria-label="Tes chiffres">
         <div className="g-panel tile gold">

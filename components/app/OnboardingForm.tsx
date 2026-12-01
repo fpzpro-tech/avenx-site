@@ -12,7 +12,14 @@ type Values = {
   goal: string;
   level: string;
   sessionsPerWeek: number;
+  gender: "male" | "female" | "";
+  age: string;
 };
+
+const GENDERS = [
+  { value: "male", label: "Homme" },
+  { value: "female", label: "Femme" },
+];
 
 const LOCATIONS = [
   { value: "gym", label: "Salle de sport" },
@@ -82,6 +89,15 @@ export function OnboardingForm({ initial }: { initial: Values }) {
       setError("Pseudo : 3 à 20 caractères, lettres, chiffres, point, tiret ou underscore.");
       return;
     }
+    const age = v.age.trim() ? parseInt(v.age, 10) : null;
+    if (age !== null && !(age >= 13 && age <= 99)) {
+      setError("Âge : entre 13 et 99 ans, ou laisse vide.");
+      return;
+    }
+    if (!v.gender) {
+      setError("Dis-nous si ton personnage est un homme ou une femme.");
+      return;
+    }
     setPending(true);
     setError(null);
     const supabase = createClient();
@@ -109,6 +125,8 @@ export function OnboardingForm({ initial }: { initial: Values }) {
         goal: v.goal,
         level: v.level,
         sessions_per_week: v.sessionsPerWeek,
+        gender: v.gender,
+        age,
       },
       { onConflict: "user_id" },
     );
@@ -129,12 +147,12 @@ export function OnboardingForm({ initial }: { initial: Values }) {
         <span className="g-tag" style={{ ["--rank" as string]: RANKS[0].color }}>
           Niv. 1 · Rookie
         </span>
-        <Character rank={RANKS[0]} level={1} />
+        <Character rank={RANKS[0]} level={1} gender={v.gender || null} />
       </div>
     <form className="g-panel form" onSubmit={onSubmit}>
       <p className="g-kicker gold">Étape 1 sur 1</p>
       <h1>Crée ton personnage</h1>
-      <p className="g-muted">Cinq réponses et tu entres dans le monde. Tu pourras tout changer plus tard.</p>
+      <p className="g-muted">Quelques réponses et tu entres dans le monde. Tu pourras tout changer plus tard.</p>
 
       <label>
         <span>Ton pseudo</span>
@@ -144,6 +162,24 @@ export function OnboardingForm({ initial }: { initial: Values }) {
           autoComplete="nickname"
           maxLength={20}
           required
+        />
+      </label>
+
+      <fieldset>
+        <legend>Tu es</legend>
+        <Chips name="Homme ou femme" options={GENDERS} value={v.gender} onChange={(x) => set("gender", x as Values["gender"])} />
+      </fieldset>
+
+      <label>
+        <span>
+          Ton âge <small className="g-muted">(facultatif)</small>
+        </span>
+        <input
+          inputMode="numeric"
+          value={v.age}
+          onChange={(e) => set("age", e.target.value.replace(/\D/g, "").slice(0, 2))}
+          placeholder="ex. 24"
+          aria-label="Ton âge, facultatif"
         />
       </label>
 

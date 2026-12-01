@@ -4,8 +4,8 @@ import { Character } from "@/components/game/Character";
 import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
 import { Missions } from "@/components/app/Missions";
 import { TodaySession, type CoachItem, type TodayItem } from "@/components/app/TodaySession";
-import { getCoachToday, parisTodayLabel } from "@/lib/training/today";
-import { CUSTOM_KEY, customToSession, estimateMinutes, parseCustom } from "@/lib/training/session";
+import { getCoachToday, getPersoToday, parisWeek, parisTodayLabel } from "@/lib/training/today";
+import { CUSTOM_KEY, parseCustom } from "@/lib/training/session";
 import { getCareer, getMissions } from "@/lib/game/competition";
 import { getAthlete } from "@/lib/game/profile";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +30,7 @@ export default async function AccueilPage() {
     const coach: CoachItem | null = c
       ? {
           name: c.session.focus,
-          day: c.session.dayLabel,
+          day: c.weekday >= 0 ? parisWeek().labels[c.weekday] : c.session.dayLabel,
           exercises: c.session.mainBlock.length,
           sets: c.session.mainBlock.reduce((n, it) => n + it.sets, 0),
           minutes: c.minutes,
@@ -41,32 +41,7 @@ export default async function AccueilPage() {
           href: c.href,
         }
       : null;
-    const { data: last } = await supabase
-      .from("xp_events")
-      .select("metadata")
-      .eq("user_id", a.userId)
-      .eq("source", "workout_completed")
-      .like("metadata->>session_id", "perso-%")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const lastId = String((last?.metadata as { session_id?: string } | null)?.session_id ?? "").replace(/^perso-/, "");
-    const at = custom.findIndex((c) => c.id === lastId);
-    today = {
-      coach,
-      start: at >= 0 ? (at + 1) % custom.length : 0,
-      items: custom.map((c) => ({
-        id: c.id,
-        name: c.name || "Ma séance",
-        exercises: c.items.length,
-        sets: c.items.reduce((n, it) => n + it.sets, 0),
-        minutes: estimateMinutes(customToSession(c)),
-        preview: c.items
-          .slice(0, 4)
-          .map((it) => `${it.name} ${it.sets}×${it.reps}${it.kg ? ` · ${it.kg} kg` : ""}`)
-          .join(" — "),
-      })),
-    };
+    today = { coach, ...(await getPersoToday(supabase, a.userId, custom)) };
   }
 
   return (

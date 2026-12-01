@@ -28,6 +28,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { PostWorkoutFeedback } from "./PostWorkoutFeedback";
 import { PremiumGate } from "./PremiumGate";
+import { NumberInput } from "./NumberInput";
 
 type Props = {
   userId: string;
@@ -499,12 +500,7 @@ export function LiveSession(props: Props) {
                     <button onClick={() => update(cur, { reps: Math.max(0, set.reps - 1) })} aria-label="Une répétition de moins">
                       −
                     </button>
-                    <input
-                      inputMode="numeric"
-                      aria-label="Répétitions"
-                      value={set.reps}
-                      onChange={(e) => update(cur, { reps: Math.min(999, parseInt(e.target.value, 10) || 0) })}
-                    />
+                    <NumberInput aria-label="Répétitions" max={999} value={set.reps} onChange={(v) => v !== null && update(cur, { reps: v })} />
                     <button onClick={() => update(cur, { reps: Math.min(999, set.reps + 1) })} aria-label="Une répétition de plus">
                       +
                     </button>
@@ -519,15 +515,14 @@ export function LiveSession(props: Props) {
                     >
                       −
                     </button>
-                    <input
-                      inputMode="decimal"
+                    <NumberInput
+                      decimal
+                      allowEmpty
+                      max={999}
                       aria-label="Charge en kg"
                       placeholder={prevBest?.kg ? String(prevBest.kg) : "PDC"}
-                      value={set.kg ?? ""}
-                      onChange={(e) => {
-                        const v = e.target.value.replace(",", ".");
-                        update(cur, { kg: v === "" ? null : Math.min(999, Number(v) || 0) });
-                      }}
+                      value={set.kg}
+                      onChange={(v) => update(cur, { kg: v })}
                     />
                     <button onClick={() => update(cur, { kg: +((set.kg ?? 0) + 2.5).toFixed(1) })} aria-label="2,5 kg de plus">
                       +

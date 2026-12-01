@@ -4,6 +4,7 @@ import { getAthlete } from "@/lib/game/profile";
 import { getPremium } from "@/lib/premium/access";
 import { readProgram } from "@/lib/training/generate";
 import { chooseSessionIndex, parisTodayLabel } from "@/lib/training/today";
+import { parisDate } from "@/lib/game/competition";
 import { oneRm, type PreviousBest } from "@/lib/training/live";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,10 +35,11 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
     .limit(40);
 
   const previous: PreviousBest = {};
-  let lastSession: string | null = null;
+  let lastSession: { id: string | null; today: boolean } = { id: null, today: false };
   for (const row of history ?? []) {
     const m = (row.metadata ?? {}) as { log?: Compact[]; performed_date?: string; session_id?: string; program_id?: string };
-    if (!lastSession && m.program_id === String(program.id) && m.session_id) lastSession = m.session_id;
+    if (!lastSession.id && m.program_id === String(program.id) && m.session_id)
+      lastSession = { id: m.session_id, today: parisDate(new Date(row.created_at)) === parisDate() };
     const date = m.performed_date ?? String(row.created_at).slice(0, 10);
     for (const e of Array.isArray(m.log) ? m.log : []) {
       for (const [kg, reps] of Array.isArray(e.s) ? e.s : []) {

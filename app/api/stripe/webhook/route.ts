@@ -41,7 +41,8 @@ export async function POST(req: Request) {
     userId = (obj.client_reference_id as string) ?? (obj.metadata as { user_id?: string })?.user_id ?? null;
     sub = await stripe<Sub>(`subscriptions/${obj.subscription}`, undefined, "GET");
   } else if (event.type.startsWith("customer.subscription.")) {
-    sub = obj as unknown as Sub;
+    // Les événements Stripe peuvent arriver dans le désordre : on relit l'état actuel de l'abonnement.
+    sub = event.type === "customer.subscription.deleted" ? (obj as unknown as Sub) : await stripe<Sub>(`subscriptions/${obj.id}`, undefined, "GET");
   } else {
     return NextResponse.json({ ignored: event.type });
   }

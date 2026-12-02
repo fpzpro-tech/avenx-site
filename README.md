@@ -34,3 +34,10 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Paiement Premium (Stripe)
+
+Variables Vercel (Production) : `STRIPE_SECRET_KEY` (sk_live_…), `STRIPE_PRICE_ID` (price_… du produit « AVENX Premium », 4,99 € / mois récurrent), `STRIPE_WEBHOOK_SECRET` (whsec_…), `SUPABASE_SERVICE_ROLE_KEY`.
+
+Webhook Stripe : `https://avenx.fr/api/stripe/webhook`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
+Le portail client Stripe (Paramètres > Billing > Portail client) doit être enregistré en mode live pour que « Gérer mon abonnement » fonctionne.

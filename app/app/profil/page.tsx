@@ -4,7 +4,7 @@ import { ProfileTabs } from "@/components/app/ProfileTabs";
 import { ShareProfile } from "@/components/app/ShareProfile";
 import { Bar } from "@/components/game/Bar";
 import { AthleteBody } from "@/components/game/AthleteBody";
-import { findBody } from "@/lib/avatar/body";
+import { StageTrack } from "@/components/game/StageTrack";
 import { ProfilePhoto } from "@/components/app/ProfilePhoto";
 import { GOAL_LABELS, LEVEL_LABELS, getAthlete } from "@/lib/game/profile";
 import { computeTrophies, getCareer, getHallOfFame } from "@/lib/game/competition";
@@ -28,7 +28,7 @@ export default async function ProfilPage() {
   const p = a.progress;
   const supabase = await createClient();
   const { premium } = await getPremium();
-  const [career, hall, prog, admin, body] = await Promise.all([
+  const [career, hall, prog, admin] = await Promise.all([
     getCareer(supabase, a.userId),
     a.gym ? getHallOfFame(supabase, a.gym.id) : Promise.resolve(null),
     supabase
@@ -40,7 +40,6 @@ export default async function ProfilPage() {
       .limit(1)
       .maybeSingle(),
     isAdmin(supabase),
-    findBody(supabase, a.userId, a.gender, p.rank, a.age),
   ]);
   const sessions = prog.data ? (readProgram(prog.data.program_json)?.sessions.length ?? 0) : 0;
   const trophies = computeTrophies({
@@ -70,8 +69,10 @@ export default async function ProfilPage() {
         <div className="locker-emblem">
           <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} premium={premium} />
         </div>
-        <AthleteBody key={`${a.gender}-${p.rank.name}-${a.age}`} rank={p.rank} level={p.level} gender={a.gender} url={body} />
+        <AthleteBody rank={p.rank} level={p.level} gender={a.gender} />
       </section>
+
+      <StageTrack level={p.level} />
 
       <IdentityForm userId={a.userId} gender={a.gender} age={a.age} />
 

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Bar } from "@/components/game/Bar";
 import { AthleteBody } from "@/components/game/AthleteBody";
-import { findBody } from "@/lib/avatar/body";
 import { ActiveAthletes } from "@/components/app/ActiveAthletes";
 import { getActiveAthletes } from "@/lib/social/active";
 import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
@@ -20,9 +19,8 @@ export default async function AccueilPage() {
   const p = a.progress;
   const first = a.workoutsCompleted === 0;
   const supabase = await createClient();
-  const [missions, body, active] = await Promise.all([
+  const [missions, active] = await Promise.all([
     getCareer(supabase, a.userId).then((c) => getMissions(supabase, c)),
-    findBody(supabase, a.userId, a.gender, p.rank, a.age),
     getActiveAthletes(supabase, a.userId),
   ]);
 
@@ -57,7 +55,7 @@ export default async function AccueilPage() {
 
       <section className="g-panel player rise" style={{ ["--rank" as string]: p.rank.color }}>
         <div className="player-portrait">
-          <AthleteBody key={`${a.gender}-${p.rank.name}-${a.age}`} rank={p.rank} level={p.level} platform={false} gender={a.gender} url={body} generate={false} />
+          <AthleteBody rank={p.rank} level={p.level} platform={false} gender={a.gender} />
         </div>
         <div className="player-info">
           <p className="g-kicker">Rang {p.rank.name}</p>

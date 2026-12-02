@@ -7,6 +7,8 @@ import { TabBar } from "@/components/app/TabBar";
 import { Bar } from "@/components/game/Bar";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { getAthlete } from "@/lib/game/profile";
+import { getUnseenReactions } from "@/lib/social/reactions";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "AVENX", robots: { index: false } };
 
@@ -16,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const a = await getAthlete();
   if (!a) redirect("/connexion");
   if (!a.username) redirect("/bienvenue");
+  const unseen = await getUnseenReactions(await createClient());
   const p = a.progress;
 
   return (
@@ -51,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <LiveBar />
       </header>
       {children}
-      <TabBar />
+      <TabBar badges={{ "/app/social": unseen }} />
     </div>
   );
 }

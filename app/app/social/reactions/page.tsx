@@ -38,7 +38,7 @@ export default async function ReactionsPage() {
               </span>
               <p>
                 {r.actor ? (
-                  <Link href={`/u/${encodeURIComponent(r.actor)}`} className="g-link">
+                  <Link href={`/app/athlete/${encodeURIComponent(r.actor)}`} className="g-link">
                     <b>{r.actor}</b>
                   </Link>
                 ) : (

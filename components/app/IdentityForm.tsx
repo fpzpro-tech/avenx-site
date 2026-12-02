@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-/** Homme / femme (silhouette du personnage et catégorie King ou Queen) et âge facultatif. */
+/**
+ * Homme / femme (personnage et catégorie King ou Queen) et âge facultatif.
+ * Le sexe se choisit une seule fois (inscription, ou ici s'il manque) : ensuite il est fixé.
+ */
 export function IdentityForm({ userId, gender, age }: { userId: string; gender: "male" | "female" | null; age: number | null }) {
   const router = useRouter();
   const [g, setG] = useState(gender);
@@ -23,23 +26,30 @@ export function IdentityForm({ userId, gender, age }: { userId: string; gender: 
   return (
     <div className="g-panel pad id-form rise">
       <p className="g-kicker">Ton personnage</p>
-      <div className="seg" role="radiogroup" aria-label="Homme ou femme">
-        {(["male", "female"] as const).map((v) => (
-          <button
-            key={v}
-            role="radio"
-            aria-checked={g === v}
-            className={g === v ? "on" : ""}
-            disabled={state === "busy"}
-            onClick={() => {
-              setG(v);
-              save(v, a);
-            }}
-          >
-            {v === "male" ? "Homme" : "Femme"}
-          </button>
-        ))}
-      </div>
+      {gender ? (
+        <p className="id-locked">
+          <b>{gender === "male" ? "Homme" : "Femme"}</b>
+          <span className="g-muted">Ton personnage {gender === "male" ? "homme" : "femme"} évolue avec ton niveau.</span>
+        </p>
+      ) : (
+        <div className="seg" role="radiogroup" aria-label="Homme ou femme">
+          {(["male", "female"] as const).map((v) => (
+            <button
+              key={v}
+              role="radio"
+              aria-checked={g === v}
+              className={g === v ? "on" : ""}
+              disabled={state === "busy"}
+              onClick={() => {
+                setG(v);
+                save(v, a);
+              }}
+            >
+              {v === "male" ? "Homme" : "Femme"}
+            </button>
+          ))}
+        </div>
+      )}
       <label className="id-age">
         <span>Âge (facultatif)</span>
         <input

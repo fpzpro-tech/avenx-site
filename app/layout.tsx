@@ -20,7 +20,7 @@ const jetbrainsMono = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#060a1a",
+  themeColor: "#07060d",
   viewportFit: "cover",
 };
 

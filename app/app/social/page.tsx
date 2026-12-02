@@ -7,6 +7,8 @@ import { PremiumGate } from "@/components/app/PremiumGate";
 import { getAthlete } from "@/lib/game/profile";
 import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
+import { ActiveAthletes } from "@/components/app/ActiveAthletes";
+import { getActiveAthletes } from "@/lib/social/active";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
@@ -52,7 +54,7 @@ export default async function SocialPage() {
   const { premium } = await getPremium();
   const star = premium ? "" : " ★";
   const supabase = await createClient();
-  const [france, board, hall] = await Promise.all([
+  const [france, board, hall, active] = await Promise.all([
     supabase
       .from("public_profiles")
       .select("user_id, username, total_xp")
@@ -62,6 +64,7 @@ export default async function SocialPage() {
       .limit(20),
     me.gym ? getGymBoard(supabase, me.gym.id) : Promise.resolve(null),
     me.gym ? getHallOfFame(supabase, me.gym.id) : Promise.resolve(null),
+    getActiveAthletes(supabase, me.userId),
   ]);
   const rows = france.data ?? [];
   const left = daysLeftInMonth();
@@ -75,6 +78,8 @@ export default async function SocialPage() {
           Saison 01
         </span>
       </div>
+
+      <ActiveAthletes athletes={active} title="La communauté bouge" />
 
       <Link href="/app/social/amis" className="g-panel pad fig-cta rise">
         <span>

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Bar } from "@/components/game/Bar";
-import { Character } from "@/components/game/Character";
+import { AthleteBody } from "@/components/game/AthleteBody";
+import { findBody } from "@/lib/avatar/body";
+import { ActiveAthletes } from "@/components/app/ActiveAthletes";
+import { getActiveAthletes } from "@/lib/social/active";
 import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
 import { Missions } from "@/components/app/Missions";
 import { TodaySession, type CoachItem, type TodayItem } from "@/components/app/TodaySession";
@@ -17,7 +20,11 @@ export default async function AccueilPage() {
   const p = a.progress;
   const first = a.workoutsCompleted === 0;
   const supabase = await createClient();
-  const missions = await getMissions(supabase, await getCareer(supabase, a.userId));
+  const [missions, body, active] = await Promise.all([
+    getCareer(supabase, a.userId).then((c) => getMissions(supabase, c)),
+    findBody(supabase, a.userId, a.gender, p.rank, a.age),
+    getActiveAthletes(supabase, a.userId),
+  ]);
 
   // Séances perso : c'est l'une d'elles qui devient la séance du jour (la suivante de la dernière faite).
   const {
@@ -50,7 +57,7 @@ export default async function AccueilPage() {
 
       <section className="g-panel player rise" style={{ ["--rank" as string]: p.rank.color }}>
         <div className="player-portrait">
-          <Character rank={p.rank} level={p.level} platform={false} gender={a.gender} />
+          <AthleteBody key={`${a.gender}-${p.rank.name}-${a.age}`} rank={p.rank} level={p.level} platform={false} gender={a.gender} url={body} generate={false} />
         </div>
         <div className="player-info">
           <p className="g-kicker">Rang {p.rank.name}</p>
@@ -104,6 +111,8 @@ export default async function AccueilPage() {
           <b>{a.workoutsCompleted}</b>
         </div>
       </section>
+
+      <ActiveAthletes athletes={active} />
 
       <Link href="/app/monde" className="g-panel radar-card rise" aria-label="Ouvrir la carte du monde">
         <div className="radar">

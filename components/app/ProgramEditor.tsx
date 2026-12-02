@@ -14,7 +14,7 @@ import {
 } from "@/lib/training/generate";
 import { createClient } from "@/lib/supabase/client";
 import { placeSessions } from "@/lib/training/calendar";
-import { DAY_SHORT } from "@/lib/training/session";
+import { DAY_NAMES, DAY_SHORT } from "@/lib/training/session";
 
 type Props = {
   userId: string;
@@ -41,16 +41,28 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
   const star = premium ? "" : " ★";
   const router = useRouter();
   const [sessions, setSessions] = useState<ProgramSession[]>(current?.sessions ?? []);
-  const [day, setDay] = useState(() => Math.min(startDay, Math.max(0, (current?.sessions.length ?? 1) - 1)));
+  // Jour affiché (0 = lundi … 6 = dimanche) : toute la semaine apparaît, les jours sans séance sont des jours de repos.
+  const [sel, setSel] = useState(() => {
+    if (week) return week.today;
+    const list = current?.sessions ?? [];
+    const slotsAtStart = placeSessions(list);
+    return Math.max(0, slotsAtStart.indexOf(list[Math.min(startDay, Math.max(0, list.length - 1))] ?? null));
+  });
   const [editing, setEditing] = useState(false);
   const [swap, setSwap] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const s = sessions[day];
   const slots = placeSessions(sessions);
-  const wd = sessions.map((x) => slots.indexOf(x));
+  const slotSession = slots[sel];
+  const day = slotSession ? sessions.indexOf(slotSession) : -1;
+  const s = day >= 0 ? sessions[day] : null;
+  const todayWd = week ? week.today : -1;
+  const labelOf = (wd: number) => (week ? week.labels[wd] : DAY_NAMES[wd]);
+  // Jour de repos : la séance à faire (celle du jour ou à rattraper) et la prochaine prévue.
+  const toDo = sessions[Math.min(startDay, sessions.length - 1)] ?? null;
+  const nextWd = [1, 2, 3, 4, 5, 6].map((k) => (sel + k) % 7).find((d) => slots[d]) ?? -1;
 
   async function forge() {
     setBusy(true);
@@ -65,7 +77,7 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
       setError("Le programme n'a pas pu être enregistré. Réessaie.");
       return;
     }
-    setDay(0);
+    setSel(todayWd >= 0 ? todayWd : 0);
     setDirty(false);
     setEditing(false);
     router.refresh();
@@ -92,6 +104,7 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
   }
 
   function patch(i: number, change: Partial<ProgramItem>) {
+    if (day < 0) return;
     setSessions((prev) =>
       prev.map((ses, k) =>
         k !== day ? ses : { ...ses, mainBlock: ses.mainBlock.map((it, j) => (j === i ? { ...it, ...change } : it)) },
@@ -101,6 +114,7 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
   }
 
   function remove(i: number) {
+    if (day < 0) return;
     setSessions((prev) => prev.map((ses, k) => (k !== day ? ses : { ...ses, mainBlock: ses.mainBlock.filter((_, j) => j !== i) })));
     setDirty(true);
   }
@@ -175,28 +189,50 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
         <span className="g-mono g-muted">{current.web ? "Programme salle" : "Depuis l'app iPhone"}</span>
       </div>
 
-      <div className="prog-days" role="tablist" aria-label="Séances de la semaine">
-        {sessions.map((ses, i) => (
+      <div className="prog-days" role="tablist" aria-label="Jours de la semaine">
+        {slots.map((ses, wd) => (
           <button
-            key={ses.sessionId}
+            key={wd}
             role="tab"
-            aria-selected={i === day}
-            className={`${i === day ? "on" : ""}${week && wd[i] === week.today ? " today" : ""}`}
-            aria-label={week && wd[i] >= 0 ? week.labels[wd[i]] : undefined}
+            aria-selected={wd === sel}
+            className={`${wd === sel ? "on" : ""}${wd === todayWd ? " today" : ""}${ses ? "" : " rest"}`}
+            aria-label={`${labelOf(wd)} · ${ses ? ses.focus || "Séance" : "Repos"}`}
             onClick={() => {
-              setDay(i);
+              setSel(wd);
               setSwap(null);
             }}
           >
-            <small>{week && wd[i] >= 0 ? (wd[i] === week.today ? "Auj." : DAY_SHORT[wd[i]]) : ses.dayLabel.slice(0, 3)}</small>
-            <b>{week && wd[i] >= 0 ? String(week.dom[wd[i]]).padStart(2, "0") : String(i + 1).padStart(2, "0")}</b>
+            <small>{wd === todayWd ? "Auj." : DAY_SHORT[wd]}</small>
+            <b>{week ? String(week.dom[wd]).padStart(2, "0") : DAY_SHORT[wd].slice(0, 2)}</b>
+            <i aria-hidden>{ses ? "Séance" : "Repos"}</i>
           </button>
         ))}
       </div>
 
+      {!s && (
+        <article className="g-panel prog-session prog-rest g-bracket">
+          <p className="g-kicker">
+            {sel === todayWd ? "Aujourd’hui · " : ""}
+            {labelOf(sel)}
+          </p>
+          <h3>Jour de repos</h3>
+          <p className="g-muted">
+            Pas de séance prévue{sel === todayWd ? " aujourd’hui" : " ce jour-là"} : tes muscles se reconstruisent. Marche, mobilité,
+            étirements légers et une bonne nuit comptent aussi pour ta progression.
+          </p>
+          {nextWd >= 0 && slots[nextWd] && (
+            <button className="g-link g-mono prog-next" onClick={() => setSel(nextWd)}>
+              Prochaine séance : {labelOf(nextWd)} · {slots[nextWd]!.focus || "Séance"} ›
+            </button>
+          )}
+        </article>
+      )}
+
+      {s && (
       <article className="g-panel prog-session g-bracket">
         <p className="g-kicker gold">
-          {week && wd[day] >= 0 ? `${wd[day] === week.today ? "Aujourd’hui · " : ""}${week.labels[wd[day]]}` : s.dayLabel} · {s.estimatedMinutes} min
+          {sel === todayWd ? "Aujourd’hui · " : ""}
+          {labelOf(sel)} · {s.estimatedMinutes} min
         </p>
         <h3>{s.focus || `Séance ${day + 1}`}</h3>
         {s.coachMessage && <p className="prog-coach">« {s.coachMessage} »</p>}
@@ -276,19 +312,25 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
           </p>
         )}
       </article>
+      )}
 
       {current.note && <p className="g-muted prog-note">{current.note}</p>}
       {error && <p className="gm-error">{error}</p>}
 
-      {!editing && (
+      {!editing && s && (
         <Link className="g-btn xl block" href={`/app/seance?p=${current.id}&s=${encodeURIComponent(s.sessionId)}`}>
           <span className="g-key">A</span>
           Lancer cette séance
         </Link>
       )}
+      {!editing && !s && toDo && (
+        <Link className="g-btn ghost block" href={`/app/seance?p=${current.id}&s=${encodeURIComponent(toDo.sessionId)}`}>
+          Faire quand même ma séance
+        </Link>
+      )}
 
       <div className="gm-actions">
-        {canEdit && !editing && (
+        {canEdit && !editing && s && (
           <button className="g-btn ghost" onClick={() => setEditing(true)}>
             Modifier
           </button>

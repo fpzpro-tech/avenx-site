@@ -55,7 +55,7 @@ export default async function AccueilPage() {
 
       <section className="g-panel player rise" style={{ ["--rank" as string]: p.rank.color }}>
         <div className="player-portrait">
-          <AthleteBody rank={p.rank} level={p.level} platform={false} gender={a.gender} />
+          <AthleteBody rank={p.rank} level={p.level} platform={false} gender={a.gender} crop="buste" />
         </div>
         <div className="player-info">
           <p className="g-kicker">Rang {p.rank.name}</p>

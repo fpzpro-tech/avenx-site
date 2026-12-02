@@ -9,6 +9,7 @@ import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
 import { ActiveAthletes } from "@/components/app/ActiveAthletes";
 import { getActiveAthletes } from "@/lib/social/active";
+import { getUnseenReactions } from "@/lib/social/reactions";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
@@ -54,7 +55,7 @@ export default async function SocialPage() {
   const { premium } = await getPremium();
   const star = premium ? "" : " ★";
   const supabase = await createClient();
-  const [france, board, hall, active] = await Promise.all([
+  const [france, board, hall, active, unseen] = await Promise.all([
     supabase
       .from("public_profiles")
       .select("user_id, username, total_xp")
@@ -65,6 +66,7 @@ export default async function SocialPage() {
     me.gym ? getGymBoard(supabase, me.gym.id) : Promise.resolve(null),
     me.gym ? getHallOfFame(supabase, me.gym.id) : Promise.resolve(null),
     getActiveAthletes(supabase, me.userId),
+    getUnseenReactions(supabase),
   ]);
   const rows = france.data ?? [];
   const left = daysLeftInMonth();
@@ -80,6 +82,16 @@ export default async function SocialPage() {
       </div>
 
       <ActiveAthletes athletes={active} title="La communauté bouge" />
+
+      <Link href="/app/social/reactions" className="g-panel pad fig-cta react-inbox-cta rise">
+        <span>
+          <span className="g-kicker gold">
+            Réactions reçues {unseen > 0 && <span className="react-badge">{unseen > 99 ? "99+" : unseen}</span>}
+          </span>
+          <b>{unseen > 0 ? "La communauté a réagi à tes séances" : "Les ❤️ 🔥 💪 que la communauté met sur tes séances"}</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
 
       <Link href="/app/social/amis" className="g-panel pad fig-cta rise">
         <span>

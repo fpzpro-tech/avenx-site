@@ -48,7 +48,7 @@ const TABS = [
   },
 ];
 
-export function TabBar() {
+export function TabBar({ badges = {} }: { badges?: Record<string, number> }) {
   const real = usePathname();
   // Onglet allumé dès le toucher, sans attendre la fin du chargement.
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
@@ -70,6 +70,11 @@ export function TabBar() {
               {t.icon}
             </svg>
             <span>{t.label}</span>
+            {(badges[t.href] ?? 0) > 0 && (
+              <b className="tab-badge" aria-label={`${badges[t.href]} nouvelle(s) réaction(s)`}>
+                {badges[t.href] > 9 ? "9+" : badges[t.href]}
+              </b>
+            )}
           </Link>
         );
       })}

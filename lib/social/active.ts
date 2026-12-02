@@ -1,15 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { progressFromXp } from "@/lib/game/levels";
+import { getLatestActivity, type Activity } from "@/lib/social/reactions";
 
 export type ActiveAthlete = {
   id: string;
   username: string;
   avatarUrl: string | null;
   level: number;
+  xp: number;
   rank: ReturnType<typeof progressFromXp>["rank"];
   streak: number;
   sessions: number;
   lastActive: string | null;
+  activity: Activity | null;
 };
 
 /**
@@ -29,20 +32,23 @@ export async function getActiveAthletes(supabase: SupabaseClient, selfId: string
     supabase.rpc("avenx_list_my_blocked_users"),
   ]);
   const blocked = new Set((Array.isArray(blk.data) ? blk.data : []).map((b: { user_id: string }) => b.user_id));
-  return (pub.data ?? [])
+  const rows = (pub.data ?? [])
     .filter((r) => !blocked.has(r.user_id) && !r.hide_leaderboard_activity && String(r.username ?? "").trim())
-    .slice(0, limit)
-    .map((r) => {
+    .slice(0, limit);
+  const acts = await getLatestActivity(supabase, rows.map((r) => r.user_id));
+  return rows.map((r) => {
       const p = progressFromXp(r.total_xp ?? 0);
       return {
         id: r.user_id,
         username: String(r.username),
         avatarUrl: r.avatar_url ?? null,
         level: p.level,
+        xp: r.total_xp ?? 0,
         rank: p.rank,
         streak: r.current_streak ?? 0,
         sessions: r.sessions_count ?? 0,
         lastActive: r.updated_at ?? null,
+        activity: acts.get(r.user_id) ?? null,
       };
     });
 }

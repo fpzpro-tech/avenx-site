@@ -7,17 +7,19 @@ import { REACTIONS, toggleReaction, type Reaction } from "@/lib/social/reactions
 const REFUS: Record<string, string> = {
   rate_limited: "Doucement : réessaie dans un moment",
   blocked: "Réaction impossible",
-  not_found: "Activité plus visible",
+  not_found: "Profil plus visible",
 };
 
 /** Like + réactions emoji sur l'activité d'un athlète. L'athlète les reçoit dans sa boîte « Réactions ». */
 export function Reactions({
   eventId,
+  targetId,
   name,
   counts: initialCounts,
   mine: initialMine,
 }: {
-  eventId: string;
+  eventId: string | null;
+  targetId: string;
   name: string;
   counts: Partial<Record<Reaction, number>>;
   mine: Reaction[];
@@ -43,7 +45,7 @@ export function Reactions({
     const on = !mine.has(emoji);
     apply(emoji, on);
     if (on && typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(12);
-    const res = await toggleReaction(supabase, eventId, emoji);
+    const res = await toggleReaction(supabase, eventId, targetId, emoji);
     if (!res.ok) {
       apply(emoji, !on);
       setNote(REFUS[res.reason ?? ""] ?? "Réaction pas envoyée");
@@ -63,7 +65,7 @@ export function Reactions({
         type="button"
         className={`react-chip like${mine.has(like) ? " on" : ""}`}
         aria-pressed={mine.has(like)}
-        aria-label={`J’aime l’activité de ${name}`}
+        aria-label={`J’aime : ${name}`}
         onClick={() => toggle(like)}
       >
         <span aria-hidden>{like}</span>
@@ -86,7 +88,7 @@ export function Reactions({
         type="button"
         className={`react-chip add${open ? " on" : ""}`}
         aria-expanded={open}
-        aria-label={`Réagir à l’activité de ${name}`}
+        aria-label={`Réagir : ${name}`}
         onClick={() => setOpen((o) => !o)}
       >
         <span aria-hidden>{open ? "×" : "+"}</span>

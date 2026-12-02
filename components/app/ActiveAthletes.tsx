@@ -41,25 +41,23 @@ export function ActiveAthletes({ athletes, title = "Athlètes actifs" }: { athle
                   </small>
                   <small className="athlete-xp">{nf.format(x.xp)} XP</small>
                 </Link>
-                {act ? (
-                  <>
-                    <p className="athlete-act">
-                      <span>{activityVerb(act.kind, fresh)}</span>
-                      {act.label && <em>{act.label}</em>}
-                      <small>
-                        {act.xp > 0 && <b>+{nf.format(act.xp)} XP</b>}
-                        {act.xp > 0 ? " · " : ""}
-                        {act.ago}
-                      </small>
-                    </p>
-                    <Reactions eventId={act.eventId} name={x.username} counts={act.counts} mine={act.mine} />
-                  </>
+                {act?.eventId ? (
+                  <p className="athlete-act">
+                    <span>{activityVerb(act.kind, fresh)}</span>
+                    {act.label && <em>{act.label}</em>}
+                    <small>
+                      {act.xp > 0 && <b>+{nf.format(act.xp)} XP</b>}
+                      {act.xp > 0 ? " · " : ""}
+                      {act.ago}
+                    </small>
+                  </p>
                 ) : (
                   <small className="athlete-meta">
                     {x.streak > 0 ? `Série ${x.streak} j · ` : ""}
-                    {activeLabel(x.lastActive)}
+                    {act ? "Pas de séance récente : envoie-lui un encouragement" : activeLabel(x.lastActive)}
                   </small>
                 )}
+                {act && <Reactions eventId={act.eventId} targetId={x.id} name={x.username} counts={act.counts} mine={act.mine} />}
               </div>
             </li>
           );

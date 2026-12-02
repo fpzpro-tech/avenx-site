@@ -36,6 +36,8 @@ type WatchResult = {
   durationSeconds: number;
   wasCompleted: boolean;
   exercises?: { id: string; name: string; sets: number; reps: string | null }[];
+  /** Séries réellement faites sur la montre : [[kg, reps], …] par exercice. */
+  log?: { id: string; n: string; s: [number, number][] }[];
 };
 
 /** Enregistre une séance faite sur la montre, comme une séance web (XP, historique, progression du programme). */
@@ -50,7 +52,9 @@ export async function POST(request: Request) {
   if (!r?.workoutId || !r.startedAt) return NextResponse.json({ error: "bad_request" }, { status: 400 });
 
   const [programId, sessionId] = r.workoutId.includes("|") ? r.workoutId.split("|", 2) : [null, r.workoutId];
-  const log = (r.exercises ?? []).map((e) => {
+  const log = r.log?.length
+    ? r.log.map((e) => ({ id: e.id, n: e.n, s: e.s.map(([kg, reps]) => [Math.max(0, kg), Math.max(0, Math.round(reps))]) }))
+    : (r.exercises ?? []).map((e) => {
     const reps = parseInt(e.reps ?? "", 10);
     return { id: e.id, n: e.name, s: Array.from({ length: Math.max(1, e.sets) }, () => [0, Number.isFinite(reps) ? reps : 10]) };
   });

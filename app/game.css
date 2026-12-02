@@ -361,10 +361,17 @@ button { font: inherit; color: inherit; }
 .prog { display: grid; gap: 12px; }
 .prog .g-panel-head { margin-bottom: 0; }
 .prog-days { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.prog-days button { flex: 1 0 54px; display: grid; justify-items: center; padding: 6px 0 4px; border: 0; cursor: pointer; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--muted); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.prog-days button { flex: 1 1 0; min-width: 42px; display: grid; justify-items: center; padding: 6px 0 4px; border: 0; cursor: pointer; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--muted); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 .prog-days small { font: 600 10px var(--mono); text-transform: uppercase; letter-spacing: .1em; }
 .prog-days b { font-family: var(--game); font-size: 18.5px; line-height: 1.05; font-weight: 400; font-stretch: 112.5%; }
 .prog-days .on { background: linear-gradient(180deg, #9d6bff, #6d3df2); color: #fff; box-shadow: none; }
+.prog-days i { font: 600 8px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; color: var(--gold-2); }
+.prog-days .rest { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.prog-days .rest i { color: var(--dim); }
+.prog-days .on i { color: #fff; }
+.prog-days .rest.on { background: color-mix(in srgb, var(--violet-2, #8b5cf6) 35%, transparent); }
+.prog-rest h3 { color: var(--muted); }
+.prog-next { justify-self: start; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 .prog-session { padding: 16px; display: grid; gap: 10px; }
 .prog-session h3 { font-family: var(--game); font-weight: 450; font-size: 18.5px; line-height: 1.05; text-transform: uppercase; font-stretch: 112.5%; }
 .prog-coach { font-size: 14px; color: var(--violet-3); font-style: italic; }
@@ -1113,3 +1120,24 @@ a, button { touch-action: manipulation; }
 .sb-days small { font-size: 12px; line-height: 1.4; }
 .sb-when { margin: 2px 0 -2px; }
 .prog-days .today:not(.on) { box-shadow: inset 0 0 0 1px var(--gold-2); color: var(--gold-2); }
+
+/* Personnage réaliste (profil, accueil) */
+.athlete-body { display: block; width: auto; object-fit: cover; object-position: 50% 15%; -webkit-mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rank) 35%, transparent)); }
+.locker-stage .athlete-body { height: 430px; margin-bottom: -10px; }
+.player-portrait .athlete-body { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 50% 12%; }
+.athlete-wait { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 10.5px; color: var(--gold-2); text-transform: uppercase; letter-spacing: .12em; white-space: nowrap; animation: athlete-pulse 1.4s ease-in-out infinite; }
+@keyframes athlete-pulse { 50% { opacity: .4; } }
+
+/* Carrousel des athlètes actifs */
+.athletes-rail { list-style: none; margin: 0; padding: 2px 14px 6px; margin-inline: -14px; scroll-padding-inline: 14px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.athletes-rail::-webkit-scrollbar { display: none; }
+.athletes-rail li { flex: 0 0 132px; scroll-snap-align: start; }
+.athlete-card { height: 100%; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 14px 10px 12px; text-align: center; color: var(--fg); text-decoration: none; }
+.athlete-card b { font: 500 13px var(--game); text-transform: uppercase; letter-spacing: .04em; font-stretch: 112.5%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.athlete-card small { font-size: 10.5px; color: var(--muted); }
+.athlete-card .g-mono { color: var(--rank, var(--gold-2)); text-transform: uppercase; letter-spacing: .04em; font-size: 9.5px; white-space: nowrap; }
+.athlete-meta { line-height: 1.3; }
+.athlete-pic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; margin-bottom: 4px; background: linear-gradient(180deg, #1d1538, #0c0919); box-shadow: 0 0 0 2px var(--rank, var(--violet-2)), 0 0 16px color-mix(in srgb, var(--rank, #8b5cf6) 45%, transparent); font: 400 26px var(--game); color: var(--rank, var(--violet-2)); }
+.athlete-pic img { width: 100%; height: 100%; object-fit: cover; }
+.athlete-card.invite { box-shadow: inset 0 0 0 1px var(--line-2); background: transparent; }
+.athlete-card.invite .athlete-pic { box-shadow: none; border: 1px dashed var(--line-2); color: var(--gold-2); }

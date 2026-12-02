@@ -6,14 +6,26 @@ import { PublicNav } from "@/components/site/PublicNav";
 import { getGymBoard } from "@/lib/game/competition";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 import { BRAND_LABEL } from "@/lib/gyms/brands";
+import { fetchCommunityGyms, fetchGymStatuses, isCommunityGymId, statusLine } from "@/lib/gyms/community";
 import { fetchGyms, gymTitle, type Gym } from "@/lib/gyms/data";
 
 type Props = { params: Promise<{ id: string }> };
 
+const anon = () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+
 async function load(id: string) {
-  if (!/^[nwr]\d+$/.test(id)) return null;
+  if (!/^([nwr]\d+|c\d+)$/.test(id)) return null;
   const gyms = await fetchGyms();
-  const gym = gyms.find((g) => g.id === id);
+  let gym = gyms.find((g) => g.id === id);
+  let brandLabel: string | null = null;
+  if (!gym && isCommunityGymId(id)) {
+    // Salle ajoutée par un athlète et publiée par l'admin.
+    const c = (await fetchCommunityGyms(anon(), id).catch(() => []))[0];
+    if (c) {
+      gym = { id: c.id, lat: c.lat, lon: c.lon, name: c.name, brand: c.brand, street: c.street, postcode: c.postcode, city: c.city, hours: "", website: c.website };
+      if (c.brand === "autre" && c.brandName) brandLabel = c.brandName;
+    }
+  }
   if (!gym) return null;
   const near = gyms
     .filter((g) => g.id !== id)
@@ -21,7 +33,8 @@ async function load(id: string) {
     .filter((x) => x.d < 25)
     .sort((a, b) => a.d - b.d)
     .slice(0, 6);
-  return { gym, near, title: gymTitle(gym, BRAND_LABEL[gym.brand]) };
+  const label = brandLabel ?? BRAND_LABEL[gym.brand];
+  return { gym, near, label, community: isCommunityGymId(id), title: gymTitle(gym, label) };
 }
 
 function distanceKm(a: Gym, b: Gym) {
@@ -45,11 +58,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SallePage({ params }: Props) {
   const data = await load((await params).id);
   if (!data) notFound();
-  const { gym, near, title } = data;
-  const board = await getGymBoard(
-    createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } }),
-    gym.id,
-  ).catch(() => null);
+  const { gym, near, title, label, community } = data;
+  const [board, statuses] = await Promise.all([
+    getGymBoard(anon(), gym.id).catch(() => null),
+    fetchGymStatuses(anon(), [gym.id]).catch(() => new Map()),
+  ]);
+  const live = statusLine(statuses.get(gym.id));
   const king = board?.king ?? null;
   const queen = board?.queen ?? null;
   const address = [gym.street, [gym.postcode, gym.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
@@ -58,9 +72,13 @@ export default async function SallePage({ params }: Props) {
     <div className="g-world landing">
       <PublicNav back="/salles" />
       <main className="screen gym-page">
-        <p className="g-kicker pink">{BRAND_LABEL[gym.brand]}</p>
+        <p className="g-kicker pink">{label}</p>
         <h1 className="g-title gym-title">{title}</h1>
         <p className="gym-address">{address || "Adresse à compléter"}</p>
+        <p className={`gc-status gym-status ${live.tone}`}>
+          {live.text}
+          {community && <span> · ajoutée par la communauté</span>}
+        </p>
 
         <section className="g-panel crown-card g-bracket">
           <p className="g-kicker gold">King &amp; Queen de la salle</p>
@@ -152,7 +170,8 @@ export default async function SallePage({ params }: Props) {
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
             OpenStreetMap
           </a>{" "}
-          (ODbL). Une info fausse ? Elle sera corrigeable depuis l&apos;app.
+          (ODbL) et athlètes AVENX. Salle fermée ou manquante ? Signale-le depuis la carte de l&apos;app, l&apos;équipe vérifie
+          chaque contribution.
         </p>
       </main>
     </div>

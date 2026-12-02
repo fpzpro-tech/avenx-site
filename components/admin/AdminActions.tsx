@@ -136,3 +136,42 @@ export function UserFeedbackActions({ id, status }: { id: number; status: string
     </>
   );
 }
+
+/** Salle proposée par un athlète : publier ou refuser. */
+export function NewGymActions({ gymId }: { gymId: string }) {
+  const { busy, error, run } = useAct();
+  const sb = createClient();
+  const act = (a: "publish" | "reject") => run(async () => sb.rpc("avenx_admin_gym_set", { p_gym: gymId, p_action: a }));
+  return (
+    <div className="adm-actions">
+      <button className="g-btn gold" disabled={busy} onClick={() => act("publish")}>
+        Publier
+      </button>
+      <button className="g-btn ghost" disabled={busy} onClick={() => act("reject")}>
+        Refuser
+      </button>
+      {error && <p className="gm-error">{error}</p>}
+    </div>
+  );
+}
+
+/** Avis « ouverte » / « fermée » des athlètes sur une salle : l'admin tranche. */
+export function GymReportActions({ gymId }: { gymId: string }) {
+  const { busy, error, run } = useAct();
+  const sb = createClient();
+  const act = (a: "open" | "closed" | "dismiss") => run(async () => sb.rpc("avenx_admin_gym_set", { p_gym: gymId, p_action: a }));
+  return (
+    <div className="adm-actions">
+      <button className="g-btn gold" disabled={busy} onClick={() => act("open")}>
+        Confirmer active
+      </button>
+      <button className="g-btn pink" disabled={busy} onClick={() => act("closed")}>
+        Confirmer fermée
+      </button>
+      <button className="g-btn ghost" disabled={busy} onClick={() => act("dismiss")}>
+        Ignorer
+      </button>
+      {error && <p className="gm-error">{error}</p>}
+    </div>
+  );
+}

@@ -50,7 +50,7 @@ language sql stable security definer set search_path to 'public' as $$
   who as (
     select pp.user_id
       from public.public_profiles pp, me
-     where pp.user_id = any (coalesce(p_users, '{}'::uuid[])[1:40])
+     where pp.user_id = any ((coalesce(p_users, '{}'::uuid[]))[1:40])
        and me.uid is not null
        and pp.is_public
        and not coalesce(pp.hide_leaderboard_activity, false)

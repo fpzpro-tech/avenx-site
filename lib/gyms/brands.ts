@@ -10,12 +10,18 @@ export const BRANDS = [
   { key: "crossfit", label: "CrossFit", match: /cross\s?fit/i },
 ] as const;
 
-export type BrandKey = (typeof BRANDS)[number]["key"] | "independante";
+export type BrandKey = (typeof BRANDS)[number]["key"] | "independante" | "autre";
 
 export const BRAND_LABEL: Record<BrandKey, string> = {
   ...(Object.fromEntries(BRANDS.map((b) => [b.key, b.label])) as Record<(typeof BRANDS)[number]["key"], string>),
   independante: "Salle indépendante",
+  autre: "Autre enseigne",
 };
+
+/** Salles « indépendantes et autres enseignes » : la catégorie que la communauté fait grandir. */
+export function isIndependent(b: BrandKey) {
+  return b === "independante" || b === "autre";
+}
 
 export function detectBrand(name: string, brand: string, sport: string): BrandKey {
   const hay = `${brand} ${name}`;

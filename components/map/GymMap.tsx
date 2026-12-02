@@ -5,8 +5,17 @@ import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BRANDS, BRAND_LABEL, type BrandKey } from "@/lib/gyms/brands";
+import { BRANDS, BRAND_LABEL, isIndependent, type BrandKey } from "@/lib/gyms/brands";
+import {
+  fetchCommunityGyms,
+  fetchGymStatuses,
+  myReportLine,
+  reportGym,
+  statusLine,
+  type GymStatus,
+} from "@/lib/gyms/community";
 import type { GymRow } from "@/lib/gyms/data";
+import { AddGymPanel } from "./AddGymPanel";
 import { NEON_STYLE } from "@/lib/map/neonStyle";
 import { createClient } from "@/lib/supabase/client";
 
@@ -21,20 +30,34 @@ type Place = {
   street?: string;
   postcode?: string;
   city?: string;
+  brandName?: string;
+  /** Salle proposée par un athlète : publiée par l'admin, ou en attente (visible par son auteur). */
+  community?: "verified" | "pending";
 };
 export type MyGym = { id: string; name: string; brand: BrandKey; city: string; lat: number; lon: number } | null;
 
 const FRANCE: [number, number] = [2.45, 46.6];
 
-function toFeatures(places: Place[], myId: string | null) {
+function toFeatures(places: Place[], myId: string | null, statuses?: Map<string, GymStatus>) {
   return {
     type: "FeatureCollection" as const,
     features: places.map((p) => ({
       type: "Feature" as const,
       geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] },
-      properties: { id: p.id, mine: p.id === myId ? 1 : 0, brand: p.brand ?? "spot" },
+      properties: {
+        id: p.id,
+        mine: p.id === myId ? 1 : 0,
+        brand: p.brand ?? "spot",
+        closed: statuses?.get(p.id)?.status === "closed" ? 1 : 0,
+        pending: p.community === "pending" ? 1 : 0,
+      },
     })),
   };
+}
+
+export function placeLabel(p: { brand?: BrandKey; brandName?: string }) {
+  if (p.brand === "autre" && p.brandName) return p.brandName;
+  return BRAND_LABEL[p.brand ?? "independante"];
 }
 
 export function GymMap({
@@ -52,6 +75,7 @@ export function GymMap({
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
+  const [mapObj, setMapObj] = useState<MlMap | null>(null);
   const [world, setWorld] = useState<World>(defaultWorld);
   const [gyms, setGyms] = useState<Place[] | null>(null);
   const [spots, setSpots] = useState<Place[] | null>(null);
@@ -61,6 +85,12 @@ export function GymMap({
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [community, setCommunity] = useState<Place[]>([]);
+  const [statuses, setStatuses] = useState<Map<string, GymStatus>>(new Map());
+  const [voting, setVoting] = useState(false);
+  const [voteError, setVoteError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Données
   useEffect(() => {
@@ -85,10 +115,35 @@ export function GymMap({
         if (focus) setSelected(focus);
       })
       .catch(() => !off && setError("Impossible de charger les salles pour le moment."));
+    // Salles proposées par la communauté et statuts validés par l'admin
+    const supabase = createClient();
+    fetchCommunityGyms(supabase).then((rows) => {
+      if (off || !rows.length) return;
+      const places: Place[] = rows.map((g) => ({
+        id: g.id,
+        kind: "salle" as const,
+        lat: g.lat,
+        lon: g.lon,
+        name: g.name,
+        brand: g.brand,
+        brandName: g.brandName,
+        street: g.street,
+        postcode: g.postcode,
+        city: g.city,
+        community: g.verified ? ("verified" as const) : ("pending" as const),
+      }));
+      setCommunity(places);
+      const focus = focusId ? places.find((x) => x.id === focusId) : undefined;
+      if (focus) setSelected((cur) => cur ?? focus);
+    });
+    fetchGymStatuses(supabase).then((m) => !off && setStatuses(m));
     return () => {
       off = true;
     };
   }, [focusId]);
+
+  const allGyms = useMemo(() => (gyms ? [...gyms, ...community] : null), [gyms, community]);
+
 
   useEffect(() => {
     if (world !== "spot" || spots || mode !== "app") return;
@@ -113,9 +168,11 @@ export function GymMap({
 
   const visible = useMemo(() => {
     if (world === "spot") return spots ?? [];
-    const list = gyms ?? [];
-    return brand === "all" ? list : list.filter((g) => g.brand === brand);
-  }, [world, gyms, spots, brand]);
+    const list = allGyms ?? [];
+    if (brand === "all") return list;
+    if (brand === "independante") return list.filter((g) => isIndependent(g.brand!));
+    return list.filter((g) => g.brand === brand);
+  }, [world, allGyms, spots, brand]);
 
   // Carte
   useEffect(() => {
@@ -178,10 +235,17 @@ export function GymMap({
           source: "places",
           filter: ["!", ["has", "point_count"]],
           paint: {
-            "circle-color": ["case", ["==", ["get", "mine"], 1], "#f5d76e", ["==", ["get", "brand"], "spot"], "#22d3ee", "#a78bfa"],
+            "circle-color": [
+              "case",
+              ["==", ["get", "mine"], 1], "#f5d76e",
+              ["==", ["get", "closed"], 1], "#4b4466",
+              ["==", ["get", "pending"], 1], "#ff2e88",
+              ["==", ["get", "brand"], "spot"], "#22d3ee",
+              "#a78bfa",
+            ],
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 8, 15, 18],
             "circle-blur": 1,
-            "circle-opacity": 0.7,
+            "circle-opacity": ["case", ["==", ["get", "closed"], 1], 0.35, 0.7],
           },
         });
         m.addLayer({
@@ -191,7 +255,14 @@ export function GymMap({
           filter: ["!", ["has", "point_count"]],
           paint: {
             "circle-color": "#0b0816",
-            "circle-stroke-color": ["case", ["==", ["get", "mine"], 1], "#f5d76e", ["==", ["get", "brand"], "spot"], "#22d3ee", "#c4b5fd"],
+            "circle-stroke-color": [
+              "case",
+              ["==", ["get", "mine"], 1], "#f5d76e",
+              ["==", ["get", "closed"], 1], "#5d5680",
+              ["==", ["get", "pending"], 1], "#ff2e88",
+              ["==", ["get", "brand"], "spot"], "#22d3ee",
+              "#c4b5fd",
+            ],
             "circle-stroke-width": 2.5,
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 4, 15, 8],
           },
@@ -209,6 +280,7 @@ export function GymMap({
           m.on("mouseleave", l, () => (m.getCanvas().style.cursor = ""));
         }
         setReady(true);
+        setMapObj(m);
       });
       map.current = m;
     });
@@ -232,6 +304,8 @@ export function GymMap({
       const p = id ? byId.get(id) : undefined;
       if (p) {
         setSelected(p);
+        setNotice(null);
+        setVoteError(null);
         m.easeTo({ center: [p.lon, p.lat], zoom: Math.max(m.getZoom(), 14) });
       }
     };
@@ -245,15 +319,15 @@ export function GymMap({
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    (m.getSource("places") as GeoJSONSource).setData(toFeatures(visible, mine?.id ?? null));
-  }, [ready, visible, mine]);
+    (m.getSource("places") as GeoJSONSource).setData(toFeatures(visible, mine?.id ?? null, statuses));
+  }, [ready, visible, mine, statuses]);
 
   // Focus initial (lien depuis une fiche)
   useEffect(() => {
-    if (!ready || !focusId || !gyms) return;
-    const g = gyms.find((x) => x.id === focusId);
+    if (!ready || !focusId || !allGyms) return;
+    const g = allGyms.find((x) => x.id === focusId);
     if (g) map.current?.jumpTo({ center: [g.lon, g.lat], zoom: 15 });
-  }, [ready, focusId, gyms]);
+  }, [ready, focusId, allGyms]);
 
   const locate = useCallback(() => {
     if (!navigator.geolocation) return;
@@ -299,21 +373,61 @@ export function GymMap({
     router.refresh();
   }
 
+  async function vote(p: Place, kind: "open" | "closed" | null) {
+    setVoting(true);
+    setVoteError(null);
+    const res = await reportGym(createClient(), p.id, kind);
+    setVoting(false);
+    if (res.error) return setVoteError(res.error);
+    setStatuses((prev) => {
+      const next = new Map(prev);
+      if (res.status) next.set(p.id, res.status);
+      return next;
+    });
+  }
+
+  function onAdded(p: Place) {
+    setCommunity((c) => [...c, p]);
+    setAdding(false);
+    setBrand(isIndependent(p.brand!) ? "independante" : "all");
+    setSelected(p);
+    setNotice("Merci ! Ta salle est envoyée. Elle apparaîtra pour tous dès qu'elle sera validée.");
+    map.current?.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.current.getZoom(), 15) });
+  }
+
+  function startAdding() {
+    setSelected(null);
+    setNotice(null);
+    setAdding(true);
+    const m = map.current;
+    if (m && m.getZoom() < 14) {
+      navigator.geolocation?.getCurrentPosition(
+        (pos) => m.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 16 }),
+        () => undefined,
+        { enableHighAccuracy: true, timeout: 8000 },
+      );
+    }
+  }
+
   function chooseWorld(w: World) {
     setWorld(w);
     setSelected(null);
+    setAdding(false);
     document.cookie = `avenx_world=${w}; path=/; max-age=31536000; samesite=lax`;
   }
 
-  const count = world === "salle" ? gyms?.length : spots?.length;
+  const count = world === "salle" ? visible.length : spots?.length;
   const loading = world === "salle" ? gyms === null : spots === null;
+  const selStatus = selected ? statuses.get(selected.id) : undefined;
+  const selLine = statusLine(selStatus);
+  const myLine = myReportLine(selStatus);
 
   return (
     <div className={`world gm ${mode}`}>
       <div ref={box} className="gm-canvas" aria-label="Carte des salles et des spots" />
 
       <div className="world-ui">
-        <div style={{ display: "grid", gap: 8 }}>
+        <div style={adding ? { height: 0, overflow: "hidden", visibility: "hidden" } : { display: "grid", gap: 8 }}>
           {mode === "app" && (
             <div className="g-panel seg" role="tablist" aria-label="Type de lieu">
               <button role="tab" aria-selected={world === "salle"} className={world === "salle" ? "on" : ""} onClick={() => chooseWorld("salle")}>
@@ -356,7 +470,7 @@ export function GymMap({
                 </button>
               ))}
               <button className={brand === "independante" ? "on" : ""} onClick={() => setBrand("independante")}>
-                Indépendantes
+                Indépendantes &amp; autres
               </button>
             </div>
           )}
@@ -364,16 +478,37 @@ export function GymMap({
 
         <div />
 
-        {selected ? (
+        {adding && mapObj ? (
+          <AddGymPanel
+            map={mapObj}
+            gyms={allGyms ?? []}
+            onCancel={() => setAdding(false)}
+            onPick={(p) => {
+              setAdding(false);
+              setSelected(p as Place);
+            }}
+            onAdded={(p) => onAdded(p as Place)}
+          />
+        ) : selected ? (
           <div className="g-panel info-card g-bracket">
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "start" }}>
-              <p className="g-kicker gold">{selected.kind === "salle" ? BRAND_LABEL[selected.brand!] : "Spot street workout"}</p>
+              <p className="g-kicker gold">{selected.kind === "salle" ? placeLabel(selected) : "Spot street workout"}</p>
               <button className="gm-close" onClick={() => setSelected(null)} aria-label="Fermer">
                 ✕
               </button>
             </div>
             <h3>{selected.name}</h3>
             <p>{[selected.street, [selected.postcode, selected.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "Adresse à compléter"}</p>
+            {selected.kind === "salle" && selected.community === "pending" && (
+              <p className="gc-status warn">Proposée par toi · en attente de validation, visible par toi seul pour l&apos;instant.</p>
+            )}
+            {selected.kind === "salle" && selected.community !== "pending" && (
+              <p className={`gc-status ${selLine.tone}`}>
+                {selLine.text}
+                {selected.community === "verified" && <span> · ajoutée par la communauté</span>}
+              </p>
+            )}
+            {notice && <p className="gc-note">{notice}</p>}
             {selected.kind === "salle" && (
               <div className="gm-actions">
                 {mode === "app" ? (
@@ -381,7 +516,7 @@ export function GymMap({
                     <span className="g-tag" style={{ ["--rank" as string]: "var(--gold-2)" }}>
                       ★ Ta salle
                     </span>
-                  ) : (
+                  ) : selected.community === "pending" ? null : (
                     <button className="g-btn gold" onClick={() => claim(selected)} disabled={saving}>
                       {saving ? "…" : "C'est ma salle"}
                     </button>
@@ -391,9 +526,34 @@ export function GymMap({
                     Rejoindre cette salle
                   </Link>
                 )}
-                <Link className="g-btn ghost" href={`/salle/${selected.id}`}>
-                  Fiche
-                </Link>
+                {selected.community !== "pending" && (
+                  <Link className="g-btn ghost" href={`/salle/${selected.id}`}>
+                    Fiche
+                  </Link>
+                )}
+              </div>
+            )}
+            {selected.kind === "salle" && mode === "app" && selected.community !== "pending" && (
+              <div className="gc-vote">
+                <p>Tu es sur place ?</p>
+                <div>
+                  <button
+                    className={selStatus?.mine === "open" && selStatus.mineStatus === "pending" ? "on ok" : "ok"}
+                    disabled={voting}
+                    onClick={() => vote(selected, selStatus?.mine === "open" && selStatus.mineStatus === "pending" ? null : "open")}
+                  >
+                    ✓ Elle est ouverte
+                  </button>
+                  <button
+                    className={selStatus?.mine === "closed" && selStatus.mineStatus === "pending" ? "on off" : "off"}
+                    disabled={voting}
+                    onClick={() => vote(selected, selStatus?.mine === "closed" && selStatus.mineStatus === "pending" ? null : "closed")}
+                  >
+                    ✕ Signaler fermée
+                  </button>
+                </div>
+                {myLine && <small>{myLine}</small>}
+                {voteError && <small className="gm-error">{voteError}</small>}
               </div>
             )}
             {selected.kind === "spot" && mode === "app" && (
@@ -403,14 +563,18 @@ export function GymMap({
                 </Link>
               </div>
             )}
-            <div className="info-rows">
-              <span>Membres AVENX : bientôt</span>
-              <span>Couronne : libre</span>
-            </div>
+            {selected.kind === "spot" && (
+              <div className="info-rows">
+                <span>Membres AVENX : bientôt</span>
+                <span>Couronne : libre</span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="g-panel info-card">
-            <p className="g-kicker gold">{world === "salle" ? "Open world" : "Street workout"}</p>
+            <p className="g-kicker gold">
+              {world === "salle" ? (brand === "independante" ? "Indépendantes & autres" : "Open world") : "Street workout"}
+            </p>
             <h3>
               {loading
                 ? "Chargement de la carte…"
@@ -422,12 +586,29 @@ export function GymMap({
             </h3>
             {error ? (
               <p className="gm-error">{error}</p>
+            ) : notice ? (
+              <p className="gc-note">{notice}</p>
             ) : (
               <p>
-                {mine && world === "salle"
-                  ? `Ta salle : ${mine.name}. Touche un repère pour voir une autre salle.`
-                  : "Cherche ta ville ou localise-toi, puis touche un repère pour ouvrir sa fiche."}
+                {world === "salle" && brand === "independante"
+                  ? "Les salles de quartier, les box et les enseignes régionales. La carte grandit grâce aux athlètes : ta salle manque ? Ajoute-la."
+                  : mine && world === "salle"
+                    ? `Ta salle : ${mine.name}. Touche un repère pour voir une autre salle.`
+                    : "Cherche ta ville ou localise-toi, puis touche un repère pour ouvrir sa fiche."}
               </p>
+            )}
+            {world === "salle" && (
+              <div className="gm-actions">
+                {mode === "app" ? (
+                  <button className="g-btn ghost" onClick={startAdding} disabled={!ready}>
+                    + Ajouter une salle
+                  </button>
+                ) : (
+                  <Link className="g-btn ghost" href="/inscription">
+                    + Ajouter ta salle
+                  </Link>
+                )}
+              </div>
             )}
           </div>
         )}

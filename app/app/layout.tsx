@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BackButton } from "@/components/app/BackButton";
+import { InstallPrompt } from "@/components/app/InstallPrompt";
 import { LiveBar } from "@/components/app/LiveBar";
 import { TabBar } from "@/components/app/TabBar";
 import { Bar } from "@/components/game/Bar";
@@ -54,6 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <LiveBar />
       </header>
       {children}
+      <InstallPrompt />
       <TabBar badges={{ "/app/social": unseen }} />
     </div>
   );

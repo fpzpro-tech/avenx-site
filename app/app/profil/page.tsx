@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallAppEntry } from "@/components/app/InstallPrompt";
 import { LogoutButton } from "@/components/app/LogoutButton";
 import { ProfileTabs } from "@/components/app/ProfileTabs";
 import { ShareProfile } from "@/components/app/ShareProfile";
@@ -126,6 +127,7 @@ export default async function ProfilPage() {
       </section>
 
       <section className="rise" style={{ display: "grid", gap: 10 }}>
+        <InstallAppEntry />
         <p className="g-mono g-muted">{a.email}</p>
         <LogoutButton />
       </section>

@@ -1190,3 +1190,28 @@ a, button { touch-action: manipulation; }
 .stage-pips .on, .stage-pips .done { color: var(--fg); }
 .stage-pips small { font-size: 10.5px; }
 .stage-pips .g-mono { font-size: 9px; }
+
+/* ---------- Installation sur l'écran d'accueil ---------- */
+.install-veil { position: fixed; inset: 0; z-index: 80; display: grid; align-items: end; justify-items: center; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); background: rgba(4, 3, 9, .72); backdrop-filter: blur(4px); animation: install-fade .25s ease both; }
+.install-sheet { width: min(480px, 100%); display: grid; gap: 14px; padding: 20px 18px 16px; background: linear-gradient(180deg, rgba(30, 22, 58, .97), rgba(14, 11, 28, .98)); border-color: var(--line-2); box-shadow: 0 -20px 60px rgba(139, 92, 246, .25); animation: install-rise .35s cubic-bezier(.2, .9, .3, 1.1) both; }
+.install-sheet::before { content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-2), transparent); box-shadow: 0 0 14px var(--gold); }
+.install-head { display: flex; align-items: center; gap: 14px; }
+.install-head img { flex: none; border-radius: 13px; box-shadow: 0 0 0 1px var(--line-2), 0 0 22px rgba(139, 92, 246, .45); }
+.install-head .g-title { margin-top: 6px; font-size: 19px; }
+.install-lead { font-size: 14.5px; line-height: 1.45; }
+.install-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+.install-steps li { counter-increment: step; position: relative; display: grid; grid-template-columns: 26px 1fr 40px; grid-template-areas: "n b i" "n s i"; column-gap: 10px; align-items: center; padding: 10px 12px; background: var(--panel-solid); border: 1px solid var(--line); }
+.install-steps li::before { content: counter(step); grid-area: n; align-self: start; display: grid; place-items: center; width: 26px; height: 26px; font: 500 12px var(--mono); color: var(--bg); background: var(--gold-2); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.install-steps b { grid-area: b; font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+.install-steps span { grid-area: s; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.install-steps i { grid-area: i; justify-self: end; display: grid; place-items: center; width: 40px; height: 40px; font-style: normal; font-size: 20px; color: var(--violet-3); background: rgba(139, 92, 246, .14); border: 1px solid var(--line-2); border-radius: 10px; }
+.install-steps i svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.install-steps i.install-mini img { border-radius: 6px; }
+.install-actions { display: grid; gap: 6px; }
+.install-later { display: flex; justify-content: center; gap: 6px; }
+.install-later button { min-height: 44px; padding: 0 14px; background: none; border: 0; cursor: pointer; font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.install-later button:hover { color: var(--fg); }
+.install-phone { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@keyframes install-fade { from { opacity: 0; } }
+@keyframes install-rise { from { opacity: 0; transform: translateY(40px); } }
+@media (prefers-reduced-motion: reduce) { .install-veil, .install-sheet { animation: none; } }

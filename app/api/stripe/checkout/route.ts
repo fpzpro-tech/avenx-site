@@ -24,6 +24,8 @@ export async function POST(req: Request) {
       customer: sub?.stripe_customer_id ?? undefined,
       customer_email: sub?.stripe_customer_id ? undefined : user.email,
       allow_promotion_codes: true,
+      // Code promo à 100 % : pas de carte demandée.
+      payment_method_collection: "if_required",
       locale: "fr",
       success_url: `${base}/app/premium?ok=1`,
       cancel_url: `${base}/app/premium`,

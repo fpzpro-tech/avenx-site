@@ -1121,10 +1121,13 @@ a, button { touch-action: manipulation; }
 .sb-when { margin: 2px 0 -2px; }
 .prog-days .today:not(.on) { box-shadow: inset 0 0 0 1px var(--gold-2); color: var(--gold-2); }
 
-/* Personnage réaliste (profil, accueil) */
-.athlete-body { display: block; width: auto; object-fit: cover; object-position: 50% 15%; -webkit-mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rank) 35%, transparent)); }
-.locker-stage .athlete-body { height: 430px; margin-bottom: -10px; }
-.player-portrait .athlete-body { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 50% 12%; }
+/* Personnage évolutif (profil : scène complète ; accueil : buste) */
+.athlete-body { display: block; object-fit: cover; }
+.athlete-body.scene { position: absolute; inset: 104px 0 0; width: 100%; height: calc(100% - 104px); object-position: 50% 40%; z-index: 0; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 70px); mask-image: linear-gradient(180deg, transparent 0, #000 70px); }
+.athlete-shade { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, transparent 75%, rgba(7, 6, 13, .45) 100%); }
+.locker-stage:has(.athlete-body.scene) .locker-id, .locker-stage:has(.athlete-body.scene) .locker-emblem { z-index: 1; }
+.locker-stage:has(.athlete-body.scene) { height: min(640px, calc(104px + 120vw)); }
+.player-portrait .athlete-body.buste { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 50% 10%; }
 
 /* Carrousel des athlètes actifs */
 .athletes-rail { list-style: none; margin: 0; padding: 2px 14px 6px; margin-inline: -14px; scroll-padding-inline: 14px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }

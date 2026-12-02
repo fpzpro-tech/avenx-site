@@ -1125,8 +1125,6 @@ a, button { touch-action: manipulation; }
 .athlete-body { display: block; width: auto; object-fit: cover; object-position: 50% 15%; -webkit-mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rank) 35%, transparent)); }
 .locker-stage .athlete-body { height: 430px; margin-bottom: -10px; }
 .player-portrait .athlete-body { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 50% 12%; }
-.athlete-wait { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 10.5px; color: var(--gold-2); text-transform: uppercase; letter-spacing: .12em; white-space: nowrap; animation: athlete-pulse 1.4s ease-in-out infinite; }
-@keyframes athlete-pulse { 50% { opacity: .4; } }
 
 /* Carrousel des athlètes actifs */
 .athletes-rail { list-style: none; margin: 0; padding: 2px 14px 6px; margin-inline: -14px; scroll-padding-inline: 14px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -1141,3 +1139,16 @@ a, button { touch-action: manipulation; }
 .athlete-pic img { width: 100%; height: 100%; object-fit: cover; }
 .athlete-card.invite { box-shadow: inset 0 0 0 1px var(--line-2); background: transparent; }
 .athlete-card.invite .athlete-pic { box-shadow: none; border: 1px dashed var(--line-2); color: var(--gold-2); }
+
+/* Évolution du personnage */
+.stage-track { display: grid; gap: 12px; }
+.stage-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.stage-head .g-mono { font-size: 10.5px; }
+.stage-pips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.stage-pips li { display: grid; justify-items: center; gap: 3px; text-align: center; color: var(--dim); }
+.stage-pips i { width: 100%; height: 4px; background: var(--line-2); }
+.stage-pips .done i { background: var(--violet-2); }
+.stage-pips .on i { background: var(--gold-2); box-shadow: 0 0 10px color-mix(in srgb, var(--gold-2) 60%, transparent); }
+.stage-pips .on, .stage-pips .done { color: var(--fg); }
+.stage-pips small { font-size: 10.5px; }
+.stage-pips .g-mono { font-size: 9px; }

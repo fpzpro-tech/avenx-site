@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Character } from "@/components/game/Character";
+import { AthleteBody } from "@/components/game/AthleteBody";
 import { RANKS } from "@/lib/game/levels";
 import { createClient } from "@/lib/supabase/client";
 
@@ -77,6 +77,8 @@ function Chips({
 export function OnboardingForm({ initial }: { initial: Values }) {
   const router = useRouter();
   const [v, setV] = useState<Values>(initial);
+  // Le sexe se choisit une seule fois : déjà enregistré, il ne se change plus ici.
+  const lockedGender = initial.gender !== "";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -147,7 +149,7 @@ export function OnboardingForm({ initial }: { initial: Values }) {
         <span className="g-tag" style={{ ["--rank" as string]: RANKS[0].color }}>
           Niv. 1 · Rookie
         </span>
-        <Character rank={RANKS[0]} level={1} gender={v.gender || null} />
+        <AthleteBody rank={RANKS[0]} level={1} gender={v.gender || null} crop="buste" />
       </div>
     <form className="g-panel form" onSubmit={onSubmit}>
       <p className="g-kicker gold">Étape 1 sur 1</p>
@@ -165,10 +167,12 @@ export function OnboardingForm({ initial }: { initial: Values }) {
         />
       </label>
 
-      <fieldset>
-        <legend>Tu es</legend>
-        <Chips name="Homme ou femme" options={GENDERS} value={v.gender} onChange={(x) => set("gender", x as Values["gender"])} />
-      </fieldset>
+      {!lockedGender && (
+        <fieldset>
+          <legend>Tu es</legend>
+          <Chips name="Homme ou femme" options={GENDERS} value={v.gender} onChange={(x) => set("gender", x as Values["gender"])} />
+        </fieldset>
+      )}
 
       <label>
         <span>

@@ -25,7 +25,7 @@ export function ActiveAthletes({ athletes, title = "Athlètes actifs" }: { athle
           return (
             <li key={x.id}>
               <div className="g-panel athlete-card" style={{ ["--rank" as string]: x.rank.color }}>
-                <Link href={`/u/${encodeURIComponent(x.username)}`} className="athlete-head">
+                <Link href={`/app/athlete/${encodeURIComponent(x.username)}`} className="athlete-head">
                   <span className="athlete-pic">
                     {x.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element

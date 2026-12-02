@@ -1218,3 +1218,13 @@ a, button { touch-action: manipulation; }
 @keyframes install-fade { from { opacity: 0; } }
 @keyframes install-rise { from { opacity: 0; transform: translateY(40px); } }
 @media (prefers-reduced-motion: reduce) { .install-veil, .install-sheet { animation: none; } }
+
+/* Profil d'un autre athlète (dans l'app) */
+.athlete-hero { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.athlete-hero h1 { font: 400 24px/1.1 var(--game); text-transform: uppercase; letter-spacing: .06em; font-stretch: 112.5%; margin: 8px 0 4px; overflow-wrap: anywhere; }
+.athlete-pic.big { width: 96px; height: 96px; margin: 0; }
+.id-locked { display: grid; gap: 2px; margin: 0; }
+.id-locked b { font: 400 16px var(--game); text-transform: uppercase; letter-spacing: .08em; color: var(--gold-2); }
+.id-locked span { font-size: 12.5px; }
+.create-stage .athlete-body.buste { height: 100%; width: auto; max-width: 100%; object-position: 50% 0; }
+.create-stage .g-tag { z-index: 1; }

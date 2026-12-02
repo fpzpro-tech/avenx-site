@@ -89,7 +89,7 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
           {a.avatarUrl ? <img src={a.avatarUrl} alt="" loading="lazy" /> : a.name.slice(0, 1).toUpperCase()}
         </span>
         <div className="fr-id">
-          {a.username ? <Link href={`/u/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}
+          {a.username ? <Link href={`/app/athlete/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}
           <small>{sub ?? `${p.rank.name} · niv. ${p.level} · ${nf.format(a.xp)} XP`}</small>
         </div>
         <button className={`fr-follow${on ? " on" : ""}`} onClick={() => toggleFollow(a)} aria-pressed={on}>
@@ -153,7 +153,7 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
                           {a.avatarUrl ? <img src={a.avatarUrl} alt="" loading="lazy" /> : a.name.slice(0, 1).toUpperCase()}
                         </span>
                         <div className="fr-id">
-                          {a.username ? <Link href={`/u/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}
+                          {a.username ? <Link href={`/app/athlete/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}
                           <small>Actif {a.ago}</small>
                         </div>
                         <span className="g-tag" style={{ ["--rank" as string]: p.rank.color }}>
@@ -278,7 +278,7 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
           <div className="g-panel fr-sheet-body" onClick={(e) => e.stopPropagation()}>
             <p className="g-kicker">{menu.name}</p>
             {menu.username && (
-              <Link className="g-btn ghost block" href={`/u/${encodeURIComponent(menu.username)}`}>
+              <Link className="g-btn ghost block" href={`/app/athlete/${encodeURIComponent(menu.username)}`}>
                 Voir le profil
               </Link>
             )}

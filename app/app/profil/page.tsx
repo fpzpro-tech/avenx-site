@@ -75,6 +75,8 @@ export default async function ProfilPage() {
 
       <StageTrack level={p.level} />
 
+      <InstallAppEntry />
+
       <IdentityForm userId={a.userId} gender={a.gender} age={a.age} />
 
       <div className="gm-actions rise">
@@ -126,8 +128,7 @@ export default async function ProfilPage() {
         </dl>
       </section>
 
-      <section className="rise" style={{ display: "grid", gap: 10 }}>
-        <InstallAppEntry />
+      <section className="rise" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
         <p className="g-mono g-muted">{a.email}</p>
         <LogoutButton />
       </section>

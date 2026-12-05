@@ -3,6 +3,8 @@ import { Bar } from "@/components/game/Bar";
 import { AthleteBody } from "@/components/game/AthleteBody";
 import { ActiveAthletes } from "@/components/app/ActiveAthletes";
 import { getActiveAthletes } from "@/lib/social/active";
+import { NewcomersCard } from "@/components/app/NewcomersCard";
+import { getGymNewcomers } from "@/lib/social/newcomers";
 import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
 import { Missions } from "@/components/app/Missions";
 import { TodaySession, type CoachItem, type TodayItem } from "@/components/app/TodaySession";
@@ -19,9 +21,10 @@ export default async function AccueilPage() {
   const p = a.progress;
   const first = a.workoutsCompleted === 0;
   const supabase = await createClient();
-  const [missions, active] = await Promise.all([
+  const [missions, active, newcomers] = await Promise.all([
     getCareer(supabase, a.userId).then((c) => getMissions(supabase, c)),
     getActiveAthletes(supabase, a.userId),
+    a.gym ? getGymNewcomers(supabase, { limit: 4 }) : Promise.resolve(null),
   ]);
 
   // Séances perso : c'est l'une d'elles qui devient la séance du jour (la suivante de la dernière faite).
@@ -109,6 +112,8 @@ export default async function AccueilPage() {
           <b>{a.workoutsCompleted}</b>
         </div>
       </section>
+
+      {a.gym && newcomers && <NewcomersCard data={newcomers} gymName={a.gym.name} />}
 
       <ActiveAthletes athletes={active} />
 

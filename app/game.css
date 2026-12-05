@@ -1228,3 +1228,13 @@ a, button { touch-action: manipulation; }
 .id-locked span { font-size: 12.5px; }
 .create-stage .athlete-body.buste { height: 100%; width: auto; max-width: 100%; object-position: 50% 0; }
 .create-stage .g-tag { z-index: 1; }
+
+/* Nouveaux dans ta salle */
+.newcomers-cta { gap: 14px; }
+.newcomers-cta > span:nth-child(2) { flex: 1; }
+.newcomers-faces { display: flex; flex: none; }
+.newcomers-faces .athlete-pic { width: 34px; height: 34px; margin: 0 0 0 -10px; font-size: 15px; box-shadow: 0 0 0 2px var(--bg, #0c0919), 0 0 0 3px var(--rank, var(--violet-2)); }
+.newcomers-faces .athlete-pic:first-child { margin-left: 0; }
+.newcomers-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.newcomers-list .athlete-card { gap: 8px; }
+.newcomers-list .g-btn { width: 100%; }

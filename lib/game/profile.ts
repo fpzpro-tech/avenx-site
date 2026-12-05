@@ -19,7 +19,7 @@ export type AthleteSnapshot = {
   streak: number;
   progress: ReturnType<typeof progressFromXp>;
   /** Salle principale choisie sur la carte (stockée dans les métadonnées du compte). */
-  gym: { id: string; name: string; brand: string; city: string; lat: number; lon: number } | null;
+  gym: { id: string; name: string; brand: string; city: string; lat: number; lon: number; since?: string } | null;
   /** Catégorie King & Queen (user_profile.gender, partagé avec l'app native). */
   gender: "male" | "female" | null;
   /** Âge déclaré (facultatif). */
@@ -82,5 +82,6 @@ function parseGym(v: unknown): AthleteSnapshot["gym"] {
     city: String(g.city ?? ""),
     lat: g.lat,
     lon: g.lon,
+    ...(typeof g.since === "string" ? { since: g.since } : {}),
   };
 }

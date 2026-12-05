@@ -22,7 +22,7 @@ type Place = {
   postcode?: string;
   city?: string;
 };
-export type MyGym = { id: string; name: string; brand: BrandKey; city: string; lat: number; lon: number } | null;
+export type MyGym = { id: string; name: string; brand: BrandKey; city: string; lat: number; lon: number; since?: string } | null;
 
 const FRANCE: [number, number] = [2.45, 46.6];
 
@@ -288,7 +288,9 @@ export function GymMap({
 
   async function claim(p: Place) {
     setSaving(true);
-    const gym = { id: p.id, name: p.name, brand: p.brand!, city: p.city ?? "", lat: p.lat, lon: p.lon };
+    // « since » : date d'arrivée dans la salle, pour la carte « Nouveaux dans ta salle ».
+    const since = mine?.id === p.id && mine.since ? mine.since : new Date().toISOString();
+    const gym = { id: p.id, name: p.name, brand: p.brand!, city: p.city ?? "", lat: p.lat, lon: p.lon, since };
     const { error } = await createClient().auth.updateUser({ data: { avenx_gym: gym } });
     setSaving(false);
     if (error) {

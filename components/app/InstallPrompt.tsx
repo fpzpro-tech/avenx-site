@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   INSTALL_DONE,
   INSTALL_READY,
@@ -91,13 +92,22 @@ export function InstallAppEntry() {
   if (!visible) return null;
   return (
     <>
-      <button
-        type="button"
-        className="g-btn ghost block"
-        onClick={() => setMode(isIOS() ? "ios" : installEvent() ? "one-click" : "manual")}
-      >
-        <PhoneIcon /> Installer l&apos;appli sur mon téléphone
-      </button>
+      <section className="install-entry g-panel">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons/icon-192.png" alt="" width={48} height={48} />
+        <div>
+          <p className="g-kicker gold">Appli AVENX</p>
+          <h2>Installe AVENX sur ton téléphone</h2>
+          <p className="g-muted">En plein écran, à un geste de ta séance.</p>
+        </div>
+        <button
+          type="button"
+          className="g-btn gold block"
+          onClick={() => setMode(isIOS() ? "ios" : installEvent() ? "one-click" : "manual")}
+        >
+          <PhoneIcon /> Installer l&apos;appli
+        </button>
+      </section>
       {mode && (
         <InstallSheet
           mode={mode}
@@ -118,12 +128,24 @@ function InstallSheet({ mode, onClose }: { mode: Mode; onClose: (c: "later" | "n
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose("later");
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // La page derrière ne défile plus tant que la fenêtre est ouverte.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
   }, [onClose]);
 
-  return (
+  // Rendu dans <body> : un parent animé (transform) ne peut plus la piéger sous la barre d'onglets.
+  return createPortal(
     <div className="install-veil" onClick={(e) => e.target === e.currentTarget && onClose("later")}>
       <section className="install-sheet g-panel" role="dialog" aria-modal="true" aria-labelledby="install-title">
+        <button type="button" className="install-close" aria-label="Fermer" onClick={() => onClose("later")}>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
         <header className="install-head">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-192.png" alt="" width={56} height={56} />
@@ -219,7 +241,8 @@ function InstallSheet({ mode, onClose }: { mode: Mode; onClose: (c: "later" | "n
           </div>
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

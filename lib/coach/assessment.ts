@@ -30,6 +30,8 @@ export type AssessmentValues = {
   trainingLocation: Location;
   equipment: string[];
   limitations: Limitation[];
+  /** Gêne décrite librement quand « Autre » est coché (rangée dans les métadonnées du compte, pas dans user_profile). */
+  limitationNote: string;
   trainingExperience: Experience;
   pushupsMax: string;
   pullupsMax: string;
@@ -53,6 +55,7 @@ export const DEFAULT_VALUES: AssessmentValues = {
   trainingLocation: "gym",
   equipment: [],
   limitations: ["none"],
+  limitationNote: "",
   trainingExperience: "less_than_6_months",
   pushupsMax: "",
   pullupsMax: "",

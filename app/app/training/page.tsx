@@ -7,6 +7,7 @@ import { getPremium } from "@/lib/premium/access";
 import { EQUIPMENT_BY_ID } from "@/lib/training/equipment";
 import { readProgram, type CoachInput } from "@/lib/training/generate";
 import { assess, fromProfileRow } from "@/lib/coach/assessment";
+import { HEALTH_KEY, readHealth } from "@/lib/coach/health";
 import { createClient } from "@/lib/supabase/server";
 import { TodaySession } from "@/components/app/TodaySession";
 import { getPersoToday, getProgramStart, parisTodayLabel, parisWeek } from "@/lib/training/today";
@@ -27,6 +28,11 @@ export default async function TrainingPage() {
   // Bilan fait (sur le web ou l'iPhone) : l'historique sportif est renseigné.
   const { data: row } = await supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle();
   const r = row?.training_experience ? assess(fromProfileRow(row), a.workoutsCompleted) : null;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // Gêne décrite librement dans le bilan (« Autre ») : exclusions et avis médical.
+  const health = r?.limitations.includes("other") ? readHealth(user?.user_metadata?.[HEALTH_KEY]) : null;
   const coach: CoachInput | null =
     r && premium
       ? {
@@ -35,8 +41,10 @@ export default async function TrainingPage() {
           frequency: r.frequency,
           intensity: r.intensity,
           minutes: r.minutes,
-          limitations: r.limitations,
+          limitations: [...new Set([...r.limitations, ...(health?.zones ?? [])])],
           message: r.coachMessage,
+          exclude: health?.exclude ?? [],
+          medical: health?.medical ?? false,
         }
       : null;
   const parsed = data ? readProgram(data.program_json) : null;
@@ -51,9 +59,6 @@ export default async function TrainingPage() {
       : null;
   // Ouvre le programme sur la séance du jour (Paris), et montre en premier la séance perso du jour.
   const startDay = current ? await getProgramStart(supabase, a.userId, current.id, current.sessions) : 0;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
   const perso = custom.length ? await getPersoToday(supabase, a.userId, custom) : null;
   const today = parisTodayLabel();

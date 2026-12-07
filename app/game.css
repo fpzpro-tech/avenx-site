@@ -1282,3 +1282,13 @@ a, button { touch-action: manipulation; }
 .newcomers-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .newcomers-list .athlete-card { gap: 8px; }
 .newcomers-list .g-btn { width: 100%; }
+
+/* ---------- Bilan : gêne décrite librement ---------- */
+.bilan-free { display: grid; gap: 6px; margin-top: 14px; font: 500 10.5px/1.3 var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.bilan-free textarea { min-height: 96px; padding: 10px 12px; border: 0; resize: vertical; background: rgba(0,0,0,.25); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--fg); font: 400 15px/1.45 var(--body); letter-spacing: 0; text-transform: none; border-radius: 0; }
+.bilan-free textarea:focus { outline: none; box-shadow: inset 0 0 0 1px var(--gold-2); }
+.bilan-free small { justify-self: end; letter-spacing: 0.08em; }
+.bilan-med { padding: 12px 14px; border-left: 3px solid var(--gold-2); background: rgba(255,196,64,.1); font-size: 14px; line-height: 1.45; color: #f3ead2; }
+.bilan-med b { display: block; margin-bottom: 4px; font: 500 10.5px/1 var(--body); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-2); }
+.bilan-out { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.bilan-out span { padding: 5px 8px; font-size: 12px; background: rgba(255,46,136,.1); box-shadow: inset 0 0 0 1px rgba(255,46,136,.35); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.45); }

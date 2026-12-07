@@ -13,6 +13,7 @@ import {
   type WeeklyProgram,
 } from "@/lib/training/generate";
 import { createClient } from "@/lib/supabase/client";
+import { MEDICAL_WARNING } from "@/lib/coach/health";
 import { placeSessions } from "@/lib/training/calendar";
 import { DAY_NAMES, DAY_SHORT } from "@/lib/training/session";
 
@@ -189,6 +190,13 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
         <span className="g-mono g-muted">{current.web ? "Programme salle" : "Depuis l'app iPhone"}</span>
       </div>
 
+      {coach?.medical && (
+        <p className="bilan-med" style={{ marginBottom: 12 }}>
+          <b>Avis médical</b>
+          {MEDICAL_WARNING}
+        </p>
+      )}
+
       <div className="prog-days" role="tablist" aria-label="Jours de la semaine">
         {slots.map((ses, wd) => (
           <button
@@ -245,7 +253,7 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
 
         <ol className="prog-list">
           {s.mainBlock.map((it, i) => {
-            const alts = canEdit && swap === i ? alternativesFor(it, equipment, level) : [];
+            const alts = canEdit && swap === i ? alternativesFor(it, equipment, level, coach) : [];
             return (
               <li key={`${it.exerciseId}-${i}`} className="prog-ex">
                 <div className="prog-ex-main">

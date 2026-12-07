@@ -13,7 +13,6 @@ import {
   type WeeklyProgram,
 } from "@/lib/training/generate";
 import { createClient } from "@/lib/supabase/client";
-import { MEDICAL_WARNING } from "@/lib/coach/health";
 import { placeSessions } from "@/lib/training/calendar";
 import { DAY_NAMES, DAY_SHORT } from "@/lib/training/session";
 
@@ -190,10 +189,10 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
         <span className="g-mono g-muted">{current.web ? "Programme salle" : "Depuis l'app iPhone"}</span>
       </div>
 
-      {coach?.medical && (
+      {coach?.advice && (
         <p className="bilan-med" style={{ marginBottom: 12 }}>
-          <b>Avis médical</b>
-          {MEDICAL_WARNING}
+          <b>{coach.medical ? "Avis médical conseillé" : "Conseil du coach"}</b>
+          {coach.advice}
         </p>
       )}
 

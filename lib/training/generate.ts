@@ -46,6 +46,8 @@ export type CoachInput = {
   exclude?: string[];
   /** Condition médicale sérieuse signalée : programme allégé. */
   medical?: boolean;
+  /** Conseil propre à la gêne décrite (affiché, pas enregistré dans le programme). */
+  advice?: string;
 };
 
 export type WeeklyProgram = {
@@ -232,7 +234,7 @@ export function generateProgram(input: {
       cooldown: COOLDOWN[isLower ? "lower" : "upper"],
       coachMessage:
         coach && i === 0
-          ? `${coach.message}${coach.medical ? " Fais valider ce programme par ton médecin avant de commencer, et arrête-toi au moindre symptôme inhabituel." : ""} ${t.message}`
+          ? `${coach.message}${coach.medical ? " Fais valider ce programme par un professionnel de santé avant de commencer." : ""} ${t.message}`
           : t.message,
       estimatedMinutes: coach ? coach.minutes : Math.min(90, Math.max(30, Math.round(minutes / 5) * 5)),
       figureBlock: null,

@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ActiveAthletes } from "@/components/app/ActiveAthletes";
 import { getActiveAthletes } from "@/lib/social/active";
 import { getUnseenReactions } from "@/lib/social/reactions";
+import { NewcomersCard } from "@/components/app/NewcomersCard";
+import { getGymNewcomers } from "@/lib/social/newcomers";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
@@ -55,7 +57,7 @@ export default async function SocialPage() {
   const { premium } = await getPremium();
   const star = premium ? "" : " ★";
   const supabase = await createClient();
-  const [france, board, hall, active, unseen] = await Promise.all([
+  const [france, board, hall, active, unseen, newcomers] = await Promise.all([
     supabase
       .from("public_profiles")
       .select("user_id, username, total_xp")
@@ -67,6 +69,7 @@ export default async function SocialPage() {
     me.gym ? getHallOfFame(supabase, me.gym.id) : Promise.resolve(null),
     getActiveAthletes(supabase, me.userId),
     getUnseenReactions(supabase),
+    me.gym ? getGymNewcomers(supabase, { limit: 4 }) : Promise.resolve(null),
   ]);
   const rows = france.data ?? [];
   const left = daysLeftInMonth();
@@ -80,6 +83,8 @@ export default async function SocialPage() {
           Saison 01
         </span>
       </div>
+
+      {me.gym && newcomers && <NewcomersCard data={newcomers} gymName={me.gym.name} />}
 
       <ActiveAthletes athletes={active} title="La communauté bouge" />
 

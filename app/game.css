@@ -1121,10 +1121,13 @@ a, button { touch-action: manipulation; }
 .sb-when { margin: 2px 0 -2px; }
 .prog-days .today:not(.on) { box-shadow: inset 0 0 0 1px var(--gold-2); color: var(--gold-2); }
 
-/* Personnage réaliste (profil, accueil) */
-.athlete-body { display: block; width: auto; object-fit: cover; object-position: 50% 15%; -webkit-mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); mask-image: radial-gradient(75% 80% at 50% 42%, #000 58%, transparent 100%); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--rank) 35%, transparent)); }
-.locker-stage .athlete-body { height: 430px; margin-bottom: -10px; }
-.player-portrait .athlete-body { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 50% 12%; }
+/* Personnage évolutif (profil : scène complète ; accueil : buste) */
+.athlete-body { display: block; object-fit: cover; }
+.athlete-body.scene { position: absolute; inset: 104px 0 0; width: 100%; height: calc(100% - 104px); object-position: 50% 40%; z-index: 0; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 70px); mask-image: linear-gradient(180deg, transparent 0, #000 70px); }
+.athlete-shade { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, transparent 75%, rgba(7, 6, 13, .45) 100%); }
+.locker-stage:has(.athlete-body.scene) .locker-id, .locker-stage:has(.athlete-body.scene) .locker-emblem { z-index: 1; }
+.locker-stage:has(.athlete-body.scene) { height: min(640px, calc(104px + 120vw)); }
+.player-portrait .athlete-body.buste { position: absolute; inset: 0; width: 100%; height: 100%; object-position: 50% 10%; }
 
 /* Carrousel des athlètes actifs */
 .athletes-rail { list-style: none; margin: 0; padding: 2px 14px 6px; margin-inline: -14px; scroll-padding-inline: 14px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -1228,3 +1231,54 @@ a, button { touch-action: manipulation; }
 .gc-form input:focus, .gc-form select:focus { border-color: var(--violet); box-shadow: 0 0 0 1px var(--violet); }
 .gc-hint { font-size: 12px !important; color: var(--dim) !important; }
 .gym-status { margin: -4px 0 14px; }
+/* ---------- Installation sur l'écran d'accueil ---------- */
+.install-veil { position: fixed; inset: 0; z-index: 90; display: grid; align-items: center; justify-items: center; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: rgba(4, 3, 9, .72); backdrop-filter: blur(4px); animation: install-fade .25s ease both; }
+.install-sheet { position: relative; width: min(480px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: grid; gap: 14px; padding: 22px 18px 16px; background: linear-gradient(180deg, rgba(30, 22, 58, .97), rgba(14, 11, 28, .98)); border-color: var(--line-2); box-shadow: 0 -20px 60px rgba(139, 92, 246, .25); animation: install-rise .35s cubic-bezier(.2, .9, .3, 1.1) both; }
+.install-sheet::before { content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 2px; background: linear-gradient(90deg, transparent, var(--gold-2), transparent); box-shadow: 0 0 14px var(--gold); }
+.install-head { display: flex; align-items: center; gap: 14px; padding-right: 34px; }
+.install-close { position: absolute; top: 10px; right: 10px; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; color: var(--fg); background: rgba(255, 255, 255, .06); border: 1px solid var(--line-2); border-radius: 50%; cursor: pointer; }
+.install-close svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.install-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; padding: 16px; border-color: var(--hair-gold, var(--line-2)); box-shadow: 0 0 28px rgba(245, 215, 110, .12); }
+.install-entry img { border-radius: 12px; box-shadow: 0 0 0 1px var(--line-2), 0 0 18px rgba(139, 92, 246, .4); }
+.install-entry h2 { margin: 4px 0 2px; font: 400 15px/1.2 var(--game); text-transform: uppercase; letter-spacing: .06em; font-stretch: 112.5%; }
+.install-entry .g-muted { margin: 0; font-size: 13px; line-height: 1.35; }
+.install-entry .g-btn { grid-column: 1 / -1; white-space: normal; text-align: center; }
+.install-head img { flex: none; border-radius: 13px; box-shadow: 0 0 0 1px var(--line-2), 0 0 22px rgba(139, 92, 246, .45); }
+.install-head .g-title { margin-top: 6px; font-size: 19px; }
+.install-lead { font-size: 14.5px; line-height: 1.45; }
+.install-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+.install-steps li { counter-increment: step; position: relative; display: grid; grid-template-columns: 26px 1fr 40px; grid-template-areas: "n b i" "n s i"; column-gap: 10px; align-items: center; padding: 10px 12px; background: var(--panel-solid); border: 1px solid var(--line); }
+.install-steps li::before { content: counter(step); grid-area: n; align-self: start; display: grid; place-items: center; width: 26px; height: 26px; font: 500 12px var(--mono); color: var(--bg); background: var(--gold-2); clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.install-steps b { grid-area: b; font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+.install-steps span { grid-area: s; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.install-steps i { grid-area: i; justify-self: end; display: grid; place-items: center; width: 40px; height: 40px; font-style: normal; font-size: 20px; color: var(--violet-3); background: rgba(139, 92, 246, .14); border: 1px solid var(--line-2); border-radius: 10px; }
+.install-steps i svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.install-steps i.install-mini img { border-radius: 6px; }
+.install-actions { display: grid; gap: 6px; }
+.install-later { display: flex; justify-content: center; gap: 6px; }
+.install-later button { min-height: 44px; padding: 0 14px; background: none; border: 0; cursor: pointer; font: 500 11.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.install-later button:hover { color: var(--fg); }
+.install-phone { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@keyframes install-fade { from { opacity: 0; } }
+@keyframes install-rise { from { opacity: 0; transform: translateY(40px); } }
+@media (prefers-reduced-motion: reduce) { .install-veil, .install-sheet { animation: none; } }
+
+/* Profil d'un autre athlète (dans l'app) */
+.athlete-hero { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.athlete-hero h1 { font: 400 24px/1.1 var(--game); text-transform: uppercase; letter-spacing: .06em; font-stretch: 112.5%; margin: 8px 0 4px; overflow-wrap: anywhere; }
+.athlete-pic.big { width: 96px; height: 96px; margin: 0; }
+.id-locked { display: grid; gap: 2px; margin: 0; }
+.id-locked b { font: 400 16px var(--game); text-transform: uppercase; letter-spacing: .08em; color: var(--gold-2); }
+.id-locked span { font-size: 12.5px; }
+.create-stage .athlete-body.buste { height: 100%; width: auto; max-width: 100%; object-position: 50% 0; }
+.create-stage .g-tag { z-index: 1; }
+
+/* Nouveaux dans ta salle */
+.newcomers-cta { gap: 14px; }
+.newcomers-cta > span:nth-child(2) { flex: 1; }
+.newcomers-faces { display: flex; flex: none; }
+.newcomers-faces .athlete-pic { width: 34px; height: 34px; margin: 0 0 0 -10px; font-size: 15px; box-shadow: 0 0 0 2px var(--bg, #0c0919), 0 0 0 3px var(--rank, var(--violet-2)); }
+.newcomers-faces .athlete-pic:first-child { margin-left: 0; }
+.newcomers-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.newcomers-list .athlete-card { gap: 8px; }
+.newcomers-list .g-btn { width: 100%; }

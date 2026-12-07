@@ -5,7 +5,8 @@ export const REACTIONS = ["❤️", "🔥", "💪", "👏", "🏆", "😮"] as c
 export type Reaction = (typeof REACTIONS)[number];
 
 export type Activity = {
-  eventId: string;
+  /** Vide : pas d'activité récente, la réaction va sur le profil (« encouragement »). */
+  eventId: string | null;
   kind: string;
   label: string | null;
   xp: number;
@@ -42,6 +43,7 @@ export function activityVerb(kind: string, fresh: boolean) {
 export function activityNoun(kind: string) {
   if (kind === "challenge_completed") return "à ton défi";
   if (kind === "spot_checkin") return "à ton passage au spot";
+  if (kind === "profile") return "en t’envoyant un encouragement";
   return "à ta séance";
 }
 
@@ -65,7 +67,7 @@ export async function getLatestActivity(supabase: SupabaseClient, ids: string[])
   const now = Date.now();
   for (const r of data as {
     user_id: string;
-    event_id: string;
+    event_id: string | null;
     kind: string;
     label: string | null;
     xp: number;
@@ -79,8 +81,8 @@ export async function getLatestActivity(supabase: SupabaseClient, ids: string[])
       label: r.label,
       xp: r.xp ?? 0,
       at: r.created_at,
-      fresh: now - new Date(r.created_at).getTime() < 36 * 3600e3,
-      ago: agoLabel(r.created_at, now),
+      fresh: !!r.created_at && now - new Date(r.created_at).getTime() < 36 * 3600e3,
+      ago: r.created_at ? agoLabel(r.created_at, now) : "",
       counts: (r.counts ?? {}) as Activity["counts"],
       mine: (r.mine ?? []) as Reaction[],
     });
@@ -111,8 +113,11 @@ export async function getReactionsInbox(supabase: SupabaseClient): Promise<Inbox
   }));
 }
 
-export async function toggleReaction(supabase: SupabaseClient, eventId: string, emoji: Reaction) {
-  const { data, error } = await supabase.rpc("avenx_react", { p_event_id: eventId, p_emoji: emoji });
+/** Réagit à l'activité (eventId) ou, sans activité, au profil de l'athlète (targetId). */
+export async function toggleReaction(supabase: SupabaseClient, eventId: string | null, targetId: string, emoji: Reaction) {
+  const { data, error } = eventId
+    ? await supabase.rpc("avenx_react", { p_event_id: eventId, p_emoji: emoji })
+    : await supabase.rpc("avenx_react_athlete", { p_target: targetId, p_emoji: emoji });
   if (error) return { ok: false as const, reason: "error" };
   return data as { ok: boolean; on?: boolean; reason?: string };
 }

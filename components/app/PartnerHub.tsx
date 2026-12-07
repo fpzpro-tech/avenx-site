@@ -244,7 +244,7 @@ export function PartnerHub(props: {
           <div className="g-panel fr-sheet-body" onClick={(e) => e.stopPropagation()}>
             <p className="g-kicker">{menu.name}</p>
             {menu.username && (
-              <Link className="g-btn ghost block" href={`/u/${encodeURIComponent(menu.username)}`}>
+              <Link className="g-btn ghost block" href={`/app/athlete/${encodeURIComponent(menu.username)}`}>
                 Voir le profil
               </Link>
             )}
@@ -278,7 +278,7 @@ function PersonHead({ p, sub, onMore }: { p: Person; sub: string; onMore?: () =>
         {p.avatarUrl ? <img src={p.avatarUrl} alt="" loading="lazy" /> : p.name.slice(0, 1).toUpperCase()}
       </span>
       <div className="fr-id">
-        {p.username ? <Link href={`/u/${encodeURIComponent(p.username)}`}>{p.name}</Link> : <b>{p.name}</b>}
+        {p.username ? <Link href={`/app/athlete/${encodeURIComponent(p.username)}`}>{p.name}</Link> : <b>{p.name}</b>}
         <small>
           {pr.rank.name} · niv. {pr.level}
           {sub ? ` · ${sub}` : ""}

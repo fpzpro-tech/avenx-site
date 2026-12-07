@@ -29,6 +29,7 @@ export type CommunityGym = {
   postcode: string;
   city: string;
   website: string;
+  hours: string; // texte libre saisi par l'athlète
   verified: boolean; // publiée par l'admin (sinon : en attente, visible par son auteur seulement)
   createdAt: string;
   mine: boolean;
@@ -68,6 +69,7 @@ type CommunityRow = {
   postcode: string;
   city: string;
   website: string;
+  hours: string | null;
   status: string;
   created_at: string;
   mine: boolean;
@@ -85,6 +87,7 @@ function toCommunity(r: CommunityRow): CommunityGym {
     postcode: r.postcode ?? "",
     city: r.city ?? "",
     website: r.website ?? "",
+    hours: r.hours ?? "",
     verified: r.status === "verified",
     createdAt: r.created_at,
     mine: !!r.mine,
@@ -150,6 +153,7 @@ export type NewGym = {
   postcode: string;
   city: string;
   website: string;
+  hours: string;
   lat: number;
   lon: number;
 };
@@ -165,6 +169,7 @@ export async function addGym(supabase: SupabaseClient, g: NewGym): Promise<{ id?
     p_website: g.website,
     p_lat: g.lat,
     p_lon: g.lon,
+    p_hours: g.hours,
   });
   if (error || typeof data !== "string") return { error: message(error) };
   return { id: data };

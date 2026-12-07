@@ -268,6 +268,7 @@ async function Moderation() {
                   </p>
                   <strong>{x.name}</strong>
                   <small>{[x.street, [x.postcode, x.city].filter(Boolean).join(" "), when(x.created_at)].filter(Boolean).join(" · ")}</small>
+                  {x.hours && <small>Horaires : {x.hours}</small>}
                   <p className="g-muted">
                     <a href={`https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lon}#map=19/${x.lat}/${x.lon}`} target="_blank" rel="noreferrer">
                       Voir l&apos;emplacement
@@ -461,6 +462,7 @@ type GymQueueRow = {
   postcode: string | null;
   city: string | null;
   website: string | null;
+  hours: string | null;
   lat: number | null;
   lon: number | null;
   open_count: number;

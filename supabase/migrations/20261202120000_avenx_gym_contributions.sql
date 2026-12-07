@@ -17,6 +17,7 @@ create table if not exists public.community_gyms (
   postcode text check (postcode is null or char_length(postcode) <= 10),
   city text check (city is null or char_length(city) <= 80),
   website text check (website is null or char_length(website) <= 200),
+  hours text check (hours is null or char_length(hours) <= 160),
   lat double precision not null check (lat between -90 and 90),
   lon double precision not null check (lon between -180 and 180),
   status text not null default 'pending' check (status in ('pending', 'verified', 'rejected')),
@@ -26,6 +27,8 @@ create table if not exists public.community_gyms (
 );
 create index if not exists community_gyms_status_idx on public.community_gyms (status, created_at desc);
 create index if not exists community_gyms_creator_idx on public.community_gyms (created_by, created_at desc);
+-- Horaires d'ouverture en texte libre (ajoutés après coup : sans effet si la colonne existe).
+alter table public.community_gyms add column if not exists hours text check (hours is null or char_length(hours) <= 160);
 alter table public.community_gyms enable row level security;
 -- Aucune policy : lecture et écriture passent par les fonctions ci-dessous.
 
@@ -73,12 +76,13 @@ $$;
 grant execute on function public.avenx_gym_statuses(text[]) to anon, authenticated;
 
 -- Salles ajoutées par la communauté : publiées par un admin, plus celles en attente de l'auteur.
+drop function if exists public.avenx_community_gyms(bigint);
 create or replace function public.avenx_community_gyms(p_id bigint default null)
 returns table (id text, lat double precision, lon double precision, name text, brand text, brand_name text,
-               street text, postcode text, city text, website text, status text, created_at timestamptz, mine boolean)
+               street text, postcode text, city text, website text, hours text, status text, created_at timestamptz, mine boolean)
 language sql stable security definer set search_path to 'public' as $$
   select 'c' || g.id, g.lat, g.lon, g.name, g.brand, g.brand_name, coalesce(g.street, ''), coalesce(g.postcode, ''),
-         coalesce(g.city, ''), coalesce(g.website, ''), g.status, g.created_at,
+         coalesce(g.city, ''), coalesce(g.website, ''), coalesce(g.hours, ''), g.status, g.created_at,
          (auth.uid() is not null and g.created_by = auth.uid())
     from public.community_gyms g
    where (g.status = 'verified' or (g.status = 'pending' and auth.uid() is not null and g.created_by = auth.uid()))
@@ -125,9 +129,11 @@ revoke all on function public.avenx_gym_report(text, text) from public, anon;
 grant execute on function public.avenx_gym_report(text, text) to authenticated;
 
 -- Proposition d'une salle absente de la carte (en attente de l'admin).
+-- Adresse, site et horaires sont facultatifs.
+drop function if exists public.avenx_gym_add(text, text, text, text, text, text, text, double precision, double precision);
 create or replace function public.avenx_gym_add(
   p_name text, p_brand text, p_brand_name text, p_street text, p_postcode text, p_city text,
-  p_website text, p_lat double precision, p_lon double precision)
+  p_website text, p_lat double precision, p_lon double precision, p_hours text default null)
 returns text
 language plpgsql security definer set search_path to 'public' as $$
 declare
@@ -135,6 +141,7 @@ declare
   v_name text := left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 80);
   v_brand text := coalesce(nullif(trim(p_brand), ''), 'independante');
   v_site text := nullif(left(trim(coalesce(p_website, '')), 200), '');
+  v_hours text := nullif(left(regexp_replace(trim(coalesce(p_hours, '')), '\s+', ' ', 'g'), 160), '');
   v_norm text;
   v_id bigint;
 begin
@@ -169,43 +176,44 @@ begin
     raise exception 'duplicate' using errcode = 'P0001';
   end if;
 
-  insert into public.community_gyms (name, brand, brand_name, street, postcode, city, website, lat, lon, created_by)
+  insert into public.community_gyms (name, brand, brand_name, street, postcode, city, website, hours, lat, lon, created_by)
   values (v_name, v_brand,
           case when v_brand = 'autre' then left(trim(p_brand_name), 60) else null end,
           nullif(left(trim(coalesce(p_street, '')), 120), ''),
           nullif(left(trim(coalesce(p_postcode, '')), 10), ''),
           nullif(left(trim(coalesce(p_city, '')), 80), ''),
-          v_site, p_lat, p_lon, v_uid)
+          v_site, v_hours, p_lat, p_lon, v_uid)
   returning id into v_id;
   return 'c' || v_id;
 end;
 $$;
-revoke all on function public.avenx_gym_add(text, text, text, text, text, text, text, double precision, double precision) from public, anon;
-grant execute on function public.avenx_gym_add(text, text, text, text, text, text, text, double precision, double precision) to authenticated;
+revoke all on function public.avenx_gym_add(text, text, text, text, text, text, text, double precision, double precision, text) from public, anon;
+grant execute on function public.avenx_gym_add(text, text, text, text, text, text, text, double precision, double precision, text) to authenticated;
 
 -- Back-office : salles proposées et avis en attente (regroupés par salle).
+drop function if exists public.avenx_admin_gym_queue();
 create or replace function public.avenx_admin_gym_queue()
 returns table (kind text, gym_id text, name text, brand text, brand_name text, street text, postcode text, city text,
-               website text, lat double precision, lon double precision, open_count int, closed_count int,
+               website text, hours text, lat double precision, lon double precision, open_count int, closed_count int,
                current_status text, created_at timestamptz)
 language plpgsql stable security definer set search_path to 'public' as $$
 #variable_conflict use_column
 begin
   if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
   return query
-    select 'added'::text, 'c' || c.id, c.name, c.brand, c.brand_name, c.street, c.postcode, c.city, c.website,
+    select 'added'::text, 'c' || c.id, c.name, c.brand, c.brand_name, c.street, c.postcode, c.city, c.website, c.hours,
            c.lat, c.lon, 0, 0, null::text, c.created_at
       from public.community_gyms c
      where c.status = 'pending'
     union all
-    select 'report'::text, r.gym_id, null, null, null, null, null, null, null, null, null,
+    select 'report'::text, r.gym_id, null, null, null, null, null, null, null, null, null, null,
            (count(*) filter (where r.kind = 'open'))::int, (count(*) filter (where r.kind = 'closed'))::int,
            max(d.status), max(r.created_at)
       from public.gym_status_reports r
       left join public.gym_decisions d on d.gym_id = r.gym_id
      where r.status = 'pending'
      group by r.gym_id
-    order by 15
+    order by 16
     limit 100;
 end;
 $$;

@@ -18,11 +18,13 @@ async function load(id: string) {
   const gyms = await fetchGyms();
   let gym = gyms.find((g) => g.id === id);
   let brandLabel: string | null = null;
+  let rawHours = false;
   if (!gym && isCommunityGymId(id)) {
     // Salle ajoutée par un athlète et publiée par l'admin.
     const c = (await fetchCommunityGyms(anon(), id).catch(() => []))[0];
     if (c) {
-      gym = { id: c.id, lat: c.lat, lon: c.lon, name: c.name, brand: c.brand, street: c.street, postcode: c.postcode, city: c.city, hours: "", website: c.website };
+      gym = { id: c.id, lat: c.lat, lon: c.lon, name: c.name, brand: c.brand, street: c.street, postcode: c.postcode, city: c.city, hours: c.hours, website: c.website };
+      rawHours = true; // texte libre de l'athlète, pas le format OpenStreetMap
       if (c.brand === "autre" && c.brandName) brandLabel = c.brandName;
     }
   }
@@ -34,7 +36,7 @@ async function load(id: string) {
     .sort((a, b) => a.d - b.d)
     .slice(0, 6);
   const label = brandLabel ?? BRAND_LABEL[gym.brand];
-  return { gym, near, label, community: isCommunityGymId(id), title: gymTitle(gym, label) };
+  return { gym, near, label, rawHours, community: isCommunityGymId(id), title: gymTitle(gym, label) };
 }
 
 function distanceKm(a: Gym, b: Gym) {
@@ -58,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SallePage({ params }: Props) {
   const data = await load((await params).id);
   if (!data) notFound();
-  const { gym, near, title, label, community } = data;
+  const { gym, near, title, label, community, rawHours } = data;
   const [board, statuses] = await Promise.all([
     getGymBoard(anon(), gym.id).catch(() => null),
     fetchGymStatuses(anon(), [gym.id]).catch(() => new Map()),
@@ -123,7 +125,7 @@ export default async function SallePage({ params }: Props) {
         <section className="g-panel gym-facts">
           <div>
             <span>Horaires</span>
-            <b>{gym.hours ? formatHours(gym.hours) : "Non renseignés"}</b>
+            <b>{gym.hours ? (rawHours ? gym.hours : formatHours(gym.hours)) : "Non renseignés"}</b>
           </div>
           <div>
             <span>Site</span>

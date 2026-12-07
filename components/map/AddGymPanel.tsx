@@ -30,7 +30,8 @@ function distM(a: { lat: number; lon: number }, b: { lat: number; lon: number })
 
 /**
  * Proposer une salle absente de la carte : 1) placer le viseur, en voyant les salles déjà
- * connues juste à côté (pour éviter les doublons) ; 2) nom, type, adresse. La salle part en
+ * connues juste à côté (pour éviter les doublons) ; 2) nom, type, puis adresse, site et horaires
+ * (facultatifs, si l'athlète les connaît). La salle part en
  * validation chez l'admin.
  */
 export function AddGymPanel({
@@ -62,6 +63,7 @@ export function AddGymPanel({
   const [postcode, setPostcode] = useState("");
   const [city, setCity] = useState("");
   const [website, setWebsite] = useState("");
+  const [hours, setHours] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -130,6 +132,7 @@ export function AddGymPanel({
       postcode,
       city,
       website,
+      hours,
       lat: center.lat,
       lon: center.lon,
     });
@@ -232,7 +235,7 @@ export function AddGymPanel({
           </label>
         )}
         <label className="wide">
-          <span>Adresse</span>
+          <span>Adresse (facultatif)</span>
           <input value={street} onChange={(e) => setStreet(e.target.value)} maxLength={120} placeholder="N° et rue" autoComplete="street-address" />
         </label>
         <label>
@@ -247,8 +250,12 @@ export function AddGymPanel({
           <span>Site ou Instagram (facultatif)</span>
           <input value={website} onChange={(e) => setWebsite(e.target.value)} maxLength={200} inputMode="url" placeholder="https://" />
         </label>
+        <label className="wide">
+          <span>Horaires d&apos;ouverture (facultatif)</span>
+          <input value={hours} onChange={(e) => setHours(e.target.value)} maxLength={160} placeholder="ex. lun-ven 6 h-23 h · sam-dim 8 h-20 h" />
+        </label>
       </div>
-      <p className="gc-hint">Chaque salle proposée est vérifiée par l&apos;équipe AVENX avant d&apos;apparaître pour tous.</p>
+      <p className="gc-hint">Seul le nom est obligatoire : ajoute le reste si tu le connais. Chaque salle proposée est vérifiée par l&apos;équipe AVENX avant d&apos;apparaître pour tous.</p>
       {err && <p className="gm-error">{err}</p>}
       <div className="gm-actions">
         <button type="submit" className="g-btn gold" disabled={busy}>

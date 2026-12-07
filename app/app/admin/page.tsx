@@ -2,12 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   FeedbackActions,
+  GymReportActions,
+  NewGymActions,
   NewSpotActions,
   SpotPhotoActions,
   SpotUpdateActions,
   UserFeedbackActions,
 } from "@/components/admin/AdminActions";
 import { isAdmin, type BetaFeedback } from "@/lib/admin";
+import { BRAND_LABEL, type BrandKey } from "@/lib/gyms/brands";
+import { fetchCommunityGyms } from "@/lib/gyms/community";
+import { fetchGyms, gymTitle } from "@/lib/gyms/data";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Back-office" };
@@ -59,7 +64,7 @@ async function Overview() {
   const week = daysAgo(7);
   const month = daysAgo(30);
   const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? 0);
-  const [athletes, newAthletes, sessions7, sessions30, spots, updates, photos, newSpots, beta, reviews] = await Promise.all([
+  const [athletes, newAthletes, sessions7, sessions30, spots, updates, photos, newSpots, beta, reviews, gymItems] = await Promise.all([
     count(supabase.from("public_profiles").select("user_id", { count: "exact", head: true })),
     count(supabase.from("public_profiles").select("user_id", { count: "exact", head: true }).gte("created_at", week)),
     count(supabase.from("workout_sessions").select("id", { count: "exact", head: true }).gte("performed_at", week)),
@@ -70,8 +75,9 @@ async function Overview() {
     count(supabase.from("spots").select("id", { count: "exact", head: true }).eq("verified", false)),
     supabase.rpc("avenx_admin_beta_dashboard_stats").then((r) => (r.data ?? {}) as Record<string, number>),
     count(supabase.from("user_feedback").select("id", { count: "exact", head: true }).eq("status", "new")),
+    supabase.rpc("avenx_admin_gym_queue").then((r) => (r.error ? 0 : (r.data?.length ?? 0))),
   ]);
-  const toModerate = updates + photos + newSpots;
+  const toModerate = updates + photos + newSpots + gymItems;
 
   return (
     <>
@@ -120,7 +126,7 @@ async function Overview() {
                 <strong>Contributions à valider</strong>
                 <p>
                   {photos + updates} photo{photos + updates > 1 ? "s" : ""} · {newSpots} nouveau{newSpots > 1 ? "x" : ""} spot
-                  {newSpots > 1 ? "s" : ""}
+                  {newSpots > 1 ? "s" : ""} · {gymItems} salle{gymItems > 1 ? "s" : ""}
                 </p>
               </span>
               <span className="g-tag">Ouvrir</span>
@@ -156,18 +162,23 @@ async function Overview() {
 
 async function Moderation() {
   const supabase = await createClient();
-  const [updates, photos, spots] = await Promise.all([
+  const [updates, photos, spots, gymQueue] = await Promise.all([
     supabase.from("spot_updates").select("id, spot_id, spot_name_snapshot, spot_city_snapshot, update_type, proposed_image_url, comment, created_at").eq("status", "pending").order("created_at").limit(50),
     supabase.from("spot_photos").select("id, spot_id, image_url, created_at").eq("status", "pending").order("created_at").limit(50),
     supabase.from("spots").select("id, name, city, address, description, image_url, created_at").eq("verified", false).order("created_at").limit(50),
+    supabase.rpc("avenx_admin_gym_queue"),
   ]);
   const u = updates.data ?? [];
   const p = photos.data ?? [];
   const s = spots.data ?? [];
+  const gq = (gymQueue.error ? [] : (gymQueue.data ?? [])) as GymQueueRow[];
+  const addedGyms = gq.filter((x) => x.kind === "added");
+  const reports = gq.filter((x) => x.kind === "report");
+  const gymNames = reports.length ? await gymNamesFor(reports.map((r) => r.gym_id)) : new Map<string, { title: string; city: string }>();
 
   return (
     <>
-      {u.length + p.length + s.length === 0 && (
+      {u.length + p.length + s.length + gq.length === 0 && (
         <p className="g-panel pad g-muted rise">Rien à modérer. Toutes les contributions sont traitées.</p>
       )}
       {u.length > 0 && (
@@ -239,6 +250,74 @@ async function Moderation() {
                 </div>
               </li>
             ))}
+          </ul>
+        </section>
+      )}
+      {addedGyms.length > 0 && (
+        <section className="rise">
+          <div className="g-panel-head">
+            <h2>Salles proposées</h2>
+            <span className="g-mono g-muted">{addedGyms.length}</span>
+          </div>
+          <ul className="adm-list">
+            {addedGyms.map((x) => (
+              <li key={x.gym_id} className="g-panel adm-card solo">
+                <div>
+                  <p className="g-kicker">
+                    {x.brand === "autre" ? `Autre enseigne : ${x.brand_name ?? "?"}` : BRAND_LABEL[(x.brand ?? "independante") as BrandKey] ?? x.brand}
+                  </p>
+                  <strong>{x.name}</strong>
+                  <small>{[x.street, [x.postcode, x.city].filter(Boolean).join(" "), when(x.created_at)].filter(Boolean).join(" · ")}</small>
+                  {x.hours && <small>Horaires : {x.hours}</small>}
+                  <p className="g-muted">
+                    <a href={`https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lon}#map=19/${x.lat}/${x.lon}`} target="_blank" rel="noreferrer">
+                      Voir l&apos;emplacement
+                    </a>
+                    {x.website && (
+                      <>
+                        {" · "}
+                        <a href={x.website} target="_blank" rel="noreferrer nofollow">
+                          {x.website.replace(/^https?:\/\/(www\.)?/, "")}
+                        </a>
+                      </>
+                    )}
+                  </p>
+                  <NewGymActions gymId={x.gym_id} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {reports.length > 0 && (
+        <section className="rise">
+          <div className="g-panel-head">
+            <h2>Salles ouvertes ou fermées ?</h2>
+            <span className="g-mono g-muted">{reports.length}</span>
+          </div>
+          <ul className="adm-list">
+            {reports.map((x) => {
+              const g = gymNames.get(x.gym_id);
+              return (
+                <li key={x.gym_id} className="g-panel adm-card solo">
+                  <div>
+                    <p className="g-kicker">
+                      {x.closed_count > 0 ? `${x.closed_count} signalement${x.closed_count > 1 ? "s" : ""} « fermée »` : "Confirmations"}
+                      {x.open_count > 0 ? ` · ${x.open_count} « ouverte »` : ""}
+                    </p>
+                    <strong>
+                      <Link href={`/salle/${x.gym_id}`}>{g?.title ?? x.gym_id}</Link>
+                    </strong>
+                    <small>
+                      {[g?.city, when(x.created_at), x.current_status ? `statut actuel : ${x.current_status === "closed" ? "fermée" : "active"}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                    <GymReportActions gymId={x.gym_id} />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
@@ -371,4 +450,35 @@ async function Errors() {
       )}
     </section>
   );
+}
+
+type GymQueueRow = {
+  kind: "added" | "report";
+  gym_id: string;
+  name: string | null;
+  brand: string | null;
+  brand_name: string | null;
+  street: string | null;
+  postcode: string | null;
+  city: string | null;
+  website: string | null;
+  hours: string | null;
+  lat: number | null;
+  lon: number | null;
+  open_count: number;
+  closed_count: number;
+  current_status: "open" | "closed" | null;
+  created_at: string;
+};
+
+async function gymNamesFor(ids: string[]) {
+  const out = new Map<string, { title: string; city: string }>();
+  const all = await fetchGyms();
+  const want = new Set(ids);
+  for (const g of all) if (want.has(g.id)) out.set(g.id, { title: gymTitle(g, BRAND_LABEL[g.brand]), city: g.city });
+  if (ids.some((id) => id.startsWith("c"))) {
+    const supabase = await createClient();
+    for (const c of await fetchCommunityGyms(supabase)) if (want.has(c.id)) out.set(c.id, { title: c.name, city: c.city });
+  }
+  return out;
 }

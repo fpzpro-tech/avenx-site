@@ -1194,6 +1194,43 @@ a, button { touch-action: manipulation; }
 .stage-pips small { font-size: 10.5px; }
 .stage-pips .g-mono { font-size: 9px; }
 
+/* ── Salles : avis des athlètes et salles proposées ── */
+.gc-status { font: 500 13px/1.4 var(--body) !important; color: var(--muted) !important; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gc-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+.gc-status.ok { color: var(--green-2) !important; }
+.gc-status.ok::before { background: var(--green-2); box-shadow: 0 0 8px var(--green-2); }
+.gc-status.off { color: var(--pink) !important; }
+.gc-status.off::before { background: var(--pink); box-shadow: 0 0 8px var(--pink); }
+.gc-status.warn { color: var(--gold-2) !important; }
+.gc-status.warn::before { background: var(--gold-2); box-shadow: 0 0 8px var(--gold-2); }
+.gc-status span { color: var(--muted); }
+.gc-note { color: var(--gold-2) !important; font-size: 13px !important; }
+.gc-vote { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.gc-vote p { margin: 0; font: 400 10px/1 var(--game) !important; font-stretch: 112.5%; letter-spacing: .14em; text-transform: uppercase; color: var(--dim) !important; }
+.gc-vote > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gc-vote button { min-height: 40px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--fg); font: 500 12.5px var(--body); cursor: pointer; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.gc-vote button.ok:hover, .gc-vote button.ok.on { border-color: var(--green-2); color: var(--green-2); background: rgba(74,222,128,.1); }
+.gc-vote button.off:hover, .gc-vote button.off.on { border-color: var(--pink); color: var(--pink); background: rgba(255,46,136,.1); }
+.gc-vote button:disabled { opacity: .5; cursor: wait; }
+.gc-vote small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.gc-cross { position: absolute; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; z-index: 2; border: 1.5px solid var(--gold-2); border-radius: 50%; box-shadow: 0 0 14px rgba(245,215,110,.55), inset 0 0 10px rgba(245,215,110,.3); }
+.gc-cross::before, .gc-cross::after { content: ""; position: absolute; background: var(--gold-2); }
+.gc-cross::before { left: 50%; top: -10px; bottom: -10px; width: 1.5px; margin-left: -.75px; }
+.gc-cross::after { top: 50%; left: -10px; right: -10px; height: 1.5px; margin-top: -.75px; }
+.gc-add { max-height: 62dvh; overflow-y: auto; }
+.gc-near { display: grid; gap: 4px; }
+.gc-near small { font-size: 12px; color: var(--muted); }
+.gc-near button { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--line-2); background: rgba(139,92,246,.08); color: var(--fg); font: 13px var(--body); cursor: pointer; text-align: left; }
+.gc-near button span { font: 600 11px var(--mono); color: var(--violet-3); flex: none; }
+.gc-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.gc-form label { display: grid; gap: 4px; min-width: 0; }
+.gc-form label.wide { grid-column: 1 / -1; }
+.gc-form span { font: 400 9.5px/1 var(--game); font-stretch: 112.5%; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+.gc-form input, .gc-form select { width: 100%; min-height: 42px; padding: 0 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); color: #fff; font: 16px var(--body); outline: none; border-radius: 0; }
+.gc-form select option { background: #120d22; }
+.gc-form input:focus, .gc-form select:focus { border-color: var(--violet); box-shadow: 0 0 0 1px var(--violet); }
+.gc-hint { font-size: 12px !important; color: var(--dim) !important; }
+.gym-status { margin: -4px 0 14px; }
 /* ---------- Installation sur l'écran d'accueil ---------- */
 .install-veil { position: fixed; inset: 0; z-index: 90; display: grid; align-items: center; justify-items: center; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: rgba(4, 3, 9, .72); backdrop-filter: blur(4px); animation: install-fade .25s ease both; }
 .install-sheet { position: relative; width: min(480px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: grid; gap: 14px; padding: 22px 18px 16px; background: linear-gradient(180deg, rgba(30, 22, 58, .97), rgba(14, 11, 28, .98)); border-color: var(--line-2); box-shadow: 0 -20px 60px rgba(139, 92, 246, .25); animation: install-rise .35s cubic-bezier(.2, .9, .3, 1.1) both; }

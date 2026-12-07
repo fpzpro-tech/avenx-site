@@ -22,7 +22,7 @@ import {
 } from "@/lib/coach/assessment";
 import { EXERCISE_BY_ID } from "@/lib/training/exercises";
 import { generateProgram } from "@/lib/training/generate";
-import { HEALTH_KEY, MEDICAL_WARNING, NOTE_MAX, cleanNote, mergeAnalysis, type HealthAnalysis } from "@/lib/coach/health";
+import { HEALTH_KEY, NOTE_MAX, cleanNote, mergeAnalysis, type HealthAnalysis } from "@/lib/coach/health";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -104,7 +104,8 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
   const healthNow = note && health?.note === note ? health : null;
 
   async function analyzeNote() {
-    if (!note || health?.note === note) return;
+    // Une analyse faite par les seules règles (IA indisponible) est refaite : l'IA peut répondre cette fois.
+    if (!note || (health?.note === note && health.source === "ai")) return;
     setAnalyzing(true);
     try {
       const res = await fetch("/api/coach/gene", {
@@ -175,6 +176,7 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
         message: result.coachMessage,
         exclude: healthNow?.exclude ?? [],
         medical: healthNow?.medical ?? false,
+        advice: healthNow?.advice,
       },
     });
     const { error: e2 } = await supabase
@@ -259,12 +261,11 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
                     ))}
                   </div>
                 )}
-                {healthNow.medical && (
-                  <p className="bilan-med" style={{ marginTop: 12 }}>
-                    <b>Avis médical</b>
-                    {MEDICAL_WARNING}
-                  </p>
-                )}
+                <p className="bilan-med" style={{ marginTop: 12 }}>
+                  <b>{healthNow.medical ? "Avis médical conseillé" : "Conseil du coach"}</b>
+                  {healthNow.advice}
+                </p>
+                <p className="bilan-note">Le coach AVENX n&apos;est pas un avis médical.</p>
               </>
             )}
           </section>

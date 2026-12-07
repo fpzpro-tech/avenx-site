@@ -45,6 +45,7 @@ export default async function TrainingPage() {
           message: r.coachMessage,
           exclude: health?.exclude ?? [],
           medical: health?.medical ?? false,
+          advice: health?.advice,
         }
       : null;
   const parsed = data ? readProgram(data.program_json) : null;

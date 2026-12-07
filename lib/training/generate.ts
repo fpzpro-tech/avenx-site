@@ -42,6 +42,10 @@ export type CoachInput = {
   minutes: number;
   limitations: string[];
   message: string;
+  /** Exercices retirés à cause d'une gêne décrite librement (« Autre » dans le bilan). */
+  exclude?: string[];
+  /** Condition médicale sérieuse signalée : programme allégé. */
+  medical?: boolean;
 };
 
 export type WeeklyProgram = {
@@ -53,7 +57,7 @@ export type WeeklyProgram = {
   equipment: string[];
   weeklyProgressionNote: string;
   sessions: ProgramSession[];
-  coach?: { realLevel: string; score: number; intensity: string; limitations: string[] };
+  coach?: { realLevel: string; score: number; intensity: string; limitations: string[]; exclude?: string[]; medical?: boolean };
 };
 
 type Template = { focus: string; slots: Slot[]; message: string };
@@ -121,8 +125,8 @@ const AVOID: Record<string, RegExp> = {
   neck: /overhead|military|shrug|back-squat/,
 };
 
-export function safeFor(id: string, limitations: string[]) {
-  return limitations.every((l) => !AVOID[l]?.test(id));
+export function safeFor(id: string, limitations: string[], exclude: readonly string[] = []) {
+  return !exclude.includes(id) && limitations.every((l) => !AVOID[l]?.test(id));
 }
 
 /** Nombre d'exercices principaux selon la durée choisie. */
@@ -176,8 +180,10 @@ export function generateProgram(input: {
   // Matériel de l'app iPhone : mêmes appareils sous un autre nom.
   const owned = new Set(input.equipment.flatMap((e) => (e === "kettlebell" ? ["kettlebells"] : e === "bench" ? ["flat_bench"] : [e])));
   const limits = coach?.limitations ?? [];
+  const exclude = coach?.exclude ?? [];
   const maxSlots = coach ? (SLOTS_FOR_MINUTES[coach.minutes] ?? 6) : 6;
-  const soft = coach?.intensity === "low";
+  // Condition médicale signalée : on reste en intensité basse, quel que soit le reste du bilan.
+  const soft = coach?.intensity === "low" || coach?.medical === true;
   // Varie les choix d'une semaine à l'autre.
   const usage = new Map<string, number>();
   const shift = (input.weekNumber - 1) % 2;
@@ -188,7 +194,7 @@ export function generateProgram(input: {
     const mainBlock: ProgramItem[] = [];
     for (const slot of t.slots) {
       if (mainBlock.length >= maxSlots) break;
-      const opts = optionsFor(slot, owned, level).filter((e) => !used.has(e.id) && safeFor(e.id, limits));
+      const opts = optionsFor(slot, owned, level).filter((e) => !used.has(e.id) && safeFor(e.id, limits, exclude));
       if (!opts.length) continue;
       // Préfère l'option la moins utilisée cette semaine, puis l'ordre de préférence.
       const ranked = [...opts].sort((a, b) => (usage.get(a.id) ?? 0) - (usage.get(b.id) ?? 0) || opts.indexOf(a) - opts.indexOf(b));
@@ -201,7 +207,12 @@ export function generateProgram(input: {
         d.sets = Math.max(2, d.sets - 1);
         d.restSeconds += 15;
       }
-      if (coach?.minutes === 75) d.sets += 1;
+      if (coach?.minutes === 75 && !coach.medical) d.sets += 1;
+      // Avis médical conseillé : pas de séries lourdes, charges modérées et répétitions plus hautes.
+      if (coach?.medical && ex.heavy) {
+        if (d.reps === "max") d.reps = "8";
+        else if (/^\d+$/.test(d.reps) && Number(d.reps) < 12) d.reps = "12";
+      }
       mainBlock.push({ exerciseId: ex.id, name: ex.name, slot, ...d });
     }
     if (goal === "fat_loss" || goal === "endurance") {
@@ -219,7 +230,10 @@ export function generateProgram(input: {
       warmup: warmup(owned, mainBlock[0]),
       mainBlock,
       cooldown: COOLDOWN[isLower ? "lower" : "upper"],
-      coachMessage: coach && i === 0 ? `${coach.message} ${t.message}` : t.message,
+      coachMessage:
+        coach && i === 0
+          ? `${coach.message}${coach.medical ? " Fais valider ce programme par ton médecin avant de commencer, et arrête-toi au moindre symptôme inhabituel." : ""} ${t.message}`
+          : t.message,
       estimatedMinutes: coach ? coach.minutes : Math.min(90, Math.max(30, Math.round(minutes / 5) * 5)),
       figureBlock: null,
     } satisfies ProgramSession;
@@ -234,15 +248,17 @@ export function generateProgram(input: {
     equipment: [...owned],
     weeklyProgressionNote: (DOSE[goal] ?? DOSE.default).note,
     sessions,
-    ...(coach ? { coach: { realLevel: coach.realLevel, score: coach.score, intensity: coach.intensity, limitations: limits } } : {}),
+    ...(coach ? { coach: { realLevel: coach.realLevel, score: coach.score, intensity: coach.intensity, limitations: limits, ...(exclude.length ? { exclude } : {}), ...(coach.medical ? { medical: true } : {}) } } : {}),
   };
 }
 
 /** Autres exercices possibles pour remplacer un exercice du programme. */
-export function alternativesFor(item: ProgramItem, equipment: string[], level: string | null) {
+export function alternativesFor(item: ProgramItem, equipment: string[], level: string | null, avoid?: { limitations?: string[]; exclude?: string[] } | null) {
   const slot = item.slot ?? EXERCISE_BY_ID.get(item.exerciseId)?.slot;
   if (!slot) return [];
-  return optionsFor(slot, new Set(equipment), level).filter((e) => e.id !== item.exerciseId);
+  return optionsFor(slot, new Set(equipment), level).filter(
+    (e) => e.id !== item.exerciseId && safeFor(e.id, avoid?.limitations ?? [], avoid?.exclude ?? []),
+  );
 }
 
 /** Lit un program_json (web ou natif) de façon tolérante. */

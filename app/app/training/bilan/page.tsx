@@ -2,6 +2,7 @@ import { PremiumGate } from "@/components/app/PremiumGate";
 import { getPremium } from "@/lib/premium/access";
 import { CoachAssessment } from "@/components/app/CoachAssessment";
 import { BASIC_EQUIPMENT, fromProfileRow } from "@/lib/coach/assessment";
+import { HEALTH_KEY, readHealth } from "@/lib/coach/health";
 import { getAthlete } from "@/lib/game/profile";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,11 +23,13 @@ export default async function BilanPage() {
   }
   const a = (await getAthlete())!;
   const supabase = await createClient();
-  const [{ data: row }, { data: last }] = await Promise.all([
+  const [{ data: row }, { data: last }, { data: auth }] = await Promise.all([
     supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle(),
     supabase.from("ai_weekly_programs").select("week_number").eq("user_id", a.userId).order("week_number", { ascending: false }).limit(1).maybeSingle(),
+    supabase.auth.getUser(),
   ]);
-  const initial = fromProfileRow(row, { trainingLocation: a.trainingLocation ?? "gym" });
+  const health = readHealth(auth.user?.user_metadata?.[HEALTH_KEY]);
+  const initial = fromProfileRow(row, { trainingLocation: a.trainingLocation ?? "gym", limitationNote: health?.note ?? "" });
 
   return (
     <main className="screen">
@@ -46,6 +49,7 @@ export default async function BilanPage() {
         arsenalCount={a.equipment.filter((e) => !BASIC.has(e)).length}
         completedSessions={a.workoutsCompleted}
         lastWeek={last?.week_number ?? 0}
+        initialHealth={health}
       />
     </main>
   );

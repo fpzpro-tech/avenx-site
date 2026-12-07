@@ -20,7 +20,9 @@ import {
   type AssessmentValues,
   type Limitation,
 } from "@/lib/coach/assessment";
+import { EXERCISE_BY_ID } from "@/lib/training/exercises";
 import { generateProgram } from "@/lib/training/generate";
+import { HEALTH_KEY, MEDICAL_WARNING, NOTE_MAX, cleanNote, mergeAnalysis, type HealthAnalysis } from "@/lib/coach/health";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = {
@@ -30,6 +32,8 @@ type Props = {
   arsenalCount: number;
   completedSessions: number;
   lastWeek: number;
+  /** Dernière analyse de la gêne libre (métadonnées du compte). */
+  initialHealth?: HealthAnalysis | null;
 };
 
 const STEPS = ["Objectif", "Niveau", "Infos", "Fréquence", "Durée", "Lieu", "Matériel", "Santé", "Capacités", "Style", "Résumé"] as const;
@@ -83,7 +87,7 @@ function Field({ label: l, value, onChange, unit }: { label: string; value: stri
   );
 }
 
-export function CoachAssessment({ userId, initial, arsenalCount, completedSessions, lastWeek }: Props) {
+export function CoachAssessment({ userId, initial, arsenalCount, completedSessions, lastWeek, initialHealth = null }: Props) {
   const router = useRouter();
   const [v, setV] = useState<AssessmentValues>(initial);
   const [step, setStep] = useState(0);
@@ -93,16 +97,38 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<AssessmentValues>) => setV((p) => ({ ...p, ...patch }));
   const result = useMemo(() => assess(v, completedSessions), [v, completedSessions]);
+  // Gêne décrite librement (« Autre ») : analysée par le coach avant le résultat.
+  const note = v.limitations.includes("other") ? cleanNote(v.limitationNote) : "";
+  const [health, setHealth] = useState<HealthAnalysis | null>(initialHealth);
+  const [analyzing, setAnalyzing] = useState(false);
+  const healthNow = note && health?.note === note ? health : null;
+
+  async function analyzeNote() {
+    if (!note || health?.note === note) return;
+    setAnalyzing(true);
+    try {
+      const res = await fetch("/api/coach/gene", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note }),
+      });
+      setHealth(res.ok ? ((await res.json()) as HealthAnalysis) : mergeAnalysis(note, null));
+    } catch {
+      // Hors ligne : les règles fixes s'appliquent quand même.
+      setHealth(mergeAnalysis(note, null));
+    }
+    setAnalyzing(false);
+  }
 
   useEffect(() => {
     if (phase !== "loading") return;
-    if (tick >= 4) {
+    if (tick >= 4 && !analyzing) {
       const t = setTimeout(() => setPhase("result"), 350);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => setTick((n) => n + 1), 550);
     return () => clearTimeout(t);
-  }, [phase, tick]);
+  }, [phase, tick, analyzing]);
 
   const gymWorld = v.trainingLocation === "gym" || v.trainingLocation === "mixed";
 
@@ -124,6 +150,8 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
     setBusy(true);
     setError(null);
     const supabase = createClient();
+    // La gêne libre et son analyse restent dans le compte (jamais publiques), pour les semaines suivantes.
+    await supabase.auth.updateUser({ data: { [HEALTH_KEY]: healthNow ?? null } });
     const { error: e1 } = await supabase.from("user_profile").upsert(toProfileRow(userId, v), { onConflict: "user_id" });
     if (e1) {
       setBusy(false);
@@ -143,8 +171,10 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
         frequency: result.frequency,
         intensity: result.intensity,
         minutes: result.minutes,
-        limitations: result.limitations,
+        limitations: [...new Set([...result.limitations, ...(healthNow?.zones ?? [])])],
         message: result.coachMessage,
+        exclude: healthNow?.exclude ?? [],
+        medical: healthNow?.medical ?? false,
       },
     });
     const { error: e2 } = await supabase
@@ -160,7 +190,7 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
   }
 
   if (phase === "loading") {
-    const lines = ["Lecture de tes capacités", "Calcul de ton niveau réel", "Prise en compte de ta récupération", "Calibrage de la semaine"];
+    const lines = ["Lecture de tes capacités", "Calcul de ton niveau réel", note ? "Analyse de ta gêne" : "Prise en compte de ta récupération", "Calibrage de la semaine"];
     return (
       <section className="g-panel bilan-load rise" aria-live="polite">
         <div className="bilan-spin" aria-hidden="true" />
@@ -214,6 +244,32 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
           </div>
         </section>
 
+        {note && (
+          <section className="g-panel pad">
+            <p className="g-kicker gold">Ta gêne : « {note} »</p>
+            {analyzing || !healthNow ? (
+              <p className="bilan-note" aria-live="polite">Le coach analyse ta gêne…</p>
+            ) : (
+              <>
+                <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 10 }}>{healthNow.summary}</p>
+                {healthNow.exclude.length > 0 && (
+                  <div className="bilan-out" aria-label="Exercices retirés du programme">
+                    {healthNow.exclude.map((id) => (
+                      <span key={id}>{EXERCISE_BY_ID.get(id)?.name ?? id}</span>
+                    ))}
+                  </div>
+                )}
+                {healthNow.medical && (
+                  <p className="bilan-med" style={{ marginTop: 12 }}>
+                    <b>Avis médical</b>
+                    {MEDICAL_WARNING}
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
         <section className="g-panel pad">
           <p className="g-kicker">Ce que le coach a retenu</p>
           <ul className="bilan-points">
@@ -257,7 +313,7 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
           <button type="button" className="g-btn ghost" onClick={() => { setPhase("form"); setStep(STEPS.length - 1); }}>
             Modifier
           </button>
-          <button type="button" className="g-btn gold" onClick={finish} disabled={busy}>
+          <button type="button" className="g-btn gold" onClick={finish} disabled={busy || analyzing || (!!note && !healthNow)}>
             {busy ? "Création…" : "Créer mon programme"}
           </button>
         </div>
@@ -360,7 +416,25 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
           <>
             <h2 className="bilan-q">As-tu une gêne ou une douleur à prendre en compte ?</h2>
             <Choice two options={LIMITATIONS} value={v.limitations} onPick={toggleLimitation} />
-            <p className="bilan-note">Les exercices qui sollicitent ces zones sont écartés du programme.</p>
+            {v.limitations.includes("other") && (
+              <label className="bilan-free">
+                Précise ta gêne (facultatif)
+                <textarea
+                  value={v.limitationNote}
+                  maxLength={NOTE_MAX}
+                  placeholder="Ex. : défibrillateur implanté sous la peau, pas de pompes ni de développé couché"
+                  onChange={(e) => set({ limitationNote: e.target.value })}
+                />
+                <small>
+                  {v.limitationNote.length} / {NOTE_MAX}
+                </small>
+              </label>
+            )}
+            <p className="bilan-note">
+              Les exercices qui sollicitent ces zones sont écartés du programme.
+              {v.limitations.includes("other") &&
+                " Ce que tu écris reste privé : le coach IA s'en sert seulement pour retirer les exercices à risque. Il ne remplace pas l'avis de ton médecin."}
+            </p>
           </>
         );
       case "Capacités":
@@ -415,7 +489,10 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
               </div>
               <div>
                 <dt>Santé</dt>
-                <dd>{v.limitations.map((l) => label(LIMITATIONS, l)).join(", ")}</dd>
+                <dd>
+                  {v.limitations.map((l) => label(LIMITATIONS, l)).join(", ")}
+                  {note ? ` · ${note}` : ""}
+                </dd>
               </div>
               <div>
                 <dt>Capacités</dt>
@@ -465,6 +542,7 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
             } else {
               setTick(0);
               setPhase("loading");
+              void analyzeNote();
             }
           }}
         >

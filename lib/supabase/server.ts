@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config";
 
@@ -19,3 +20,15 @@ export async function createClient() {
     },
   });
 }
+
+/**
+ * Utilisateur connecté, lu une seule fois par requête (layout + page + helpers partagent la même réponse).
+ * Chaque appel à auth.getUser() est un aller-retour vers Supabase : on évite de le refaire 2 ou 3 fois par écran.
+ */
+export const getAuthUser = cache(async () => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+});

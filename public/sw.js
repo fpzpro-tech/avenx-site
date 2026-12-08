@@ -1,7 +1,14 @@
-/* AVENX service worker v2 : installation PWA, ressources statiques en cache, page hors ligne.
+/* AVENX service worker v3 : installation PWA, ressources statiques en cache, page hors ligne.
    La page de séance est gardée en cache pour pouvoir la rouvrir sans réseau ; le journal de séance
    et les séances à envoyer vivent dans le localStorage (voir lib/training/live.ts). */
-const VERSION = "avenx-v2";
+const VERSION = "avenx-v3";
+
+/* Préchargement de navigation : au lancement de l'app (et à chaque page), la requête réseau part
+   en même temps que le réveil du service worker au lieu d'attendre qu'il ait démarré. */
+const network = (event) =>
+  Promise.resolve(event.preloadResponse)
+    .catch(() => undefined)
+    .then((pre) => pre || fetch(event.request));
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = ["/hors-ligne", "/icons/icon-192.png", "/icons/icon-512.png", "/brand/logo.png"];
 
@@ -14,6 +21,8 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then(() => self.registration.navigationPreload && self.registration.navigationPreload.enable())
+      .catch(() => undefined)
       .then(() => self.clients.claim()),
   );
 });
@@ -29,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   // La séance en cours : réseau d'abord, dernière version en cache si la salle n'a pas de réseau.
   if (req.mode === "navigate" && url.pathname === "/app/seance") {
     event.respondWith(
-      fetch(req)
+      network(event)
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
@@ -43,7 +52,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (req.mode === "navigate") {
-    event.respondWith(fetch(req).catch(() => caches.match("/hors-ligne")));
+    event.respondWith(network(event).catch(() => caches.match("/hors-ligne")));
     return;
   }
 

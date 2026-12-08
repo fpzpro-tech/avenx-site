@@ -8,29 +8,29 @@ import { EQUIPMENT_BY_ID } from "@/lib/training/equipment";
 import { readProgram, type CoachInput } from "@/lib/training/generate";
 import { assess, fromProfileRow } from "@/lib/coach/assessment";
 import { HEALTH_KEY, readHealth } from "@/lib/coach/health";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { TodaySession } from "@/components/app/TodaySession";
 import { getPersoToday, getProgramStart, parisTodayLabel, parisWeek } from "@/lib/training/today";
 import { CUSTOM_KEY, parseCustom } from "@/lib/training/session";
 
 export default async function TrainingPage() {
-  const a = (await getAthlete())!;
-  const { premium } = await getPremium();
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("ai_weekly_programs")
-    .select("id, week_number, program_json")
-    .eq("user_id", a.userId)
-    .order("week_number", { ascending: false })
-    .order("generated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  // Bilan fait (sur le web ou l'iPhone) : l'historique sportif est renseigné.
-  const { data: row } = await supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle();
+  // Toutes les lectures indépendantes partent en même temps : avant, elles s'enchaînaient une par une.
+  const [a, { premium }, supabase, user] = await Promise.all([getAthlete().then((x) => x!), getPremium(), createClient(), getAuthUser()]);
+  const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
+  const [{ data }, { data: row }, perso] = await Promise.all([
+    supabase
+      .from("ai_weekly_programs")
+      .select("id, week_number, program_json")
+      .eq("user_id", a.userId)
+      .order("week_number", { ascending: false })
+      .order("generated_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    // Bilan fait (sur le web ou l'iPhone) : l'historique sportif est renseigné.
+    supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle(),
+    custom.length ? getPersoToday(supabase, a.userId, custom) : Promise.resolve(null),
+  ]);
   const r = row?.training_experience ? assess(fromProfileRow(row), a.workoutsCompleted) : null;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   // Gêne décrite librement dans le bilan (« Autre ») : exclusions et avis médical.
   const health = r?.limitations.includes("other") ? readHealth(user?.user_metadata?.[HEALTH_KEY]) : null;
   const coach: CoachInput | null =
@@ -60,8 +60,6 @@ export default async function TrainingPage() {
       : null;
   // Ouvre le programme sur la séance du jour (Paris), et montre en premier la séance perso du jour.
   const startDay = current ? await getProgramStart(supabase, a.userId, current.id, current.sessions) : 0;
-  const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
-  const perso = custom.length ? await getPersoToday(supabase, a.userId, custom) : null;
   const today = parisTodayLabel();
   const arsenal = a.equipment.map((id) => EQUIPMENT_BY_ID.get(id)).filter((e) => e !== undefined);
 

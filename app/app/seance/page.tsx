@@ -13,26 +13,27 @@ export const metadata = { title: "Séance en cours" };
 type Compact = { id: string; n?: string; s: [number | null, number][] };
 
 export default async function SeancePage({ searchParams }: { searchParams: Promise<{ p?: string; s?: string }> }) {
-  const { p, s } = await searchParams;
-  const a = (await getAthlete())!;
+  const premiumP = getPremium();
+  const [{ p, s }, a] = await Promise.all([searchParams, getAthlete().then((x) => x!)]);
   const supabase = await createClient();
 
   let query = supabase.from("ai_weekly_programs").select("id, program_json").eq("user_id", a.userId);
   query = p
     ? query.eq("id", p)
     : query.order("week_number", { ascending: false }).order("generated_at", { ascending: false });
-  const { data: program } = await query.limit(1).maybeSingle();
+  // Programme et dernières séances (records par exercice, prochaine séance) lus en même temps.
+  const [{ data: program }, { data: history }] = await Promise.all([
+    query.limit(1).maybeSingle(),
+    supabase
+      .from("xp_events")
+      .select("metadata, created_at")
+      .eq("user_id", a.userId)
+      .eq("source", "workout_completed")
+      .order("created_at", { ascending: false })
+      .limit(40),
+  ]);
   const parsed = program ? readProgram(program.program_json) : null;
   if (!program || !parsed?.sessions.length) redirect("/app/training");
-
-  // Dernières séances : records par exercice et prochaine séance du programme.
-  const { data: history } = await supabase
-    .from("xp_events")
-    .select("metadata, created_at")
-    .eq("user_id", a.userId)
-    .eq("source", "workout_completed")
-    .order("created_at", { ascending: false })
-    .limit(40);
 
   const previous: PreviousBest = {};
   let lastSession: { id: string | null; today: boolean } = { id: null, today: false };
@@ -64,7 +65,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
         previous={previous}
         equipment={a.equipment}
         level={a.level}
-        premium={(await getPremium()).premium}
+        premium={(await premiumP).premium}
         today={parisTodayLabel()}
       />
     </main>

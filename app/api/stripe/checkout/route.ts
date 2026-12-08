@@ -27,7 +27,7 @@ export async function POST(req: Request) {
       // Code promo à 100 % : pas de carte demandée.
       payment_method_collection: "if_required",
       locale: "fr",
-      success_url: `${base}/app/premium?ok=1`,
+      success_url: `${base}/app/premium?ok=1&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/app/premium`,
     });
     return NextResponse.redirect(session.url, 303);

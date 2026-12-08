@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { getPremium } from "@/lib/premium/access";
+import { getPremium, getPremiumFresh } from "@/lib/premium/access";
 import { FREE_FEATURES, GATE_COPY, PREMIUM_FEATURES, PREMIUM_PRICE, type PremiumFeature } from "@/lib/premium/plans";
 import { stripeReady } from "@/lib/premium/stripe";
+import { activateFromCheckout, recoverFromStripe } from "@/lib/premium/sync";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Premium" };
 
@@ -13,9 +15,23 @@ const ERRORS: Record<string, string> = {
 
 const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 
-export default async function PremiumPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; f?: string }> }) {
+export default async function PremiumPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; f?: string; session_id?: string }> }) {
   const sp = await searchParams;
-  const p = await getPremium();
+  let p = await getPremium();
+  if (!p.premium && stripeReady()) {
+    // Le Premium payé (ou à 0 € avec un code promo) arrive normalement par le webhook Stripe.
+    // S'il tarde ou s'est perdu, on va le chercher directement chez Stripe.
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const done = sp.session_id
+        ? (await activateFromCheckout(sp.session_id, user.id)) || (await recoverFromStripe(user.id, user.email))
+        : await recoverFromStripe(user.id, user.email);
+      if (done) p = await getPremiumFresh();
+    }
+  }
   const ready = stripeReady();
   const from = sp.f && sp.f in GATE_COPY ? GATE_COPY[sp.f as PremiumFeature] : null;
 

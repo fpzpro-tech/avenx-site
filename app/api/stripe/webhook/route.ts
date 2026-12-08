@@ -1,27 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { stripe, verifyStripeSignature } from "@/lib/premium/stripe";
-
-type Sub = {
-  id: string;
-  customer: string;
-  status: string;
-  cancel_at_period_end?: boolean;
-  current_period_end?: number;
-  items?: { data?: { current_period_end?: number }[] };
-  metadata?: { user_id?: string };
-};
-
-const STATUS: Record<string, string> = {
-  active: "active",
-  trialing: "trialing",
-  past_due: "past_due",
-  canceled: "canceled",
-  unpaid: "canceled",
-  incomplete: "inactive",
-  incomplete_expired: "inactive",
-  paused: "inactive",
-};
+import { saveSubscription, type StripeSub as Sub } from "@/lib/premium/sync";
 
 /** Webhook Stripe : tient à jour avenx_subscriptions (la seule source du statut Premium payé). */
 export async function POST(req: Request) {
@@ -54,20 +34,7 @@ export async function POST(req: Request) {
   }
   if (!userId) return NextResponse.json({ error: "unknown_user" }, { status: 200 });
 
-  const end = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
-  const { error } = await db.from("avenx_subscriptions").upsert(
-    {
-      user_id: userId,
-      status: event.type === "customer.subscription.deleted" ? "canceled" : (STATUS[sub.status] ?? "inactive"),
-      source: "stripe",
-      current_period_end: end ? new Date(end * 1000).toISOString() : null,
-      cancel_at_period_end: Boolean(sub.cancel_at_period_end),
-      stripe_customer_id: sub.customer,
-      stripe_subscription_id: sub.id,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id" },
-  );
-  if (error) return NextResponse.json({ error: "db" }, { status: 500 });
+  const ok = await saveSubscription(db, userId, sub, event.type === "customer.subscription.deleted");
+  if (!ok) return NextResponse.json({ error: "db" }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

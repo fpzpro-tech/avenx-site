@@ -12,7 +12,10 @@ export type PremiumState = {
 };
 
 /** Statut Premium de l'athlète connecté (une seule lecture par requête). */
-export const getPremium = cache(async function getPremium(): Promise<PremiumState> {
+export const getPremium = cache(getPremiumFresh);
+
+/** Même lecture, sans le cache de la requête (après une activation). */
+export async function getPremiumFresh(): Promise<PremiumState> {
   const supabase = await createClient();
   const [{ data: ok, error }, { data: row }] = await Promise.all([
     supabase.rpc("avenx_is_premium"),
@@ -33,4 +36,4 @@ export const getPremium = cache(async function getPremium(): Promise<PremiumStat
     cancelAtPeriodEnd: Boolean(row?.cancel_at_period_end),
     hasStripe: Boolean(row?.stripe_customer_id),
   };
-});
+}

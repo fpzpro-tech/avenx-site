@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReportSheet } from "@/components/app/FriendsHub";
 import { progressFromXp } from "@/lib/game/levels";
+import { prem } from "@/lib/premium/members";
 import { GOAL_LABELS, LEVEL_LABELS } from "@/lib/game/labels";
 import { block } from "@/lib/social/friends";
 import {
@@ -25,7 +26,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Vue = "propositions" | "demandes" | "binomes" | "fiche";
 type Me = { goal: string | null; level: string | null; gym: { id: string; name: string; city: string } | null };
-type Person = { id: string; name: string; username: string | null; avatarUrl: string | null; xp: number };
+type Person = { id: string; name: string; username: string | null; avatarUrl: string | null; xp: number; premium?: boolean };
 
 export function PartnerHub(props: {
   me: Me;
@@ -262,7 +263,7 @@ export function PartnerHub(props: {
       )}
       {reporting && (
         <ReportSheet
-          who={{ ...reporting, streak: 0, sessions: 0, updatedAt: null, isPublic: Boolean(reporting.username) }}
+          who={{ ...reporting, streak: 0, sessions: 0, updatedAt: null, isPublic: Boolean(reporting.username), premium: Boolean(reporting.premium) }}
           onClose={(msg) => { setReporting(null); if (msg) setNotice(msg); }}
         />
       )}
@@ -274,11 +275,17 @@ function PersonHead({ p, sub, onMore }: { p: Person; sub: string; onMore?: () =>
   const pr = progressFromXp(p.xp);
   return (
     <div className="bn-head">
-      <span className="fr-av" style={{ ["--rank" as string]: pr.rank.color }} aria-hidden>
+      <span className={prem("fr-av", p.premium)} style={{ ["--rank" as string]: pr.rank.color }} aria-hidden>
         {p.avatarUrl ? <img src={p.avatarUrl} alt="" loading="lazy" /> : p.name.slice(0, 1).toUpperCase()}
       </span>
       <div className="fr-id">
-        {p.username ? <Link href={`/app/athlete/${encodeURIComponent(p.username)}`}>{p.name}</Link> : <b>{p.name}</b>}
+        {p.username ? (
+          <Link href={`/app/athlete/${encodeURIComponent(p.username)}`} className={p.premium ? "prem-name" : undefined}>
+            {p.name}
+          </Link>
+        ) : (
+          <b className={p.premium ? "prem-name" : undefined}>{p.name}</b>
+        )}
         <small>
           {pr.rank.name} · niv. {pr.level}
           {sub ? ` · ${sub}` : ""}

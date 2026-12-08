@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getPremiumMembers } from "@/lib/premium/members";
 
 /**
  * « Trouve ton binôme » : fiche facultative (invisible par défaut), recherche par salle ou
@@ -59,6 +60,7 @@ export type Candidate = {
   sameGym: boolean;
   score: number;
   requestStatus: string | null;
+  premium: boolean;
 };
 
 export type InboxItem = {
@@ -78,6 +80,7 @@ export type InboxItem = {
   city: string | null;
   goal: string | null;
   level: string | null;
+  premium: boolean;
 };
 
 export type PartnerData =
@@ -132,10 +135,13 @@ export async function loadPartners(supabase: SupabaseClient, userId: string, sco
       sameGym: Boolean(c.same_gym),
       score: Number(c.score ?? 0),
       requestStatus: str(c.request_status),
+      premium: false,
     }));
   }
 
   const rawInbox = ((inbox.data as { items?: Raw[] } | null)?.items ?? []) as Raw[];
+  const prem = await getPremiumMembers(supabase, { ids: [...candidates.map((c) => c.id), ...rawInbox.map((r) => String(r.other_id))] });
+  for (const c of candidates) c.premium = prem.ids.has(c.id);
   return {
     installed: true,
     profile,
@@ -157,6 +163,7 @@ export async function loadPartners(supabase: SupabaseClient, userId: string, sco
       city: str(r.city),
       goal: str(r.goal),
       level: str(r.level),
+      premium: prem.ids.has(String(r.other_id)),
     })),
   };
 }

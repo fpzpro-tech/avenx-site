@@ -8,6 +8,7 @@ import { TabBar } from "@/components/app/TabBar";
 import { Bar } from "@/components/game/Bar";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { getAthlete } from "@/lib/game/profile";
+import { getPremium } from "@/lib/premium/access";
 import { getUnseenReactions } from "@/lib/social/reactions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,7 +20,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const a = await getAthlete();
   if (!a) redirect("/connexion");
   if (!a.username) redirect("/bienvenue");
-  const unseen = await getUnseenReactions(await createClient());
+  const [unseen, premium] = await Promise.all([getUnseenReactions(await createClient()), getPremium()]);
+  const gold = premium.premium && premium.source !== "beta";
   const p = a.progress;
 
   return (
@@ -29,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/app/profil" className="hud-id" style={{ ["--rank" as string]: p.rank.color }} aria-label="Mon profil">
           {a.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="hud-photo" src={a.avatarUrl} alt="" width={40} height={40} />
+            <img className={gold ? "hud-photo prem" : "hud-photo"} src={a.avatarUrl} alt="" width={40} height={40} />
           ) : (
             <RankEmblem rank={p.rank} size={40} />
           )}

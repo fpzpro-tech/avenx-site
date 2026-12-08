@@ -36,13 +36,14 @@ export default async function PublicProfilePage({ params }: Props) {
             <span className="g-tag" style={{ ["--rank" as string]: p.rank.color }}>
               {p.rank.name} · Niv. {p.level}
             </span>
-            <h1>{card.username}</h1>
+            <h1 className={card.premium ? "prem-name" : undefined}>{card.username}</h1>
+            {card.premium && <span className="g-tag prem-tag">★ Membre Premium</span>}
             <span className="g-mono g-muted">{nf.format(card.total_xp)} XP</span>
           </div>
           <div className="locker-emblem">
             {card.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="pp-public" src={card.avatar_url} alt={`Photo de ${card.username}`} width={76} height={76} style={{ ["--rank" as string]: p.rank.color }} />
+            <img className={card.premium ? "pp-public prem" : "pp-public"} src={card.avatar_url} alt={`Photo de ${card.username}`} width={76} height={76} style={{ ["--rank" as string]: p.rank.color }} />
           ) : (
             <RankEmblem rank={p.rank} size={64} />
           )}

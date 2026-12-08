@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ProgramItem } from "./generate";
 
 /**
  * Séance en direct : journal des séries, calcul de l'XP et enregistrement.
@@ -7,7 +8,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 
 export type SetLog = { kg: number | null; reps: number; done: boolean };
-export type ExerciseLog = { exerciseId: string; name: string; sets: SetLog[] };
+export type ExerciseLog = {
+  exerciseId: string;
+  name: string;
+  sets: SetLog[];
+  /** Consigne de l'exercice (posée quand l'athlète remplace un exercice pendant la séance). */
+  plan?: ProgramItem;
+};
 
 export type WorkoutLog = {
   key: string;

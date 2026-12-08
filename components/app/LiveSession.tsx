@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProgramSession } from "@/lib/training/generate";
 import { estimateMinutes, tempoHelp, tempoOf } from "@/lib/training/session";
+import { SWAP_REASONS, swapDose, swapOptions, type SwapAvoid, type SwapReason } from "@/lib/training/swap";
 import {
   bestOf,
   flushPending,
@@ -42,6 +43,8 @@ type Props = {
   premium?: boolean;
   /** Date du jour à Paris (« Mardi 1er décembre »), calculée côté serveur. */
   today?: string;
+  /** Zones sensibles et gênes du bilan : un remplaçant ne doit pas les solliciter. */
+  avoid?: SwapAvoid;
 };
 
 const firstNumber = (reps: string) => {
@@ -61,6 +64,7 @@ function fresh(p: Props): WorkoutLog {
     exercises: p.session.mainBlock.map((it) => ({
       exerciseId: it.exerciseId,
       name: it.name,
+      plan: it,
       sets: Array.from({ length: it.sets }, () => ({ kg: it.kg ?? null, reps: firstNumber(it.reps), done: false })),
     })),
   };
@@ -102,6 +106,7 @@ export function LiveSession(props: Props) {
   const [toast, setToast] = useState<string | null>(null);
   const [result, setResult] = useState<(ReturnType<typeof summarize> & { saved: boolean }) | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [swap, setSwap] = useState<SwapReason | null>(null);
   const restored = useRef(false);
 
   // Meilleures séries connues : serveur + téléphone.
@@ -163,7 +168,7 @@ export function LiveSession(props: Props) {
   );
 
   const ex = log.exercises[current];
-  const plan = session.mainBlock[current];
+  const plan = ex?.plan ?? session.mainBlock[current];
   const total = log.exercises.reduce((n, e) => n + e.sets.length, 0);
   const done = log.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
   const started = log.started !== false;
@@ -214,6 +219,30 @@ export function LiveSession(props: Props) {
       const j = i >= 0 ? i : next.exercises.findIndex((e) => e.sets.some((x) => !x.done));
       if (j >= 0) setCurrent(j);
     }
+  }
+
+  /** Remplace l'exercice en cours. Les séries déjà faites restent sur l'ancien exercice. */
+  function replaceWith(next: ReturnType<typeof swapOptions>[number]["exercise"]) {
+    if (!ex || !plan) return;
+    const item = swapDose(plan, next, props.level);
+    const left = ex.sets.filter((x) => !x.done).length || 1;
+    const fresh = {
+      exerciseId: next.id,
+      name: next.name,
+      plan: item,
+      sets: Array.from({ length: left }, () => ({ kg: null, reps: firstNumber(item.reps), done: false })),
+    };
+    const kept = ex.sets.filter((x) => x.done);
+    setLog((l) => {
+      const list = l.exercises.map((e, i) => ({ ...e, plan: e.plan ?? session.mainBlock[i] }));
+      if (kept.length) list.splice(current, 1, { ...list[current], sets: kept }, fresh);
+      else list.splice(current, 1, fresh);
+      return { ...l, exercises: list };
+    });
+    if (kept.length) setCurrent(current + 1);
+    setSwap(null);
+    setToast(`${next.name} ✓`);
+    setTimeout(() => setToast(null), 1200);
   }
 
   function addSet() {
@@ -564,8 +593,54 @@ export function LiveSession(props: Props) {
             </ol>
           )}
 
+          {swap && cur >= 0 && (
+            <div className="live-swap" role="dialog" aria-label={`Remplacer ${ex.name}`}>
+              <p className="g-kicker gold">Remplacer {ex.name}</p>
+              <div className="live-swap-why" role="radiogroup" aria-label="Pourquoi ?">
+                {SWAP_REASONS.map((r) => (
+                  <button key={r.key} role="radio" aria-checked={swap === r.key} className={swap === r.key ? "on" : ""} onClick={() => setSwap(r.key)}>
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+              {(() => {
+                const opts = swapOptions(
+                  { exerciseId: ex.exerciseId, slot: plan?.slot },
+                  props.equipment,
+                  props.level,
+                  props.avoid ?? null,
+                  swap,
+                  log.exercises.map((e) => e.exerciseId),
+                );
+                return opts.length ? (
+                  <ul className="live-swap-list">
+                    {opts.map((o) => (
+                      <li key={o.exercise.id}>
+                        <button onClick={() => replaceWith(o.exercise)}>
+                          <b>{o.exercise.name}</b>
+                          <small>
+                            {o.tag} · {o.gear}
+                          </small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="g-muted">Pas d&apos;autre exercice sûr avec ton matériel pour ce muscle. Tu peux passer l&apos;exercice.</p>
+                );
+              })()}
+              {swap === "pain" && (
+                <p className="g-muted live-swap-note">Si la douleur est vive ou revient, arrête l&apos;exercice plutôt que de le remplacer.</p>
+              )}
+              <button className="live-quit" onClick={() => setSwap(null)}>
+                Garder {ex.name}
+              </button>
+            </div>
+          )}
+
           <div className="live-tools">
             <button onClick={addSet}>+1 série</button>
+            {cur >= 0 && !swap && <button onClick={() => setSwap("prefer")}>Remplacer</button>}
             {current < log.exercises.length - 1 && <button onClick={() => setCurrent(current + 1)}>Passer l&apos;exercice</button>}
           </div>
         </article>

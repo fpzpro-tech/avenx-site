@@ -24,6 +24,8 @@ export type AthleteSnapshot = {
   gender: "male" | "female" | null;
   /** Âge déclaré (facultatif). */
   age: number | null;
+  /** Gêne libre du bilan (user_metadata.avenx_health), brute : à lire avec readHealth. */
+  healthRaw: unknown;
 };
 
 /** Lit le profil de l'athlète connecté (tables partagées avec l'app native). */
@@ -66,6 +68,7 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
     gym: parseGym(user.user_metadata?.avenx_gym),
     gender: prof.data?.gender === "male" || prof.data?.gender === "female" ? prof.data.gender : null,
     age: typeof prof.data?.age === "number" ? prof.data.age : null,
+    healthRaw: user.user_metadata?.avenx_health ?? null,
   };
 });
 

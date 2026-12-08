@@ -1297,15 +1297,12 @@ a, button { touch-action: manipulation; }
 :root { --or: linear-gradient(180deg, #fff4c8 0%, #f5d76e 38%, #d4af37 62%, #9a7414 100%); }
 .prem-name { background: var(--or); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 6px rgba(245,215,110,.35)); }
 .athlete-pic.prem { box-shadow: 0 0 0 2px #f5d76e, 0 0 0 4px rgba(154,116,20,.55), 0 0 20px rgba(245,215,110,.55); }
-.athlete-head .athlete-pic.prem::after, .athlete-pic.big.prem::after { content: "★"; position: absolute; left: -2px; bottom: -2px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--or); color: #2a1d02; font: 700 11px/1 var(--body, system-ui); box-shadow: 0 0 0 2px #0c0919, 0 0 10px rgba(245,215,110,.6); }
 .athlete-pic.big.prem { position: relative; overflow: visible; }
 .athlete-pic.big.prem img { border-radius: 50%; }
 .newcomers-faces .athlete-pic.prem { box-shadow: 0 0 0 2px #f5d76e, 0 0 12px rgba(245,215,110,.5); }
 .fr-av.prem { border: 2px solid #f5d76e; color: #f5d76e; background: rgba(212,175,55,.1); }
 .hud-photo.prem { border: 2px solid #f5d76e; }
 .pp-public.prem { border: 2px solid #f5d76e; box-shadow: 0 0 26px -6px rgba(245,215,110,.8); }
-.prem-tag { --rank: #f5d76e; }
 .board li.prem-row .board-name { font-weight: 700; }
 .board-name .prem-name, .hall li .prem-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-frame.prem { border: 2px solid #f5d76e; box-shadow: 0 0 26px -6px rgba(245,215,110,.8); }
-.locker-id .prem-tag, .athlete-hero .prem-tag { margin-top: 6px; }

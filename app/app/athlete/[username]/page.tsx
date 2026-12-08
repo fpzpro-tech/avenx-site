@@ -53,7 +53,6 @@ export default async function AthletePage({ params }: Props) {
             {p.rank.name} · Niv. {p.level}
           </span>
           <h1 className={gold ? "prem-name" : undefined}>{row.username}</h1>
-          {gold && <span className="g-tag prem-tag">★ Membre Premium</span>}
           <span className="g-mono g-muted">
             {nf.format(row.total_xp ?? 0)} XP{since ? ` · membre depuis ${since}` : ""}
           </span>

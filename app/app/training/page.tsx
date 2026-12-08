@@ -96,7 +96,7 @@ export default async function TrainingPage() {
 
       {premium ? (
         <>
-          <Link href="/app/training/coach" className="g-panel pad fig-cta rise">
+          <Link href="/app/training/coach" prefetch className="g-panel pad fig-cta rise">
             <span>
               <span className="g-kicker gold">Bilan de la semaine &amp; coach</span>
               <b>Ton score hebdo, ce que le coach retient, et ses réponses à tes questions</b>
@@ -104,7 +104,7 @@ export default async function TrainingPage() {
             <span aria-hidden>›</span>
           </Link>
 
-          <Link href="/app/training/figures" className="g-panel pad fig-cta rise">
+          <Link href="/app/training/figures" prefetch className="g-panel pad fig-cta rise">
             <span>
               <span className="g-kicker gold">Figures &amp; compétences</span>
               <b>Human flag, planche, muscle-up, front lever…</b>

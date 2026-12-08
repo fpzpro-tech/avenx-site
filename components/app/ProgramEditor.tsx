@@ -336,6 +336,8 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
         </Link>
       )}
 
+      {/* Bilan, Calendrier, Coach, Figures, Arsenal : écrans préchargés en entier dès l'affichage de Training,
+          pour qu'ils s'ouvrent instantanément (gardés 5 min ; une fin de séance ou un enregistrement les rafraîchit). */}
       <div className="gm-actions">
         {canEdit && !editing && s && (
           <button className="g-btn ghost" onClick={() => setEditing(true)}>
@@ -371,31 +373,31 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
           </button>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href={lock("/app/training/bilan", "bilan")}>
+          <Link className="g-btn ghost" prefetch={premium ? true : "auto"} href={lock("/app/training/bilan", "bilan")}>
             Bilan
             {star}
           </Link>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href={lock("/app/training/calendrier", "calendar")}>
+          <Link className="g-btn ghost" prefetch={premium ? true : "auto"} href={lock("/app/training/calendrier", "calendar")}>
             Calendrier
             {star}
           </Link>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href={lock("/app/training/coach", "coach")}>
+          <Link className="g-btn ghost" prefetch={premium ? true : "auto"} href={lock("/app/training/coach", "coach")}>
             Coach
             {star}
           </Link>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href={lock("/app/training/figures", "figures")}>
+          <Link className="g-btn ghost" prefetch={premium ? true : "auto"} href={lock("/app/training/figures", "figures")}>
             Figures
             {star}
           </Link>
         )}
         {!editing && (
-          <Link className="g-btn ghost" href="/app/training/arsenal">
+          <Link className="g-btn ghost" prefetch href="/app/training/arsenal">
             Arsenal
           </Link>
         )}

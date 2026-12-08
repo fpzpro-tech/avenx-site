@@ -37,7 +37,6 @@ export default async function PublicProfilePage({ params }: Props) {
               {p.rank.name} · Niv. {p.level}
             </span>
             <h1 className={card.premium ? "prem-name" : undefined}>{card.username}</h1>
-            {card.premium && <span className="g-tag prem-tag">★ Membre Premium</span>}
             <span className="g-mono g-muted">{nf.format(card.total_xp)} XP</span>
           </div>
           <div className="locker-emblem">

@@ -62,7 +62,6 @@ export default async function ProfilPage() {
             {p.rank.name} · Niv. {p.level}
           </span>
           <h1 className={gold ? "prem-name" : undefined}>{a.username}</h1>
-          {gold && <span className="g-tag prem-tag">★ Membre Premium</span>}
           <div style={{ width: 170 }}>
             <Bar ratio={p.ratio} label="Progression vers le niveau suivant" />
           </div>

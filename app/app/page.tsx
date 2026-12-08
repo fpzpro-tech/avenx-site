@@ -12,29 +12,28 @@ import { getCoachToday, getPersoToday, parisWeek, parisTodayLabel } from "@/lib/
 import { CUSTOM_KEY, parseCustom } from "@/lib/training/session";
 import { getCareer, getMissions } from "@/lib/game/competition";
 import { getAthlete } from "@/lib/game/profile";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
 export default async function AccueilPage() {
-  const a = (await getAthlete())!;
+  const [a, supabase, user] = await Promise.all([getAthlete().then((x) => x!), createClient(), getAuthUser()]);
   const p = a.progress;
   const first = a.workoutsCompleted === 0;
-  const supabase = await createClient();
-  const [missions, active, newcomers] = await Promise.all([
+  // Séances perso : c'est l'une d'elles qui devient la séance du jour (la suivante de la dernière faite).
+  const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
+  // Toutes les lectures de l'accueil partent en même temps.
+  const [missions, active, newcomers, coachToday, persoToday] = await Promise.all([
     getCareer(supabase, a.userId).then((c) => getMissions(supabase, c)),
     getActiveAthletes(supabase, a.userId),
     a.gym ? getGymNewcomers(supabase, { limit: 4 }) : Promise.resolve(null),
+    custom.length ? getCoachToday(supabase, a.userId) : Promise.resolve(null),
+    custom.length ? getPersoToday(supabase, a.userId, custom) : Promise.resolve(null),
   ]);
 
-  // Séances perso : c'est l'une d'elles qui devient la séance du jour (la suivante de la dernière faite).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
   let today: { items: TodayItem[]; start: number; coach: CoachItem | null } | null = null;
-  if (custom.length) {
-    const c = await getCoachToday(supabase, a.userId);
+  if (persoToday) {
+    const c = coachToday;
     const coach: CoachItem | null = c
       ? {
           name: c.session.focus,
@@ -49,7 +48,7 @@ export default async function AccueilPage() {
           href: c.href,
         }
       : null;
-    today = { coach, ...(await getPersoToday(supabase, a.userId, custom)) };
+    today = { coach, ...persoToday };
   }
 
   return (

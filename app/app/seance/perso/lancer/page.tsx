@@ -5,7 +5,7 @@ import { getPremium } from "@/lib/premium/access";
 import { parisTodayLabel } from "@/lib/training/today";
 import { oneRm, type PreviousBest } from "@/lib/training/live";
 import { CUSTOM_KEY, customToSession, parseCustom } from "@/lib/training/session";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { swapAvoid } from "@/lib/training/swap";
 
 export const metadata = { title: "Séance en cours" };
@@ -14,11 +14,7 @@ type Compact = { id: string; s: [number | null, number][] };
 
 export default async function LancerPersoPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const { t } = await searchParams;
-  const a = (await getAthlete())!;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [a, supabase, user] = await Promise.all([getAthlete().then((x) => x!), createClient(), getAuthUser()]);
   const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).find((c) => c.id === t);
   if (!custom || custom.items.length === 0) redirect("/app/seance/perso");
 

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { progressFromXp } from "./levels";
 
 export type TrainingLocation = "gym" | "street_workout" | "home" | "mixed";
@@ -30,10 +30,7 @@ export type AthleteSnapshot = {
 
 /** Lit le profil de l'athlète connecté (tables partagées avec l'app native). */
 export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnapshot | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [supabase, user] = await Promise.all([createClient(), getAuthUser()]);
   if (!user) return null;
 
   const [pub, prof, prog] = await Promise.all([

@@ -17,10 +17,14 @@ export const metadata: Metadata = { title: "AVENX", robots: { index: false } };
 const nf = new Intl.NumberFormat("fr-FR");
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const a = await getAthlete();
+  // Profil, pastille des réactions et statut Premium lus en même temps.
+  const [a, unseen, premium] = await Promise.all([
+    getAthlete(),
+    createClient().then(getUnseenReactions).catch(() => 0),
+    getPremium(),
+  ]);
   if (!a) redirect("/connexion");
   if (!a.username) redirect("/bienvenue");
-  const [unseen, premium] = await Promise.all([getUnseenReactions(await createClient()), getPremium()]);
   const gold = premium.premium && premium.source !== "beta";
   const p = a.progress;
 

@@ -1,7 +1,7 @@
 import { SessionBuilder } from "@/components/app/SessionBuilder";
 import { getAthlete } from "@/lib/game/profile";
 import { CUSTOM_KEY, parseCustom } from "@/lib/training/session";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/supabase/server";
 
 export const metadata = { title: "Mes séances" };
 
@@ -9,10 +9,7 @@ type Props = { searchParams: Promise<{ t?: string; nouvelle?: string }> };
 
 export default async function PersoPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const a = (await getAthlete())!;
-  const {
-    data: { user },
-  } = await (await createClient()).auth.getUser();
+  const [a, user] = await Promise.all([getAthlete().then((x) => x!), getAuthUser()]);
   const sessions = parseCustom(user?.user_metadata?.[CUSTOM_KEY]);
   return (
     <main className="screen">

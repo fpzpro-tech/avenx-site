@@ -14,20 +14,18 @@ export const metadata = { title: "Séance en cours" };
 type Compact = { id: string; n?: string; s: [number | null, number][] };
 
 export default async function SeancePage({ searchParams }: { searchParams: Promise<{ p?: string; s?: string }> }) {
-  const { p, s } = await searchParams;
-  const a = (await getAthlete())!;
+  const premiumP = getPremium();
+  const [{ p, s }, a] = await Promise.all([searchParams, getAthlete().then((x) => x!)]);
   const supabase = await createClient();
 
   let query = supabase.from("ai_weekly_programs").select("id, program_json").eq("user_id", a.userId);
   query = p
     ? query.eq("id", p)
     : query.order("week_number", { ascending: false }).order("generated_at", { ascending: false });
-  const { data: program } = await query.limit(1).maybeSingle();
-  const parsed = program ? readProgram(program.program_json) : null;
-  if (!program || !parsed?.sessions.length) redirect("/app/training");
-
-  // Dernières séances (records, prochaine séance) et zones sensibles du bilan (pour remplacer un exercice).
-  const [{ data: history }, { data: profileRow }] = await Promise.all([
+  // Programme, dernières séances (records, prochaine séance) et zones sensibles du bilan
+  // (pour remplacer un exercice) lus en même temps.
+  const [{ data: program }, { data: history }, { data: profileRow }] = await Promise.all([
+    query.limit(1).maybeSingle(),
     supabase
       .from("xp_events")
       .select("metadata, created_at")
@@ -37,6 +35,8 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
       .limit(40),
     supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle(),
   ]);
+  const parsed = program ? readProgram(program.program_json) : null;
+  if (!program || !parsed?.sessions.length) redirect("/app/training");
 
   const previous: PreviousBest = {};
   let lastSession: { id: string | null; today: boolean } = { id: null, today: false };
@@ -71,7 +71,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
         equipment={a.equipment}
         level={a.level}
         avoid={avoid}
-        premium={(await getPremium()).premium}
+        premium={(await premiumP).premium}
         today={parisTodayLabel()}
       />
     </main>

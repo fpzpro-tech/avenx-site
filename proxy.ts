@@ -21,10 +21,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Rafraîchit la session et lit l'utilisateur (vérifié par Supabase).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Rafraîchit la session si besoin et vérifie le jeton. getClaims() le vérifie sur place quand le projet
+  // signe ses jetons avec des clés asymétriques (pas d'aller-retour vers Supabase à chaque écran) ;
+  // sinon il retombe tout seul sur getUser(). Les pages relisent l'utilisateur complet de leur côté.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ?? null;
 
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));

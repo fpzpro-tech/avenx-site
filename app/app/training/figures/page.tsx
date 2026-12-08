@@ -23,7 +23,8 @@ const CATEGORY_LABEL: Record<SkillTreeCategory, string> = {
 const num = (v: string) => Math.max(0, Math.round(Number(v) || 0));
 
 export default async function FiguresPage({ searchParams }: Props) {
-  if (!(await getPremium()).premium) {
+  const [{ premium }, a, sp] = await Promise.all([getPremium(), getAthlete().then((x) => x!), searchParams]);
+  if (!premium) {
     return (
       <main className="screen">
         <div className="screen-title rise">
@@ -33,8 +34,7 @@ export default async function FiguresPage({ searchParams }: Props) {
       </main>
     );
   }
-  const tree = (await searchParams).vue === "arbre";
-  const a = (await getAthlete())!;
+  const tree = sp.vue === "arbre";
   const supabase = await createClient();
   const { data: row } = await supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle();
   const values = row ? fromProfileRow(row) : null;

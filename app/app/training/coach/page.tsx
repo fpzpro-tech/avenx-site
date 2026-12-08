@@ -15,7 +15,8 @@ const fmtDay = (key: string) =>
   new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${key}T12:00:00Z`));
 
 export default async function CoachPage({ searchParams }: Props) {
-  if (!(await getPremium()).premium) {
+  const [{ premium }, a, sp] = await Promise.all([getPremium(), getAthlete().then((x) => x!), searchParams]);
+  if (!premium) {
     return (
       <main className="screen">
         <div className="screen-title rise">
@@ -25,10 +26,8 @@ export default async function CoachPage({ searchParams }: Props) {
       </main>
     );
   }
-  const sp = await searchParams;
   const chat = sp.vue === "chat";
   const weeksAgo = sp.s === "prev" ? 1 : 0;
-  const a = (await getAthlete())!;
   const supabase = await createClient();
   const [{ data: row }, { data: prog }, { data: fbs }] = await Promise.all([
     supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle(),

@@ -19,7 +19,8 @@ const STATUS: Record<DayStatus, { label: string; tone: string }> = {
 const fmt = (k: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${k}T12:00:00Z`));
 
 export default async function CalendrierPage({ searchParams }: Props) {
-  if (!(await getPremium()).premium) {
+  const [{ premium }, a, sp] = await Promise.all([getPremium(), getAthlete().then((x) => x!), searchParams]);
+  if (!premium) {
     return (
       <main className="screen">
         <div className="screen-title rise">
@@ -29,8 +30,7 @@ export default async function CalendrierPage({ searchParams }: Props) {
       </main>
     );
   }
-  const w = Math.max(-12, Math.min(4, Math.trunc(Number((await searchParams).w) || 0)));
-  const a = (await getAthlete())!;
+  const w = Math.max(-12, Math.min(4, Math.trunc(Number(sp.w) || 0)));
   const week = await loadCalendarWeek(await createClient(), a, w);
   const href = (n: number) => (n === 0 ? "/app/training/calendrier" : `/app/training/calendrier?w=${n}`);
   const planned = week.days.filter((d) => d.status !== "rest" && d.status !== "extra").length;

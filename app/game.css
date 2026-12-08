@@ -978,6 +978,20 @@ a, button { touch-action: manipulation; }
 .live-tempo { margin: 0; font-size: 12px; color: var(--muted); }
 .live-tools { flex-wrap: wrap; }
 
+/* Remplacer un exercice pendant la séance */
+.live-swap { display: grid; gap: 10px; padding: 12px; border: 1px solid rgba(245,215,110,.25); background: rgba(245,215,110,.04); }
+.live-swap .g-kicker { margin: 0; }
+.live-swap-why { display: flex; flex-wrap: wrap; gap: 6px; }
+.live-swap-why button { border: 1px solid var(--line); background: transparent; color: var(--muted); padding: 6px 10px; font: 600 11.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; cursor: pointer; }
+.live-swap-why button.on { border-color: var(--gold-2); color: var(--gold-2); }
+.live-swap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.live-swap-list button { width: 100%; display: grid; gap: 2px; text-align: left; padding: 11px 12px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--fg); cursor: pointer; }
+.live-swap-list button:hover, .live-swap-list button:focus-visible { border-color: var(--violet-3); }
+.live-swap-list b { font-weight: 500; font-size: 14.5px; }
+.live-swap-list small { color: var(--dim); font-size: 12px; }
+.live-swap-note { margin: 0; font-size: 12.5px; }
+.live-swap .live-quit { justify-self: center; }
+
 /* ── Mes séances (perso) ── */
 .sb { display: grid; gap: 14px; }
 .sb-intro { display: grid; gap: 10px; }
@@ -1297,15 +1311,12 @@ a, button { touch-action: manipulation; }
 :root { --or: linear-gradient(180deg, #fff4c8 0%, #f5d76e 38%, #d4af37 62%, #9a7414 100%); }
 .prem-name { background: var(--or); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 6px rgba(245,215,110,.35)); }
 .athlete-pic.prem { box-shadow: 0 0 0 2px #f5d76e, 0 0 0 4px rgba(154,116,20,.55), 0 0 20px rgba(245,215,110,.55); }
-.athlete-head .athlete-pic.prem::after, .athlete-pic.big.prem::after { content: "★"; position: absolute; left: -2px; bottom: -2px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: var(--or); color: #2a1d02; font: 700 11px/1 var(--body, system-ui); box-shadow: 0 0 0 2px #0c0919, 0 0 10px rgba(245,215,110,.6); }
 .athlete-pic.big.prem { position: relative; overflow: visible; }
 .athlete-pic.big.prem img { border-radius: 50%; }
 .newcomers-faces .athlete-pic.prem { box-shadow: 0 0 0 2px #f5d76e, 0 0 12px rgba(245,215,110,.5); }
 .fr-av.prem { border: 2px solid #f5d76e; color: #f5d76e; background: rgba(212,175,55,.1); }
 .hud-photo.prem { border: 2px solid #f5d76e; }
 .pp-public.prem { border: 2px solid #f5d76e; box-shadow: 0 0 26px -6px rgba(245,215,110,.8); }
-.prem-tag { --rank: #f5d76e; }
 .board li.prem-row .board-name { font-weight: 700; }
 .board-name .prem-name, .hall li .prem-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-frame.prem { border: 2px solid #f5d76e; box-shadow: 0 0 26px -6px rgba(245,215,110,.8); }
-.locker-id .prem-tag, .athlete-hero .prem-tag { margin-top: 6px; }

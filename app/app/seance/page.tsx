@@ -7,6 +7,7 @@ import { chooseSessionIndex, parisTodayLabel } from "@/lib/training/today";
 import { parisDate } from "@/lib/game/competition";
 import { oneRm, type PreviousBest } from "@/lib/training/live";
 import { createClient } from "@/lib/supabase/server";
+import { swapAvoid } from "@/lib/training/swap";
 
 export const metadata = { title: "Séance en cours" };
 
@@ -21,8 +22,9 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
   query = p
     ? query.eq("id", p)
     : query.order("week_number", { ascending: false }).order("generated_at", { ascending: false });
-  // Programme et dernières séances (records par exercice, prochaine séance) lus en même temps.
-  const [{ data: program }, { data: history }] = await Promise.all([
+  // Programme, dernières séances (records, prochaine séance) et zones sensibles du bilan
+  // (pour remplacer un exercice) lus en même temps.
+  const [{ data: program }, { data: history }, { data: profileRow }] = await Promise.all([
     query.limit(1).maybeSingle(),
     supabase
       .from("xp_events")
@@ -31,6 +33,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
       .eq("source", "workout_completed")
       .order("created_at", { ascending: false })
       .limit(40),
+    supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle(),
   ]);
   const parsed = program ? readProgram(program.program_json) : null;
   if (!program || !parsed?.sessions.length) redirect("/app/training");
@@ -51,6 +54,8 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
     }
   }
 
+  const avoid = swapAvoid(profileRow, a.healthRaw, program.program_json);
+
   const sessions = parsed.sessions;
   let index = s ? sessions.findIndex((x) => x.sessionId === s) : -1;
   if (index < 0) index = chooseSessionIndex(sessions, lastSession);
@@ -65,6 +70,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
         previous={previous}
         equipment={a.equipment}
         level={a.level}
+        avoid={avoid}
         premium={(await premiumP).premium}
         today={parisTodayLabel()}
       />

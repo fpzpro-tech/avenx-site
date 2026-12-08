@@ -6,6 +6,7 @@ import { parisTodayLabel } from "@/lib/training/today";
 import { oneRm, type PreviousBest } from "@/lib/training/live";
 import { CUSTOM_KEY, customToSession, parseCustom } from "@/lib/training/session";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
+import { swapAvoid } from "@/lib/training/swap";
 
 export const metadata = { title: "Séance en cours" };
 
@@ -17,13 +18,16 @@ export default async function LancerPersoPage({ searchParams }: { searchParams: 
   const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).find((c) => c.id === t);
   if (!custom || custom.items.length === 0) redirect("/app/seance/perso");
 
-  const { data: history } = await supabase
-    .from("xp_events")
-    .select("metadata, created_at")
-    .eq("user_id", a.userId)
-    .eq("source", "workout_completed")
-    .order("created_at", { ascending: false })
-    .limit(40);
+  const [{ data: history }, { data: profileRow }] = await Promise.all([
+    supabase
+      .from("xp_events")
+      .select("metadata, created_at")
+      .eq("user_id", a.userId)
+      .eq("source", "workout_completed")
+      .order("created_at", { ascending: false })
+      .limit(40),
+    supabase.from("user_profile").select("*").eq("user_id", a.userId).maybeSingle(),
+  ]);
   const previous: PreviousBest = {};
   for (const row of history ?? []) {
     const m = (row.metadata ?? {}) as { log?: Compact[]; performed_date?: string };
@@ -46,6 +50,7 @@ export default async function LancerPersoPage({ searchParams }: { searchParams: 
         previous={previous}
         equipment={a.equipment}
         level={a.level}
+        avoid={swapAvoid(profileRow, a.healthRaw)}
         premium={(await getPremium()).premium}
         today={parisTodayLabel()}
       />

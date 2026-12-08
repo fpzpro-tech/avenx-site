@@ -4,6 +4,7 @@ import { FollowButton } from "@/components/app/FollowButton";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { progressFromXp } from "@/lib/game/levels";
 import { getAthlete } from "@/lib/game/profile";
+import { getPremiumMembers, prem } from "@/lib/premium/members";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ username: string }> };
@@ -24,10 +25,12 @@ export default async function AthletePage({ params }: Props) {
   if (!row?.username) notFound();
   if (row.user_id === me.userId) redirect("/app/profil");
 
-  const [{ data: f }, { data: blk }] = await Promise.all([
+  const [{ data: f }, { data: blk }, members] = await Promise.all([
     supabase.from("user_follows").select("id").eq("follower_id", me.userId).eq("following_id", row.user_id).maybeSingle(),
     supabase.rpc("avenx_list_my_blocked_users"),
+    getPremiumMembers(supabase, { ids: [row.user_id] }),
   ]);
+  const gold = members.ids.has(row.user_id);
   if ((Array.isArray(blk) ? blk : []).some((b: { user_id: string }) => b.user_id === row.user_id)) notFound();
   const p = progressFromXp(row.total_xp ?? 0);
   const since = row.created_at
@@ -37,7 +40,7 @@ export default async function AthletePage({ params }: Props) {
   return (
     <main className="screen">
       <section className="g-panel pad athlete-hero rise" style={{ ["--rank" as string]: p.rank.color }}>
-        <span className="athlete-pic big">
+        <span className={prem("athlete-pic big", gold)}>
           {row.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={row.avatar_url} alt={`Photo de ${row.username}`} />
@@ -49,7 +52,8 @@ export default async function AthletePage({ params }: Props) {
           <span className="g-tag" style={{ ["--rank" as string]: p.rank.color }}>
             {p.rank.name} · Niv. {p.level}
           </span>
-          <h1>{row.username}</h1>
+          <h1 className={gold ? "prem-name" : undefined}>{row.username}</h1>
+          {gold && <span className="g-tag prem-tag">★ Membre Premium</span>}
           <span className="g-mono g-muted">
             {nf.format(row.total_xp ?? 0)} XP{since ? ` · membre depuis ${since}` : ""}
           </span>

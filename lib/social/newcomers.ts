@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { progressFromXp } from "@/lib/game/levels";
+import { getPremiumMembers } from "@/lib/premium/members";
 import { agoLabel, getLatestActivity, type Activity } from "@/lib/social/reactions";
 
 export type Newcomer = {
@@ -14,6 +15,7 @@ export type Newcomer = {
   newAccount: boolean;
   following: boolean;
   activity: Activity | null;
+  premium: boolean;
 };
 
 export type GymNewcomers = { count: number; days: number; people: Newcomer[] };
@@ -34,7 +36,11 @@ export async function getGymNewcomers(
     entries?: { user_id: string; username: string; avatar_url: string | null; total_xp: number; joined_at: string; new_account: boolean; following: boolean }[];
   } | null;
   if (error || !d || !Array.isArray(d.entries)) return { count: 0, days: 14, people: [] };
-  const acts = withActivity ? await getLatestActivity(supabase, d.entries.map((e) => e.user_id)) : new Map<string, Activity>();
+  const ids = d.entries.map((e) => e.user_id);
+  const [acts, prem] = await Promise.all([
+    withActivity ? getLatestActivity(supabase, ids) : Promise.resolve(new Map<string, Activity>()),
+    getPremiumMembers(supabase, { ids }),
+  ]);
   return {
     count: d.count ?? d.entries.length,
     days: d.days ?? 14,
@@ -51,6 +57,7 @@ export async function getGymNewcomers(
         newAccount: !!e.new_account,
         following: !!e.following,
         activity: acts.get(e.user_id) ?? null,
+        premium: prem.ids.has(e.user_id),
       };
     }),
   };

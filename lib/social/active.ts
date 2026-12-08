@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { progressFromXp } from "@/lib/game/levels";
+import { getPremiumMembers } from "@/lib/premium/members";
 import { getLatestActivity, type Activity } from "@/lib/social/reactions";
 
 export type ActiveAthlete = {
@@ -13,6 +14,7 @@ export type ActiveAthlete = {
   sessions: number;
   lastActive: string | null;
   activity: Activity | null;
+  premium: boolean;
 };
 
 /**
@@ -35,7 +37,8 @@ export async function getActiveAthletes(supabase: SupabaseClient, selfId: string
   const rows = (pub.data ?? [])
     .filter((r) => !blocked.has(r.user_id) && !r.hide_leaderboard_activity && String(r.username ?? "").trim())
     .slice(0, limit);
-  const acts = await getLatestActivity(supabase, rows.map((r) => r.user_id));
+  const ids = rows.map((r) => r.user_id);
+  const [acts, prem] = await Promise.all([getLatestActivity(supabase, ids), getPremiumMembers(supabase, { ids })]);
   return rows.map((r) => {
       const p = progressFromXp(r.total_xp ?? 0);
       return {
@@ -49,6 +52,7 @@ export async function getActiveAthletes(supabase: SupabaseClient, selfId: string
         sessions: r.sessions_count ?? 0,
         lastActive: r.updated_at ?? null,
         activity: acts.get(r.user_id) ?? null,
+        premium: prem.ids.has(r.user_id),
       };
     });
 }

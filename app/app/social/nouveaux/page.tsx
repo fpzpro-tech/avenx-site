@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FollowButton } from "@/components/app/FollowButton";
 import { Reactions } from "@/components/app/Reactions";
 import { getAthlete } from "@/lib/game/profile";
+import { prem } from "@/lib/premium/members";
 import { getGymNewcomers, joinedLabel } from "@/lib/social/newcomers";
 import { createClient } from "@/lib/supabase/server";
 
@@ -47,7 +48,7 @@ export default async function NewcomersPage() {
             {people.map((p) => (
               <li key={p.id} className="g-panel athlete-card" style={{ ["--rank" as string]: p.rank.color }}>
                 <Link href={`/app/athlete/${encodeURIComponent(p.username)}`} className="athlete-head">
-                  <span className="athlete-pic">
+                  <span className={prem("athlete-pic", p.premium)}>
                     {p.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.avatarUrl} alt="" loading="lazy" />
@@ -55,7 +56,7 @@ export default async function NewcomersPage() {
                       <span aria-hidden>{p.username.slice(0, 1).toUpperCase()}</span>
                     )}
                   </span>
-                  <b>{p.username}</b>
+                  <b className={p.premium ? "prem-name" : undefined}>{p.username}</b>
                   <small className="g-mono">
                     {p.rank.name} · Niv. {p.level} · {nf.format(p.xp)} XP
                   </small>

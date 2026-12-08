@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getPremiumMembers } from "@/lib/premium/members";
 
 /**
  * Amis, fil et sécurité, sur les mêmes tables et fonctions que l'app iPhone :
@@ -16,10 +17,12 @@ export type Athlete = {
   sessions: number;
   updatedAt: string | null;
   isPublic: boolean;
+  /** Membre Premium : contour et pseudo dorés. */
+  premium: boolean;
 };
 
 export type Blocked = { id: string; name: string; blockedAt: string | null };
-export type RankRow = { rank: number; name: string; score: number; self: boolean; id: string };
+export type RankRow = { rank: number; name: string; score: number; self: boolean; id: string; premium: boolean };
 
 export type FriendsData = {
   following: Athlete[];
@@ -53,12 +56,13 @@ export async function athletesByIds(supabase: SupabaseClient, ids: string[]): Pr
   const out = new Map<string, Athlete>();
   const uniq = [...new Set(ids.filter(Boolean))];
   if (!uniq.length) return out;
-  const [pub, cs] = await Promise.all([
+  const [pub, cs, prem] = await Promise.all([
     supabase
       .from("public_profiles")
       .select("user_id, username, avatar_url, total_xp, current_streak, sessions_count, updated_at, is_public")
       .in("user_id", uniq),
     supabase.from("contributor_scores").select("user_id, display_name").in("user_id", uniq),
+    getPremiumMembers(supabase, { ids: uniq }),
   ]);
   const names = new Map<string, string>();
   for (const r of (cs.data ?? []) as { user_id: string; display_name: string | null }[]) {
@@ -77,6 +81,7 @@ export async function athletesByIds(supabase: SupabaseClient, ids: string[]): Pr
       sessions: r?.sessions_count ?? 0,
       updatedAt: r?.updated_at ?? null,
       isPublic: Boolean(r?.is_public),
+      premium: prem.ids.has(id),
     });
   }
   return out;
@@ -97,15 +102,18 @@ export async function getFriendsData(supabase: SupabaseClient, userId: string): 
   const blockedIds = new Set(blocked.map((b) => b.id));
   const followingIds = ((fing.data ?? []) as { following_id: string }[]).map((r) => r.following_id).filter((id) => !blockedIds.has(id));
   const followerIds = ((fers.data ?? []) as { follower_id: string }[]).map((r) => r.follower_id).filter((id) => !blockedIds.has(id));
-  const people = await athletesByIds(supabase, [...followingIds, ...followerIds]);
   const entries = (lb.data as { entries?: { rank: number; display_label: string; score: number; is_self: boolean; profile_id: string }[] } | null)?.entries ?? [];
+  const [people, prem] = await Promise.all([
+    athletesByIds(supabase, [...followingIds, ...followerIds]),
+    getPremiumMembers(supabase, { ids: entries.map((e) => e.profile_id) }),
+  ]);
   return {
     following: followingIds.map((id) => people.get(id)!).filter(Boolean),
     followers: followerIds.map((id) => people.get(id)!).filter(Boolean),
     blocked,
     week: entries
       .filter((e) => !blockedIds.has(e.profile_id))
-      .map((e) => ({ rank: e.rank, name: e.display_label, score: e.score, self: e.is_self, id: e.profile_id })),
+      .map((e) => ({ rank: e.rank, name: e.display_label, score: e.score, self: e.is_self, id: e.profile_id, premium: prem.ids.has(e.profile_id) })),
   };
 }
 

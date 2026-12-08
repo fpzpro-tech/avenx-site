@@ -6,6 +6,7 @@ import { progressFromXp } from "@/lib/game/levels";
 import { PremiumGate } from "@/components/app/PremiumGate";
 import { getAthlete } from "@/lib/game/profile";
 import { getPremium } from "@/lib/premium/access";
+import { getPremiumMembers, isPremiumName } from "@/lib/premium/members";
 import { createClient } from "@/lib/supabase/server";
 import { ActiveAthletes } from "@/components/app/ActiveAthletes";
 import { getActiveAthletes } from "@/lib/social/active";
@@ -32,14 +33,14 @@ function Crown({ className = "crown" }: { className?: string }) {
   );
 }
 
-function Throne({ title, who, tone }: { title: string; who: BoardEntry | null; tone: "gold" | "pink" }) {
+function Throne({ title, who, tone, gold }: { title: string; who: BoardEntry | null; tone: "gold" | "pink"; gold?: boolean }) {
   return (
     <div className={`g-panel throne ${tone}${who?.is_self ? " me" : ""}`}>
       <Crown />
       <p className="throne-title">{title}</p>
       {who ? (
         <>
-          <p className="throne-who">{who.username}</p>
+          <p className={`throne-who${gold ? " prem-name" : ""}`}>{who.username}</p>
           <p className="throne-score">
             {nf.format(who.score)}
             <small> pts</small>
@@ -72,6 +73,16 @@ export default async function SocialPage() {
     me.gym ? getGymNewcomers(supabase, { limit: 4 }) : Promise.resolve(null),
   ]);
   const rows = france.data ?? [];
+  // Membres Premium à faire ressortir en doré dans les classements (une seule lecture).
+  const gold = await getPremiumMembers(supabase, {
+    ids: rows.map((r) => r.user_id),
+    usernames: [
+      ...(board?.entries ?? []).map((e) => e.username),
+      board?.king?.username,
+      board?.queen?.username,
+      ...(hall ?? []).flatMap((h) => [h.king?.username, h.queen?.username]),
+    ],
+  });
   const left = daysLeftInMonth();
   const self = board?.self ?? null;
 
@@ -144,8 +155,8 @@ export default async function SocialPage() {
               </span>
             </div>
             <div className="thrones">
-              <Throne title="King" who={board?.king ?? null} tone="gold" />
-              <Throne title="Queen" who={board?.queen ?? null} tone="pink" />
+              <Throne title="King" who={board?.king ?? null} tone="gold" gold={isPremiumName(gold, board?.king?.username)} />
+              <Throne title="Queen" who={board?.queen ?? null} tone="pink" gold={isPremiumName(gold, board?.queen?.username)} />
             </div>
           </section>
 
@@ -226,7 +237,7 @@ export default async function SocialPage() {
                           <RankEmblem rank={p.rank} size={32} />
                           <span className="board-name">
                             {crowned && <Crown className={`mini-crown ${r.category === "queen" ? "pink" : "gold"}`} />}
-                            {r.username}
+                            {isPremiumName(gold, r.username) ? <span className="prem-name">{r.username}</span> : r.username}
                           </span>
                           <span className="board-xp">{nf.format(r.score)}</span>
                         </li>
@@ -248,11 +259,11 @@ export default async function SocialPage() {
                         <span className="hall-month">{monthLabel(h.month)}</span>
                         <span>
                           <Crown className="mini-crown gold" />
-                          {h.king?.username ?? "—"}
+                          <span className={isPremiumName(gold, h.king?.username) ? "prem-name" : undefined}>{h.king?.username ?? "—"}</span>
                         </span>
                         <span>
                           <Crown className="mini-crown pink" />
-                          {h.queen?.username ?? "—"}
+                          <span className={isPremiumName(gold, h.queen?.username) ? "prem-name" : undefined}>{h.queen?.username ?? "—"}</span>
                         </span>
                       </li>
                     ))}
@@ -280,7 +291,7 @@ export default async function SocialPage() {
                   <li key={r.user_id} className={`${i === 0 ? "top" : ""}${r.user_id === me.userId ? " me" : ""}`}>
                     <span className="board-pos">{String(i + 1).padStart(2, "0")}</span>
                     <RankEmblem rank={p.rank} size={32} />
-                    <span className="board-name">{r.username}</span>
+                    <span className={`board-name${gold.ids.has(r.user_id) ? " prem-name" : ""}`}>{r.username}</span>
                     <span className="board-xp">{nf.format(r.total_xp ?? 0)}</span>
                   </li>
                 );

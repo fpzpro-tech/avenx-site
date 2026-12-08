@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Reactions } from "@/components/app/Reactions";
 import { activeLabel, type ActiveAthlete } from "@/lib/social/active";
+import { prem } from "@/lib/premium/members";
 import { activityVerb } from "@/lib/social/reactions";
 
 const nf = new Intl.NumberFormat("fr-FR");
@@ -26,7 +27,7 @@ export function ActiveAthletes({ athletes, title = "Athlètes actifs" }: { athle
             <li key={x.id}>
               <div className="g-panel athlete-card" style={{ ["--rank" as string]: x.rank.color }}>
                 <Link href={`/app/athlete/${encodeURIComponent(x.username)}`} className="athlete-head">
-                  <span className="athlete-pic">
+                  <span className={prem("athlete-pic", x.premium)}>
                     {x.avatarUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={x.avatarUrl} alt="" loading="lazy" />
@@ -35,7 +36,7 @@ export function ActiveAthletes({ athletes, title = "Athlètes actifs" }: { athle
                     )}
                     {fresh && <i className="athlete-live" aria-hidden />}
                   </span>
-                  <b>{x.username}</b>
+                  <b className={x.premium ? "prem-name" : undefined}>{x.username}</b>
                   <small className="g-mono">
                     {x.rank.name} · Niv. {x.level}
                   </small>

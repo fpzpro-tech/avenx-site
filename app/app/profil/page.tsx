@@ -28,7 +28,9 @@ export default async function ProfilPage() {
   const a = (await getAthlete())!;
   const p = a.progress;
   const supabase = await createClient();
-  const { premium } = await getPremium();
+  const { premium, source } = await getPremium();
+  // Doré seulement pour un vrai statut Premium (pas l'ouverture provisoire de la bêta).
+  const gold = premium && source !== "beta";
   const [career, hall, prog, admin] = await Promise.all([
     getCareer(supabase, a.userId),
     a.gym ? getHallOfFame(supabase, a.gym.id) : Promise.resolve(null),
@@ -59,7 +61,8 @@ export default async function ProfilPage() {
           <span className="g-tag" style={{ ["--rank" as string]: p.rank.color }}>
             {p.rank.name} · Niv. {p.level}
           </span>
-          <h1>{a.username}</h1>
+          <h1 className={gold ? "prem-name" : undefined}>{a.username}</h1>
+          {gold && <span className="g-tag prem-tag">★ Membre Premium</span>}
           <div style={{ width: 170 }}>
             <Bar ratio={p.ratio} label="Progression vers le niveau suivant" />
           </div>
@@ -68,7 +71,7 @@ export default async function ProfilPage() {
           </span>
         </div>
         <div className="locker-emblem">
-          <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} premium={premium} />
+          <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} premium={premium} gold={gold} />
         </div>
         <AthleteBody rank={p.rank} level={p.level} gender={a.gender} />
       </section>

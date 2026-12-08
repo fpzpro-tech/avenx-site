@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { progressFromXp } from "@/lib/game/levels";
+import { prem } from "@/lib/premium/members";
 import {
   REPORT_REASONS,
   block,
@@ -85,11 +86,17 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
     const on = followingIds.has(a.id);
     return (
       <li key={a.id} className="fr-row">
-        <span className="fr-av" style={{ ["--rank" as string]: p.rank.color }} aria-hidden>
+        <span className={prem("fr-av", a.premium)} style={{ ["--rank" as string]: p.rank.color }} aria-hidden>
           {a.avatarUrl ? <img src={a.avatarUrl} alt="" loading="lazy" /> : a.name.slice(0, 1).toUpperCase()}
         </span>
         <div className="fr-id">
-          {a.username ? <Link href={`/app/athlete/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}
+          {a.username ? (
+            <Link href={`/app/athlete/${encodeURIComponent(a.username)}`} className={a.premium ? "prem-name" : undefined}>
+              {a.name}
+            </Link>
+          ) : (
+            <b className={a.premium ? "prem-name" : undefined}>{a.name}</b>
+          )}
           <small>{sub ?? `${p.rank.name} · niv. ${p.level} · ${nf.format(a.xp)} XP`}</small>
         </div>
         <button className={`fr-follow${on ? " on" : ""}`} onClick={() => toggleFollow(a)} aria-pressed={on}>
@@ -133,7 +140,7 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
                 {data.week.slice(0, 5).map((r) => (
                   <li key={r.id} className={r.self ? "me" : ""}>
                     <span>{r.rank}</span>
-                    <b>{r.self ? "Toi" : r.name}</b>
+                    <b className={r.premium ? "prem-name" : undefined}>{r.self ? "Toi" : r.name}</b>
                     <em>{nf.format(r.score)} XP</em>
                   </li>
                 ))}
@@ -149,11 +156,17 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
                   return (
                     <li key={a.id} className={`g-panel fr-card rise${a.fresh ? " fresh" : ""}`}>
                       <div className="fr-card-head">
-                        <span className="fr-av" style={{ ["--rank" as string]: p.rank.color }} aria-hidden>
+                        <span className={prem("fr-av", a.premium)} style={{ ["--rank" as string]: p.rank.color }} aria-hidden>
                           {a.avatarUrl ? <img src={a.avatarUrl} alt="" loading="lazy" /> : a.name.slice(0, 1).toUpperCase()}
                         </span>
                         <div className="fr-id">
-                          {a.username ? <Link href={`/app/athlete/${encodeURIComponent(a.username)}`}>{a.name}</Link> : <b>{a.name}</b>}
+                          {a.username ? (
+                            <Link href={`/app/athlete/${encodeURIComponent(a.username)}`} className={a.premium ? "prem-name" : undefined}>
+                              {a.name}
+                            </Link>
+                          ) : (
+                            <b className={a.premium ? "prem-name" : undefined}>{a.name}</b>
+                          )}
                           <small>Actif {a.ago}</small>
                         </div>
                         <span className="g-tag" style={{ ["--rank" as string]: p.rank.color }}>

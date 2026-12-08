@@ -19,12 +19,15 @@ export function ProfilePhoto({
   current,
   rankColor,
   premium = true,
+  gold = false,
 }: {
   userId: string;
   current: string | null;
   rankColor: string;
   /** L'avatar IA est réservé au Premium. */
   premium?: boolean;
+  /** Membre Premium : contour doré. */
+  gold?: boolean;
 }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -154,7 +157,7 @@ export function ProfilePhoto({
     <div className="pp">
       <button
         type="button"
-        className="pp-frame"
+        className={gold ? "pp-frame prem" : "pp-frame"}
         style={{ ["--rank" as string]: rankColor }}
         onClick={() => input.current?.click()}
         aria-label={current ? "Changer ma photo" : "Ajouter ma photo"}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FreshOnShow } from "@/components/app/FreshOnShow";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { chatTime, getChatInbox, type ChatThread } from "@/lib/chat/chat";
 import { progressFromXp } from "@/lib/game/levels";
@@ -10,12 +11,15 @@ export const metadata = { title: "Messages · AVENX" };
 export default async function MessagesPage() {
   const supabase = await createClient();
   const threads = await getChatInbox(supabase);
+  // eslint-disable-next-line react-hooks/purity -- horodatage du rendu serveur, comparé côté client
+  const renderedAt = Date.now();
   const gold = await getPremiumMembers(supabase, { ids: threads.map((t) => t.other.id) });
   const requests = threads.filter((t) => t.status === "request" && !t.iRequested);
   const others = threads.filter((t) => !(t.status === "request" && !t.iRequested));
 
   return (
     <main className="screen">
+      <FreshOnShow renderedAt={renderedAt} />
       <div className="screen-title rise">
         <h1>Messages</h1>
         {requests.length > 0 && <span className="g-tag">{requests.length} demande{requests.length > 1 ? "s" : ""}</span>}

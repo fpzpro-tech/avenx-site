@@ -387,7 +387,7 @@ async function ChatModeration() {
   if (q.error) {
     return (
       <p className="g-panel pad g-muted rise">
-        La messagerie n&apos;est pas encore installée dans la base (migration 20261209100000_avenx_chat.sql à lancer dans le SQL Editor).
+        La messagerie n&apos;est pas encore installée dans la base (migration 20261209110000_avenx_chat.sql à lancer dans le SQL Editor).
       </p>
     );
   }

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Messagerie privée entre athlètes, modérée. Tout passe par les fonctions SQL avenx_chat_*
- * (migration 20261209100000_avenx_chat.sql) : les tables ne sont pas lisibles directement,
+ * (migration 20261209110000_avenx_chat.sql) : les tables ne sont pas lisibles directement,
  * le filtre anti-insultes tourne dans la base et ne peut pas être contourné.
  */
 

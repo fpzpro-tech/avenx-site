@@ -12,6 +12,8 @@ import { computeTrophies, getCareer, getHallOfFame } from "@/lib/game/competitio
 import { computeStats } from "@/lib/game/stats";
 import { readProgram } from "@/lib/training/generate";
 import { IdentityForm } from "@/components/app/IdentityForm";
+import { PartnerEntry } from "@/components/app/PartnerEntry";
+import { getPartnerPending } from "@/lib/social/partners";
 import { isAdmin } from "@/lib/admin";
 import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +33,7 @@ export default async function ProfilPage() {
   const { premium, source } = await getPremium();
   // Doré seulement pour un vrai statut Premium (pas l'ouverture provisoire de la bêta).
   const gold = premium && source !== "beta";
-  const [career, hall, prog, admin] = await Promise.all([
+  const [career, hall, prog, admin, fiche, pending] = await Promise.all([
     getCareer(supabase, a.userId),
     a.gym ? getHallOfFame(supabase, a.gym.id) : Promise.resolve(null),
     supabase
@@ -43,6 +45,8 @@ export default async function ProfilPage() {
       .limit(1)
       .maybeSingle(),
     isAdmin(supabase),
+    supabase.from("partner_profiles").select("visible, adult_confirmed").eq("user_id", a.userId).maybeSingle(),
+    getPartnerPending(supabase),
   ]);
   const sessions = prog.data ? (readProgram(prog.data.program_json)?.sessions.length ?? 0) : 0;
   const trophies = computeTrophies({
@@ -78,6 +82,12 @@ export default async function ProfilPage() {
       <StageTrack level={p.level} />
 
       <InstallAppEntry />
+
+      <PartnerEntry
+        premium={premium}
+        active={Boolean(fiche.data?.visible && fiche.data?.adult_confirmed)}
+        pending={pending ?? 0}
+      />
 
       <IdentityForm userId={a.userId} gender={a.gender} age={a.age} />
 

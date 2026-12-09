@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import { MessageButton } from "@/components/app/MessageButton";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReportSheet } from "@/components/app/FriendsHub";
@@ -228,6 +229,7 @@ export function PartnerHub(props: {
                       {common.length ? `Vos créneaux communs : ${common.map(slotLabel).join(", ")}.` : "Pas encore de créneau commun : comparez vos disponibilités."}
                     </p>
                     <div className="gm-actions">
+                      <MessageButton targetId={r.otherId} className="g-btn gold" />
                       <Link className="g-btn ghost" href="/app/monde">
                         Choisir un spot
                       </Link>
@@ -241,7 +243,7 @@ export function PartnerHub(props: {
             </ul>
           )}
           <p className="g-muted fr-help">
-            Retrouvez-vous dans un lieu public : ta salle ou un spot de la carte. Les sessions collectives d&apos;un spot servent à fixer le rendez-vous.
+            Écrivez-vous depuis « Écrire » pour fixer le créneau, puis retrouvez-vous dans un lieu public : ta salle ou un spot de la carte.
           </p>
         </section>
       )}

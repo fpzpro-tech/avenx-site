@@ -13,6 +13,7 @@ import { getActiveAthletes } from "@/lib/social/active";
 import { getUnseenReactions } from "@/lib/social/reactions";
 import { NewcomersCard } from "@/components/app/NewcomersCard";
 import { getGymNewcomers } from "@/lib/social/newcomers";
+import { getUnreadMessages } from "@/lib/chat/chat";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
@@ -58,7 +59,7 @@ export default async function SocialPage() {
   const { premium } = await getPremium();
   const star = premium ? "" : " ★";
   const supabase = await createClient();
-  const [france, board, hall, active, unseen, newcomers] = await Promise.all([
+  const [france, board, hall, active, unseen, newcomers, unread] = await Promise.all([
     supabase
       .from("public_profiles")
       .select("user_id, username, total_xp")
@@ -71,6 +72,7 @@ export default async function SocialPage() {
     getActiveAthletes(supabase, me.userId),
     getUnseenReactions(supabase),
     me.gym ? getGymNewcomers(supabase, { limit: 4 }) : Promise.resolve(null),
+    getUnreadMessages(supabase),
   ]);
   const rows = france.data ?? [];
   // Membres Premium à faire ressortir en doré dans les classements (une seule lecture).
@@ -105,6 +107,16 @@ export default async function SocialPage() {
             Réactions reçues {unseen > 0 && <span className="react-badge">{unseen > 99 ? "99+" : unseen}</span>}
           </span>
           <b>{unseen > 0 ? "La communauté a réagi à tes séances" : "Les ❤️ 🔥 💪 que la communauté met sur tes séances"}</b>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
+
+      <Link href="/app/social/messages" className="g-panel pad fig-cta react-inbox-cta rise">
+        <span>
+          <span className="g-kicker gold">
+            Messages {unread > 0 && <span className="react-badge">{unread > 99 ? "99+" : unread}</span>}
+          </span>
+          <b>{unread > 0 ? "Tu as des messages non lus" : "Discute avec tes amis et tes binômes, en toute sécurité"}</b>
         </span>
         <span aria-hidden>›</span>
       </Link>

@@ -9,6 +9,7 @@ import { Bar } from "@/components/game/Bar";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { getAthlete } from "@/lib/game/profile";
 import { getPremium } from "@/lib/premium/access";
+import { getUnreadMessages } from "@/lib/chat/chat";
 import { getUnseenReactions } from "@/lib/social/reactions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,9 +19,10 @@ const nf = new Intl.NumberFormat("fr-FR");
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Profil, pastille des réactions et statut Premium lus en même temps.
-  const [a, unseen, premium] = await Promise.all([
+  const [a, unseen, unread, premium] = await Promise.all([
     getAthlete(),
     createClient().then(getUnseenReactions).catch(() => 0),
+    createClient().then(getUnreadMessages).catch(() => 0),
     getPremium(),
   ]);
   if (!a) redirect("/connexion");
@@ -62,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       {children}
       <InstallPrompt />
-      <TabBar badges={{ "/app/social": unseen }} />
+      <TabBar badges={{ "/app/social": unseen + unread }} />
     </div>
   );
 }

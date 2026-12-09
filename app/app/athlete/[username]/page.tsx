@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FollowButton } from "@/components/app/FollowButton";
 import { PartnerButton } from "@/components/app/PartnerButton";
+import { MessageButton } from "@/components/app/MessageButton";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { progressFromXp } from "@/lib/game/levels";
 import { getAthlete } from "@/lib/game/profile";
@@ -85,6 +86,7 @@ export default async function AthletePage({ params }: Props) {
       <div className="gm-actions rise" id="binome">
         <FollowButton selfId={me.userId} targetId={row.user_id} initial={!!f} />
         <PartnerButton targetId={row.user_id} name={row.username} premium={premium} link={link} />
+        <MessageButton targetId={row.user_id} />
         <Link href="/app/social" className="g-btn ghost">
           Le défier au classement
         </Link>

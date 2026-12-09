@@ -323,7 +323,8 @@ declare
   v_uid uuid := auth.uid();
   v_conv public.chat_conversations%rowtype;
   v_other uuid;
-  v_body text := trim(regexp_replace(coalesce(p_body, ''), '[\u0000-\u0008\u000B\u000C\u000E-\u001F​-‏ -‮⁠-⁯﻿]', '', 'g'));
+  -- Caractères invisibles retirés (écrits en codes \u pour survivre au copier-coller dans le SQL Editor).
+  v_body text := trim(regexp_replace(coalesce(p_body, ''), '[\x01-\x08\x0B\x0C\x0E-\x1F\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]', '', 'g'));
   v_cat text;
   v_count int;
   v_muted timestamptz;

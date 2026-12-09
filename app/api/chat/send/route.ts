@@ -74,6 +74,9 @@ export async function POST(req: Request) {
   }
 
   const { data, error } = await supabase.rpc("avenx_chat_send", { p_conversation: conversation, p_body: body });
-  if (error) return Response.json({ ok: false, reason: "error" }, { status: 500 });
+  if (error) {
+    console.error("chat-send", error.code, error.message);
+    return Response.json({ ok: false, reason: "error" }, { status: 500 });
+  }
   return Response.json(data);
 }

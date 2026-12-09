@@ -1321,6 +1321,12 @@ a, button { touch-action: manipulation; }
 .board-name .prem-name, .hall li .prem-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-frame.prem { border: 2px solid #f5d76e; box-shadow: 0 0 26px -6px rgba(245,215,110,.8); }
 
+/* Binôme : entrée du profil, invitations, lien depuis les nouveaux */
+.partner-entry.hot { box-shadow: inset 0 0 0 1px rgba(255, 196, 77, .55); }
+.bn-invited { border-left: 3px solid var(--gold-2); }
+.bn-invited b { color: var(--gold-2); }
+.newcomer-partner { width: 100%; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; border-color: rgba(255, 196, 77, .55); background: rgba(255, 196, 77, .1); }
+
 /* Messagerie entre athlètes */
 .msg-charter p + p { margin-top: 6px; font-size: 12.5px; line-height: 1.5; }
 .msg-threads { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

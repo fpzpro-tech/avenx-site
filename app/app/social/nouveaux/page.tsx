@@ -63,6 +63,9 @@ export default async function NewcomersPage() {
                   <small className="athlete-meta">{joinedLabel(p)}</small>
                 </Link>
                 <FollowButton selfId={me.userId} targetId={p.id} initial={p.following} />
+                <Link href={`/app/athlete/${encodeURIComponent(p.username)}#binome`} className="fr-follow newcomer-partner">
+                  Deviens mon binôme
+                </Link>
                 <Reactions
                   eventId={p.activity?.eventId ?? null}
                   targetId={p.id}

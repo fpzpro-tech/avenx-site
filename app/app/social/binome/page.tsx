@@ -2,18 +2,25 @@ import { PremiumGate } from "@/components/app/PremiumGate";
 import { getPremium } from "@/lib/premium/access";
 import { PartnerHub } from "@/components/app/PartnerHub";
 import { getAthlete } from "@/lib/game/profile";
-import { loadPartners } from "@/lib/social/partners";
+import { getPartnerPending, loadPartners } from "@/lib/social/partners";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { searchParams: Promise<{ vue?: string; zone?: string; creneau?: string }> };
 
 export default async function BinomePage({ searchParams }: Props) {
   if (!(await getPremium()).premium) {
+    const pending = (await getPartnerPending(await createClient())) ?? 0;
     return (
       <main className="screen">
         <div className="screen-title rise">
           <h1>Trouve ton binôme</h1>
         </div>
+        {pending > 0 && (
+          <p className="g-panel pad bn-invited rise" role="status">
+            <b>{pending === 1 ? "1 athlète veut" : `${pending} athlètes veulent`} s&apos;entraîner avec toi.</b> Passe Premium pour activer ta fiche et lui
+            répondre.
+          </p>
+        )}
         <PremiumGate feature="binome" />
       </main>
     );
@@ -41,6 +48,7 @@ export default async function BinomePage({ searchParams }: Props) {
           profile={data.profile}
           candidates={data.candidates}
           inbox={data.inbox}
+          pending={data.pending}
           vue={data.profile?.visible ? vue : "fiche"}
           scope={scope}
           slot={slot}

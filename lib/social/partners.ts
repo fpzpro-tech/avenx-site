@@ -81,11 +81,13 @@ export type InboxItem = {
   goal: string | null;
   level: string | null;
   premium: boolean;
+  /** L'autre a une fiche active (sinon : invitation en attente qu'il l'active). */
+  otherOpen: boolean;
 };
 
 export type PartnerData =
   | { installed: false }
-  | { installed: true; profile: PartnerProfile | null; candidates: Candidate[]; inbox: InboxItem[] };
+  | { installed: true; profile: PartnerProfile | null; candidates: Candidate[]; inbox: InboxItem[]; pending: number };
 
 const missing = (e: { code?: string } | null) => !!e && (e.code === "PGRST202" || e.code === "42P01" || e.code === "PGRST205");
 
@@ -93,10 +95,17 @@ type Raw = Record<string, unknown>;
 const arr = (v: unknown) => (Array.isArray(v) ? (v as string[]) : []);
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
-export async function loadPartners(supabase: SupabaseClient, userId: string, scope: "gym" | "city", slot: string | null): Promise<PartnerData> {
-  const [own, inbox] = await Promise.all([
+export async function loadPartners(
+  supabase: SupabaseClient,
+  userId: string,
+  scope: "gym" | "city",
+  slot: string | null,
+  canSearch = true,
+): Promise<PartnerData> {
+  const [own, inbox, pending] = await Promise.all([
     supabase.from("partner_profiles").select("*").eq("user_id", userId).maybeSingle(),
     supabase.rpc("avenx_partner_inbox"),
+    supabase.rpc("avenx_partner_pending_count"),
   ]);
   if (missing(own.error) || missing(inbox.error)) return { installed: false };
   const p = own.data as Raw | null;
@@ -116,7 +125,7 @@ export async function loadPartners(supabase: SupabaseClient, userId: string, sco
     : null;
 
   let candidates: Candidate[] = [];
-  if (profile?.visible) {
+  if (profile?.visible && canSearch) {
     const { data } = await supabase.rpc("avenx_partner_search", { p_scope: scope, p_slot: slot });
     const items = ((data as { items?: Raw[] } | null)?.items ?? []) as Raw[];
     candidates = items.map((c) => ({
@@ -146,6 +155,7 @@ export async function loadPartners(supabase: SupabaseClient, userId: string, sco
     installed: true,
     profile,
     candidates,
+    pending: typeof pending.data === "number" ? pending.data : 0,
     inbox: rawInbox.map((r) => ({
       id: String(r.id),
       status: r.status === "accepted" ? "accepted" : "pending",
@@ -164,6 +174,7 @@ export async function loadPartners(supabase: SupabaseClient, userId: string, sco
       goal: str(r.goal),
       level: str(r.level),
       premium: prem.ids.has(String(r.other_id)),
+      otherOpen: r.other_open === undefined ? true : Boolean(r.other_open),
     })),
   };
 }
@@ -190,11 +201,39 @@ export async function savePartnerProfile(supabase: SupabaseClient, p: PartnerPro
 export async function sendPartnerRequest(supabase: SupabaseClient, to: string, message: string) {
   const { data, error } = await supabase.rpc("avenx_partner_request", { p_to: to, p_message: message.slice(0, 200) });
   return { ok: okOf(data, error), reason: reasonOf(data), status: (data as { status?: string } | null)?.status ?? null };
+  // status : pending (demande), invited (il n'a pas encore de fiche : invitation), accepted.
 }
 
 export async function respondPartner(supabase: SupabaseClient, id: string, action: "accept" | "decline" | "cancel", reply = "") {
   const { data, error } = await supabase.rpc("avenx_partner_respond", { p_request_id: id, p_action: action, p_reply: reply.slice(0, 200) || null });
   return { ok: okOf(data, error) };
+}
+
+/** État binôme entre moi et un autre athlète (bouton « Deviens mon binôme » de sa fiche). */
+export type PartnerLink = {
+  meOpen: boolean;
+  otherOpen: boolean;
+  status: "pending" | "accepted" | "declined" | null;
+  outgoing: boolean;
+};
+
+export async function getPartnerLink(supabase: SupabaseClient, otherId: string): Promise<PartnerLink | null> {
+  const { data, error } = await supabase.rpc("avenx_partner_status", { p_other: otherId });
+  const d = data as Raw | null;
+  if (error || !d?.ok) return null;
+  const st = str(d.status);
+  return {
+    meOpen: Boolean(d.me_open),
+    otherOpen: Boolean(d.other_open),
+    status: st === "pending" || st === "accepted" || st === "declined" ? st : null,
+    outgoing: Boolean(d.outgoing),
+  };
+}
+
+/** Demandes reçues en attente, sans identité (montré même sans fiche active). */
+export async function getPartnerPending(supabase: SupabaseClient): Promise<number | null> {
+  const { data, error } = await supabase.rpc("avenx_partner_pending_count");
+  return error ? null : typeof data === "number" ? data : 0;
 }
 
 export const slotLabel = (s: string) => {

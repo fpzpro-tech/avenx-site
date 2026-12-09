@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FollowButton } from "@/components/app/FollowButton";
+import { PartnerButton } from "@/components/app/PartnerButton";
 import { MessageButton } from "@/components/app/MessageButton";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { progressFromXp } from "@/lib/game/levels";
 import { getAthlete } from "@/lib/game/profile";
+import { getPremium } from "@/lib/premium/access";
 import { getPremiumMembers, prem } from "@/lib/premium/members";
+import { getPartnerLink } from "@/lib/social/partners";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ username: string }> };
@@ -26,10 +29,12 @@ export default async function AthletePage({ params }: Props) {
   if (!row?.username) notFound();
   if (row.user_id === me.userId) redirect("/app/profil");
 
-  const [{ data: f }, { data: blk }, members] = await Promise.all([
+  const [{ data: f }, { data: blk }, members, { premium }, link] = await Promise.all([
     supabase.from("user_follows").select("id").eq("follower_id", me.userId).eq("following_id", row.user_id).maybeSingle(),
     supabase.rpc("avenx_list_my_blocked_users"),
     getPremiumMembers(supabase, { ids: [row.user_id] }),
+    getPremium(),
+    getPartnerLink(supabase, row.user_id),
   ]);
   const gold = members.ids.has(row.user_id);
   if ((Array.isArray(blk) ? blk : []).some((b: { user_id: string }) => b.user_id === row.user_id)) notFound();
@@ -78,8 +83,9 @@ export default async function AthletePage({ params }: Props) {
         </div>
       </section>
 
-      <div className="gm-actions rise">
+      <div className="gm-actions rise" id="binome">
         <FollowButton selfId={me.userId} targetId={row.user_id} initial={!!f} />
+        <PartnerButton targetId={row.user_id} name={row.username} premium={premium} link={link} />
         <MessageButton targetId={row.user_id} />
         <Link href="/app/social" className="g-btn ghost">
           Le défier au classement

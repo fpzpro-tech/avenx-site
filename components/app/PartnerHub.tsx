@@ -34,6 +34,7 @@ export function PartnerHub(props: {
   profile: PartnerProfile | null;
   candidates: Candidate[];
   inbox: InboxItem[];
+  pending: number;
   vue: Vue;
   scope: "gym" | "city";
   slot: string | null;
@@ -102,6 +103,13 @@ export function PartnerHub(props: {
       {notice && (
         <p className="g-panel pad fr-notice" role="status">
           {notice}
+        </p>
+      )}
+
+      {vue === "fiche" && !visible && props.pending > 0 && (
+        <p className="g-panel pad bn-invited rise" role="status">
+          <b>{props.pending === 1 ? "1 athlète veut" : `${props.pending} athlètes veulent`} s&apos;entraîner avec toi.</b> Active ta fiche pour voir qui et lui
+          répondre.
         </p>
       )}
 
@@ -192,7 +200,7 @@ export function PartnerHub(props: {
               <ul className="bn-reqs">
                 {outgoing.map((r) => (
                   <li key={r.id} className="bn-out">
-                    <PersonHead p={{ ...r, id: r.otherId }} sub="En attente de réponse" />
+                    <PersonHead p={{ ...r, id: r.otherId }} sub={r.otherOpen ? "En attente de réponse" : "Invitation envoyée : en attente de sa fiche"} />
                     <button className="fr-follow" onClick={() => respond(r, "cancel")}>
                       Annuler
                     </button>
@@ -208,7 +216,7 @@ export function PartnerHub(props: {
         <section className="g-panel pad rise">
           <p className="g-kicker gold">Mes binômes</p>
           {partners.length === 0 ? (
-            <p className="g-muted">Pas encore de binôme. Envoie une proposition depuis l&apos;onglet Propositions.</p>
+            <p className="g-muted">Pas encore de binôme. Propose-le depuis l&apos;onglet Profils ou depuis la fiche d&apos;un athlète (« Deviens mon binôme »).</p>
           ) : (
             <ul className="bn-reqs">
               {partners.map((r) => {

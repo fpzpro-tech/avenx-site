@@ -9,6 +9,7 @@ import {
   SpotUpdateActions,
   UserFeedbackActions,
 } from "@/components/admin/AdminActions";
+import { ChatMuteActions, ChatReportActions, ChatTerms } from "@/components/admin/ChatAdminActions";
 import { isAdmin, type BetaFeedback } from "@/lib/admin";
 import { BRAND_LABEL, type BrandKey } from "@/lib/gyms/brands";
 import { fetchCommunityGyms } from "@/lib/gyms/community";
@@ -20,6 +21,7 @@ export const metadata = { title: "Back-office" };
 const TABS = [
   { id: "apercu", label: "Aperçu" },
   { id: "moderation", label: "Modérer" },
+  { id: "messages", label: "Messages" },
   { id: "retours", label: "Retours" },
   { id: "erreurs", label: "Erreurs" },
 ] as const;
@@ -53,6 +55,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </nav>
       {tab === "apercu" && <Overview />}
       {tab === "moderation" && <Moderation />}
+      {tab === "messages" && <ChatModeration />}
       {tab === "retours" && <Feedback />}
       {tab === "erreurs" && <Errors />}
     </main>
@@ -64,7 +67,7 @@ async function Overview() {
   const week = daysAgo(7);
   const month = daysAgo(30);
   const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? 0);
-  const [athletes, newAthletes, sessions7, sessions30, spots, updates, photos, newSpots, beta, reviews, gymItems] = await Promise.all([
+  const [athletes, newAthletes, sessions7, sessions30, spots, updates, photos, newSpots, beta, reviews, gymItems, chat] = await Promise.all([
     count(supabase.from("public_profiles").select("user_id", { count: "exact", head: true })),
     count(supabase.from("public_profiles").select("user_id", { count: "exact", head: true }).gte("created_at", week)),
     count(supabase.from("workout_sessions").select("id", { count: "exact", head: true }).gte("performed_at", week)),
@@ -76,6 +79,7 @@ async function Overview() {
     supabase.rpc("avenx_admin_beta_dashboard_stats").then((r) => (r.data ?? {}) as Record<string, number>),
     count(supabase.from("user_feedback").select("id", { count: "exact", head: true }).eq("status", "new")),
     supabase.rpc("avenx_admin_gym_queue").then((r) => (r.error ? 0 : (r.data?.length ?? 0))),
+    supabase.rpc("avenx_admin_chat_queue").then((r) => (r.error ? null : (r.data as ChatQueue))),
   ]);
   const toModerate = updates + photos + newSpots + gymItems;
 
@@ -127,6 +131,22 @@ async function Overview() {
                 <p>
                   {photos + updates} photo{photos + updates > 1 ? "s" : ""} · {newSpots} nouveau{newSpots > 1 ? "x" : ""} spot
                   {newSpots > 1 ? "s" : ""} · {gymItems} salle{gymItems > 1 ? "s" : ""}
+                </p>
+              </span>
+              <span className="g-tag">Ouvrir</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/app/admin?tab=messages" className="g-panel quest">
+              <span className="quest-icon">
+                <span>{chat?.reports.length ?? 0}</span>
+              </span>
+              <span>
+                <strong>Messages signalés</strong>
+                <p>
+                  {chat
+                    ? `${chat.stats.messages_7d} message${chat.stats.messages_7d > 1 ? "s" : ""} en 7 j · ${chat.stats.refused_7d} bloqué${chat.stats.refused_7d > 1 ? "s" : ""} par le filtre`
+                    : "Messagerie pas encore installée"}
                 </p>
               </span>
               <span className="g-tag">Ouvrir</span>
@@ -321,6 +341,176 @@ async function Moderation() {
           </ul>
         </section>
       )}
+    </>
+  );
+}
+
+type ChatWho = { id: string; name: string; username: string | null };
+type ChatQueue = {
+  reports: {
+    id: string;
+    reason: string;
+    details: string | null;
+    created_at: string;
+    body: string;
+    hidden: boolean;
+    reporter: ChatWho;
+    reported: ChatWho;
+    reports_total: number;
+    muted: boolean;
+    context: { mine: boolean; body: string; at: string }[] | null;
+  }[];
+  offenders: { user_id: string; who: ChatWho; day: number; week: number; last_category: string; last_excerpts: string[] | null; last_at: string; muted: boolean }[];
+  mutes: { user_id: string; who: ChatWho; until: string | null; reason: string | null; auto: boolean }[];
+  stats: { messages_7d: number; conversations: number; refused_7d: number };
+};
+
+const CHAT_REASON: Record<string, string> = {
+  insult: "Insultes ou vulgarité",
+  sexual: "Sexuel",
+  harassment: "Harcèlement ou menaces",
+  spam: "Spam",
+  other: "Autre",
+};
+const CHAT_CAT: Record<string, string> = {
+  insult: "insulte",
+  vulgar: "vulgarité",
+  sexual: "sexuel",
+  hate: "haine",
+  threat: "menace",
+  contact: "coordonnées",
+};
+
+async function ChatModeration() {
+  const supabase = await createClient();
+  const [q, t] = await Promise.all([supabase.rpc("avenx_admin_chat_queue"), supabase.rpc("avenx_admin_chat_terms")]);
+  if (q.error) {
+    return (
+      <p className="g-panel pad g-muted rise">
+        La messagerie n&apos;est pas encore installée dans la base (migration 20261209100000_avenx_chat.sql à lancer dans le SQL Editor).
+      </p>
+    );
+  }
+  const data = q.data as ChatQueue;
+  const terms = (Array.isArray(t.data) ? t.data : []) as { term: string; category: string; mode: string }[];
+  const who = (w: ChatWho) => w.username ? <Link href={`/app/athlete/${encodeURIComponent(w.username)}`}>{w.name}</Link> : <>{w.name}</>;
+
+  return (
+    <>
+      <section className="tiles rise">
+        <div className="g-panel tile">
+          <span>Messages 7 j</span>
+          <b>{nf.format(data.stats.messages_7d)}</b>
+        </div>
+        <div className="g-panel tile orange">
+          <span>Bloqués 7 j</span>
+          <b>{nf.format(data.stats.refused_7d)}</b>
+        </div>
+        <div className="g-panel tile">
+          <span>Discussions</span>
+          <b>{nf.format(data.stats.conversations)}</b>
+        </div>
+      </section>
+
+      <section className="rise">
+        <div className="g-panel-head">
+          <h2>Messages signalés</h2>
+          <span className="g-mono g-muted">{data.reports.length}</span>
+        </div>
+        <p className="g-muted fr-help">Tu ne vois que les messages signalés, avec les 5 messages qui les précèdent. Le reste des conversations reste privé.</p>
+        {data.reports.length === 0 ? (
+          <p className="g-muted">Aucun signalement en attente.</p>
+        ) : (
+          <ul className="adm-list">
+            {data.reports.map((r) => (
+              <li key={r.id} className="g-panel adm-card solo">
+                <div>
+                  <p className="g-kicker pink">
+                    {CHAT_REASON[r.reason] ?? r.reason} · {when(r.created_at)}
+                  </p>
+                  <strong>
+                    {who(r.reported)} <small style={{ display: "inline" }}>signalé par {r.reporter.name}</small>
+                  </strong>
+                  <small>
+                    {r.reports_total} signalement{r.reports_total > 1 ? "s" : ""} au total{r.muted ? " · déjà suspendu" : ""}
+                  </small>
+                  {r.context && r.context.length > 0 && (
+                    <ul className="adm-chat-ctx">
+                      {r.context.map((c, i) => (
+                        <li key={i} className={c.mine ? "him" : undefined}>
+                          <b>{c.mine ? r.reported.name : r.reporter.name} :</b> {c.body}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="adm-chat-flag">« {r.body} »</p>
+                  {r.details && <p className="g-muted">Précision : {r.details}</p>}
+                  <ChatReportActions id={r.id} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {data.offenders.length > 0 && (
+        <section className="rise">
+          <div className="g-panel-head">
+            <h2>Messages bloqués par le filtre</h2>
+            <span className="g-mono g-muted">7 j</span>
+          </div>
+          <p className="g-muted fr-help">Ces messages n&apos;ont jamais été envoyés. 5 refus en 24 h suspendent la messagerie 24 h automatiquement.</p>
+          <ul className="adm-list">
+            {data.offenders.map((o) => (
+              <li key={o.user_id} className="g-panel adm-card solo">
+                <div>
+                  <p className="g-kicker">
+                    {o.week} refus en 7 j · {o.day} aujourd&apos;hui · dernier : {CHAT_CAT[o.last_category] ?? o.last_category}
+                  </p>
+                  <strong>{who(o.who)}</strong>
+                  <small>{when(o.last_at)}{o.muted ? " · suspendu" : ""}</small>
+                  {(o.last_excerpts ?? []).filter(Boolean).map((x, i) => (
+                    <p key={i} className="g-muted">« {x} »</p>
+                  ))}
+                  <ChatMuteActions userId={o.user_id} muted={o.muted} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {data.mutes.length > 0 && (
+        <section className="rise">
+          <div className="g-panel-head">
+            <h2>Messageries suspendues</h2>
+            <span className="g-mono g-muted">{data.mutes.length}</span>
+          </div>
+          <ul className="adm-list">
+            {data.mutes.map((m) => (
+              <li key={m.user_id} className="g-panel adm-card solo">
+                <div>
+                  <strong>{who(m.who)}</strong>
+                  <small>
+                    {m.until ? `jusqu'au ${when(m.until)}` : "définitivement"} · {m.auto ? "automatique" : "par toi"}
+                    {m.reason ? ` · ${m.reason}` : ""}
+                  </small>
+                  <ChatMuteActions userId={m.user_id} muted />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="g-panel pad rise">
+        <p className="g-kicker">Mots interdits</p>
+        <p className="g-muted" style={{ marginTop: 6 }}>
+          Ajoute un mot ou une expression : il est bloqué tout de suite, accents, majuscules, l3tt3s et l e t t r e s espacées comprises.
+          L&apos;étoile * marque les mots cherchés même cachés dans un autre mot.
+        </p>
+        <ChatTerms terms={terms} />
+      </section>
     </>
   );
 }

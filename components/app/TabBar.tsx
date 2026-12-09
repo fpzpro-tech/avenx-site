@@ -71,7 +71,7 @@ export function TabBar({ badges = {} }: { badges?: Record<string, number> }) {
             </svg>
             <span>{t.label}</span>
             {(badges[t.href] ?? 0) > 0 && (
-              <b className="tab-badge" aria-label={`${badges[t.href]} nouvelle(s) réaction(s)`}>
+              <b className="tab-badge" aria-label={`${badges[t.href]} nouveauté(s)`}>
                 {badges[t.href] > 9 ? "9+" : badges[t.href]}
               </b>
             )}

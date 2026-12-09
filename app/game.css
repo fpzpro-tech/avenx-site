@@ -1320,3 +1320,50 @@ a, button { touch-action: manipulation; }
 .board li.prem-row .board-name { font-weight: 700; }
 .board-name .prem-name, .hall li .prem-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-frame.prem { border: 2px solid #f5d76e; box-shadow: 0 0 26px -6px rgba(245,215,110,.8); }
+
+/* Messagerie entre athlètes */
+.msg-charter p + p { margin-top: 6px; font-size: 12.5px; line-height: 1.5; }
+.msg-threads { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.msg-thread { --cut: 10px; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; color: inherit; }
+.msg-thread.new { border-color: rgba(245,215,110,.4); }
+.msg-thread-text { min-width: 0; }
+.msg-thread-text b { display: block; font-size: 14px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-thread-text small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-thread.new .msg-thread-text small { color: #fff; }
+.msg-thread-meta { display: grid; justify-items: end; gap: 4px; }
+.msg-thread-meta small { font: 500 11px var(--mono); color: var(--dim); }
+.msg-thread-meta .react-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--gold-2); color: #1a1205; font: 600 10.5px var(--game); }
+.msg-room { gap: 10px; padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+.msg-head { --cut: 10px; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; }
+.msg-request .gm-actions { margin-top: 10px; }
+.msg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.msg-empty { text-align: center; font-size: 13px; padding: 24px 8px; }
+.msg { max-width: 82%; display: grid; gap: 3px; }
+.msg p { margin: 0; padding: 9px 12px; font-size: 14.5px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg small { font: 500 10.5px var(--mono); color: var(--dim); display: flex; gap: 8px; align-items: center; }
+.msg.theirs { align-self: flex-start; }
+.msg.theirs p { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; }
+.msg.mine { align-self: flex-end; justify-items: end; }
+.msg.mine p { background: linear-gradient(180deg, rgba(157,107,255,.32), rgba(109,61,242,.28)); border: 1px solid rgba(167,139,250,.45); border-radius: 14px 4px 14px 14px; }
+.msg.hidden p, .msg.reported p { font-style: italic; color: var(--muted); background: transparent; border-style: dashed; }
+.msg-report { border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 0; }
+.msg-report:hover { color: #ff7a9a; }
+.msg-compose { --cut: 10px; position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom)); width: min(652px, calc(100% - 20px)); padding: 8px; display: grid; gap: 6px; background: rgba(12, 9, 24, 0.97); }
+.msg-compose form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.msg-compose textarea { width: 100%; min-height: 44px; max-height: 120px; padding: 11px 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 15px; resize: none; field-sizing: content; }
+.msg-compose .g-btn { min-height: 44px; padding: 0 16px; font-size: 12px; }
+.msg-compose > p { margin: 0; font-size: 12.5px; padding: 4px 6px; }
+.msg-error { font-size: 12.5px; padding: 0 4px; margin: 0; }
+.msg-quote { margin: 0; padding: 8px 10px; font-size: 13.5px; border-left: 2px solid var(--line-2); color: var(--muted); overflow-wrap: anywhere; }
+.msg-reasons { display: grid; gap: 6px; }
+.msg-reasons label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+.msg-btn-error { flex-basis: 100%; margin: 0; }
+.adm-chat-ctx { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.adm-chat-ctx li { font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.adm-chat-ctx li.him { color: #fff; }
+.adm-chat-flag { margin-top: 6px; padding: 8px 10px; border: 1px solid rgba(255,122,154,.4); background: rgba(255,46,136,.06); font-size: 14px; overflow-wrap: anywhere; }
+.adm-terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.adm-terms button { border: 1px solid var(--line-2); background: transparent; color: var(--muted); font: 500 11.5px var(--mono); padding: 4px 8px; cursor: pointer; }
+.adm-terms button:hover { color: #ff7a9a; border-color: rgba(255,122,154,.5); }
+.adm-term-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.adm-term-form input, .adm-term-form select { height: 38px; padding: 0 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 13px; }

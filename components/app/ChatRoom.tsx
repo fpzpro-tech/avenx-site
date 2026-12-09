@@ -48,18 +48,32 @@ export function ChatRoom({ initial, gold }: { initial: ChatRoomData; gold: boole
     });
   }, []);
 
-  // Nouveaux messages toutes les 4 s, seulement quand l'écran est visible.
-  useEffect(() => {
-    const tick = async () => {
-      if (document.visibilityState !== "visible") return;
-      const r = await getChatRoom(createClient(), room.id, lastAt);
-      if (!r) return;
+  const apply = useCallback(
+    (r: ChatRoomData | null) => {
+      if (!r) return false;
       setRoom((cur) => ({ ...cur, status: r.status, muted: r.muted, mutedUntil: r.mutedUntil, otherReadAt: r.otherReadAt }));
       merge(r.items);
-    };
-    const t = window.setInterval(tick, POLL_MS);
+      return true;
+    },
+    [merge],
+  );
+
+  // À l'ouverture : l'écran peut venir du cache de navigation (statut « demande » déjà accepté,
+  // messages manquants). On relit l'état réel, puis on rafraîchit le haut de l'app pour éteindre
+  // la pastille des non lus (la conversation vient d'être marquée comme lue).
+  useEffect(() => {
+    getChatRoom(createClient(), room.id, null).then((r) => {
+      if (apply(r)) router.refresh();
+    });
+  }, [room.id, apply, router]);
+
+  // Nouveaux messages toutes les 4 s, seulement quand l'écran est visible.
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      if (document.visibilityState === "visible") getChatRoom(createClient(), room.id, lastAt).then(apply);
+    }, POLL_MS);
     return () => window.clearInterval(t);
-  }, [room.id, lastAt, merge]);
+  }, [room.id, lastAt, apply]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });

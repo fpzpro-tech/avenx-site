@@ -44,8 +44,8 @@ export function CookieConsent() {
   return (
     <section className={inApp ? "cookie-bar in-app" : "cookie-bar"} role="dialog" aria-live="polite" aria-labelledby="cookie-title">
       <p className="cookie-text">
-        <b id="cookie-title">Mesure d&apos;audience</b> AVENX utilise Google Analytics pour savoir quelles pages servent, seulement si tu es
-        d&apos;accord. Aucune pub, aucune revente.
+        <b id="cookie-title">Aide-nous à améliorer AVENX</b> Avec ton accord, Google Analytics nous montre quelles pages te servent et
+        ce qui coince, sans ton nom ni ton e-mail. Aucune pub, aucune revente.
         {current && (
           <span className="cookie-now"> Choix actuel : {current === "granted" ? "accepté" : "refusé"}.</span>
         )}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/site/CookieConsent";
 import { Logo } from "@/components/game/Logo";
 import { PublicNav } from "@/components/site/PublicNav";
 import { FREE_FEATURES, PREMIUM_FEATURES, PREMIUM_PRICE } from "@/lib/premium/plans";
@@ -100,6 +101,7 @@ export default function TarifsPage() {
         <a className="g-mono g-muted" href="mailto:contact@avenx.app">
           contact@avenx.app
         </a>
+        <CookieSettingsLink />
       </footer>
     </div>
   );

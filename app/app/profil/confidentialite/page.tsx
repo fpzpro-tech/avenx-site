@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ExportData, PrivacyForm } from "@/components/app/PrivacyForm";
+import { CookieSettingsLink } from "@/components/site/CookieConsent";
 import { getAthlete } from "@/lib/game/profile";
 import { createClient } from "@/lib/supabase/server";
 
@@ -44,6 +45,17 @@ export default async function PrivacyPage() {
         </p>
         <div className="gm-actions" style={{ marginTop: 12 }}>
           <ExportData userId={a.userId} email={a.email} />
+        </div>
+      </section>
+
+      <section className="g-panel pad rise priv-info">
+        <p className="g-kicker">Mesure d&apos;audience</p>
+        <p className="g-muted">
+          Google Analytics ne se charge que si tu l&apos;as accepté, pour savoir quelles pages servent. Aucune pub, aucune
+          revente. Tu peux changer d&apos;avis quand tu veux.
+        </p>
+        <div className="gm-actions" style={{ marginTop: 12 }}>
+          <CookieSettingsLink className="g-btn ghost" />
         </div>
       </section>
     </main>

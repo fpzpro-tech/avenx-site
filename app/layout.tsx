@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { RegisterServiceWorker } from "@/components/app/RegisterServiceWorker";
+import { CookieConsent } from "@/components/site/CookieConsent";
 import "./globals.css";
 import "./game.css";
 
@@ -62,6 +63,7 @@ export default function RootLayout({
       <body>
         {children}
         <RegisterServiceWorker />
+        <CookieConsent />
       </body>
     </html>
   );

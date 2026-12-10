@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/site/CookieConsent";
 import { PublicNav } from "@/components/site/PublicNav";
 import { Bar } from "@/components/game/Bar";
 import { Character } from "@/components/game/Character";
@@ -176,6 +177,7 @@ export default function Home() {
         <a className="g-mono g-muted" href="mailto:contact@avenx.app">
           contact@avenx.app
         </a>
+        <CookieSettingsLink />
       </footer>
     </div>
   );

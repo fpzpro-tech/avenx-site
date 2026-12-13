@@ -1373,3 +1373,91 @@ a, button { touch-action: manipulation; }
 .adm-terms button:hover { color: #ff7a9a; border-color: rgba(255,122,154,.5); }
 .adm-term-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .adm-term-form input, .adm-term-form select { height: 38px; padding: 0 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 13px; }
+
+/* ============================================================
+   Décor évolutif (components/game/SceneDecor.tsx) : de la lumière
+   par-dessus la scène, qui gagne un néon à chaque niveau.
+   ============================================================ */
+.scene-decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.scene-decor > i { position: absolute; display: block; }
+.sd-tint { inset: 0; background: var(--deco); mix-blend-mode: color; opacity: calc(.16 + var(--glow) * .3); -webkit-mask-image: radial-gradient(34% 50% at 50% 52%, transparent 35%, #000 100%); mask-image: radial-gradient(34% 50% at 50% 52%, transparent 35%, #000 100%); }
+.sd-grade { inset: 0; mix-blend-mode: screen; background: radial-gradient(120% 60% at 50% 112%, color-mix(in srgb, var(--deco) 55%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--deco) 22%, transparent), transparent 30%); opacity: calc(.3 + var(--glow) * .7); }
+.sd-glow { left: 14%; right: 14%; bottom: -5%; height: 24%; border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, color-mix(in srgb, var(--deco) 90%, #fff 10%), transparent); opacity: var(--glow); filter: blur(6px); animation: sd-breathe 4s ease-in-out infinite; }
+.sd-beam { --k: 0; top: -20%; width: 24%; height: 140%; mix-blend-mode: screen; background: linear-gradient(180deg, color-mix(in srgb, var(--deco) 70%, transparent), transparent 75%); filter: blur(8px); opacity: .55; transform-origin: 50% 0; }
+.sd-beam:nth-of-type(odd) { left: calc(2% + var(--k) * 9%); animation: sd-sweep-l 9s ease-in-out infinite; animation-delay: calc(var(--k) * -2.2s); }
+.sd-beam:nth-of-type(even) { right: calc(2% + var(--k) * 9%); animation: sd-sweep-r 9s ease-in-out infinite; animation-delay: calc(var(--k) * -2.9s); }
+.sd-frame { inset: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--deco) 70%, transparent), inset 0 0 calc(6px + var(--glow) * 34px) color-mix(in srgb, var(--deco) 75%, transparent); }
+.sd-spark { bottom: -8px; width: var(--s); height: var(--s); border-radius: 50%; mix-blend-mode: screen; background: color-mix(in srgb, var(--deco) 55%, #fff); box-shadow: 0 0 10px 2px var(--deco), 0 0 2px #fff; animation: sd-rise 6s linear infinite; opacity: 0; }
+.sd-rampe { position: absolute; left: 12px; right: 12px; bottom: 10px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; padding: 5px 6px; background: rgba(7, 6, 13, .55); }
+.sd-rampe i { height: 4px; background: rgba(255, 255, 255, .14); transition: background .4s, box-shadow .4s; }
+.sd-rampe i.on { background: color-mix(in srgb, var(--deco) 70%, #fff); box-shadow: 0 0 8px var(--deco), 0 0 16px color-mix(in srgb, var(--deco) 60%, transparent); }
+@keyframes sd-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: .95; }
+  100% { transform: translate(var(--dx), -420px); opacity: 0; }
+}
+@keyframes sd-breathe { 50% { transform: scale(1.08); opacity: calc(var(--glow) * .75); } }
+@keyframes sd-sweep-l { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(-6deg); } }
+@keyframes sd-sweep-r { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(6deg); } }
+
+/* ============================================================
+   Pop-up de passage de level (components/app/LevelUp.tsx)
+   ============================================================ */
+.lu { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 18px; overflow-y: auto; background: radial-gradient(70% 50% at 50% 35%, color-mix(in srgb, var(--rank) 26%, transparent), transparent 70%), rgba(5, 4, 10, .95); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: lu-in .35s ease-out both; }
+.lu-rays { position: fixed; left: 50%; top: 34%; width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; pointer-events: none; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rank) 22%, transparent) 0deg 6deg, transparent 6deg 18deg); -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent 70%); mask-image: radial-gradient(closest-side, #000 10%, transparent 70%); opacity: 0; animation: lu-rays 24s linear infinite; transition: opacity .6s; }
+.lu.slam .lu-rays { opacity: .9; }
+.lu-burst { position: fixed; left: 50%; top: 30%; width: 0; height: 0; pointer-events: none; }
+.lu-burst i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--rank); box-shadow: 0 0 10px var(--rank), 0 0 3px #fff; opacity: 0; transform: rotate(var(--a)) translateX(0); }
+.lu-burst i:nth-child(3n) { background: var(--gold-2); box-shadow: 0 0 10px var(--gold); }
+.lu.slam .lu-burst i { animation: lu-spark 1s cubic-bezier(.15, .7, .3, 1) forwards; }
+.lu-card { position: relative; width: min(380px, 100%); display: grid; justify-items: center; gap: 10px; text-align: center; }
+.lu.slam .lu-card { animation: lu-shake .42s cubic-bezier(.36, .07, .19, .97); }
+.lu-kicker { font-family: var(--game); font-size: 13px; letter-spacing: .5em; text-transform: uppercase; color: var(--gold-2); margin-right: -.5em; text-shadow: 0 0 14px var(--gold); font-stretch: 112.5%; animation: lu-up .5s .15s ease-out both; }
+.lu-level { position: relative; display: grid; justify-items: center; line-height: 1; animation: lu-up .5s .25s ease-out both; }
+.lu-level-label { font-family: var(--game); font-size: 15px; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); margin-right: -.3em; font-stretch: 112.5%; }
+.lu-num { display: block; font-family: var(--game); font-weight: 600; font-size: clamp(96px, 34vw, 140px); line-height: .95; letter-spacing: -.02em; font-stretch: 112.5%; color: #fff; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--rank) 80%, transparent)) drop-shadow(0 0 2px var(--gold)); background: linear-gradient(180deg, #fff 20%, var(--gold-2) 70%, #b8860b); -webkit-background-clip: text; background-clip: text; animation: lu-tick .16s ease-out; }
+.lu.slam .lu-num { color: transparent; animation: lu-slam .55s cubic-bezier(.2, 1.6, .35, 1) both; }
+.lu-wave { position: absolute; left: 50%; top: 58%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 3px solid var(--rank); box-shadow: 0 0 24px var(--rank), inset 0 0 24px var(--rank); opacity: 0; pointer-events: none; }
+.lu.slam .lu-wave { animation: lu-wave .8s ease-out forwards; }
+.lu-sub { font-family: var(--game); font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-stretch: 112.5%; animation: lu-up .5s .35s ease-out both; }
+.lu-sub b { color: var(--rank); font-weight: 500; text-shadow: 0 0 12px var(--rank); }
+.lu-scene { position: relative; width: 210px; height: 260px; margin-top: 4px; overflow: hidden; background: #08060f; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rank) 50%, transparent); opacity: 0; animation: lu-up .6s .9s ease-out both; }
+.lu-body { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+.lu-scene.evolve .lu-body.old { animation: lu-fade-out .5s 1.9s ease-in forwards; }
+.lu-scene.evolve .lu-body.new { opacity: 0; animation: lu-fade-in .6s 2.05s ease-out forwards; }
+.lu-emblem { position: absolute; inset: 0; display: grid; place-items: center; }
+.lu-scene .sd-tint, .lu-scene .sd-frame, .lu-scene .sd-grade { animation: lu-fade-in-from-0 1s 1.7s ease-out both; }
+.lu-decor .sd-rampe { left: 10px; right: 10px; bottom: 8px; gap: 4px; }
+.lu-decor .sd-rampe i.fresh { animation: lu-neon 1.1s 1.9s ease-out both; }
+.lu-flash { position: absolute; inset: 0; background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--rank) 60%, transparent) 60%, transparent); opacity: 0; mix-blend-mode: screen; animation: lu-flash .9s 1.75s ease-out forwards; }
+.lu-rank-badge { position: absolute; top: 8px; right: 8px; z-index: 1; animation: lu-pop .5s 1.4s cubic-bezier(.2, 1.6, .35, 1) both; }
+.lu-changes { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; width: 100%; }
+.lu-changes li { padding: 8px 12px; font-size: 13.5px; line-height: 1.35; color: var(--fg); background: color-mix(in srgb, var(--rank) 9%, rgba(17, 13, 32, .9)); border: 1px solid color-mix(in srgb, var(--rank) 30%, var(--line)); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); animation: lu-up .45s ease-out both; }
+.lu-changes li:nth-child(1) { animation-delay: 1.5s; }
+.lu-changes li:nth-child(2) { animation-delay: 1.65s; }
+.lu-changes li:nth-child(3) { animation-delay: 1.8s; }
+.lu-changes li:nth-child(4) { animation-delay: 1.95s; }
+.lu-changes li.gold { color: var(--gold-2); border-color: rgba(212, 175, 55, .55); background: rgba(212, 175, 55, .1); }
+.lu-changes li.gold b { color: #fff; font-weight: 500; }
+.lu-changes li.dim { color: var(--muted); }
+.lu-actions { display: grid; justify-items: center; gap: 12px; width: 100%; margin-top: 6px; animation: lu-up .45s 2.1s ease-out both; }
+.lu-actions .g-btn { width: 100%; }
+@keyframes lu-in { from { opacity: 0; } }
+@keyframes lu-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lu-tick { from { transform: translateY(-18px) scale(.9); opacity: .2; } }
+@keyframes lu-slam { 0% { transform: scale(2.6); opacity: 0; } 55% { transform: scale(.92); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes lu-wave { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(3.4); opacity: 0; border-width: 1px; } }
+@keyframes lu-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.4); } }
+@keyframes lu-shake { 0%, 100% { transform: none; } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(2px, -1px); } }
+@keyframes lu-rays { to { transform: rotate(360deg); } }
+@keyframes lu-fade-in { to { opacity: 1; } }
+@keyframes lu-fade-out { to { opacity: 0; } }
+@keyframes lu-fade-in-from-0 { from { opacity: 0; } }
+@keyframes lu-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lu-pop { from { opacity: 0; transform: scale(.3) rotate(-20deg); } }
+@keyframes lu-neon { 0% { background: #fff; box-shadow: 0 0 22px #fff, 0 0 40px var(--deco); transform: scaleY(3); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .lu, .lu *, .scene-decor * { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .sd-spark { display: none; }
+}
+.stage-decor { margin-top: 10px; }

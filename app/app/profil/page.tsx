@@ -5,6 +5,7 @@ import { ProfileTabs } from "@/components/app/ProfileTabs";
 import { ShareProfile } from "@/components/app/ShareProfile";
 import { Bar } from "@/components/game/Bar";
 import { AthleteBody } from "@/components/game/AthleteBody";
+import { SceneDecor } from "@/components/game/SceneDecor";
 import { StageTrack } from "@/components/game/StageTrack";
 import { ProfilePhoto } from "@/components/app/ProfilePhoto";
 import { GOAL_LABELS, LEVEL_LABELS, getAthlete } from "@/lib/game/profile";
@@ -77,6 +78,7 @@ export default async function ProfilPage() {
           <ProfilePhoto userId={a.userId} current={a.avatarUrl} rankColor={p.rank.color} premium={premium} gold={gold} />
         </div>
         <AthleteBody rank={p.rank} level={p.level} gender={a.gender} />
+        <SceneDecor level={p.level} />
       </section>
 
       <StageTrack level={p.level} />

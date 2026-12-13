@@ -1,9 +1,13 @@
 import { STAGES, nextStage, stageFor } from "@/lib/avatar/body";
+import { decorFor } from "@/lib/game/decor";
+import { RANKS } from "@/lib/game/levels";
 
 /** Les 5 formes du personnage : celle atteinte, et le niveau qui débloque la suivante. */
 export function StageTrack({ level }: { level: number }) {
   const cur = stageFor(level);
   const next = nextStage(level);
+  const decor = decorFor(level);
+  const nextRank = RANKS[decor.tier + 1];
   return (
     <div className="g-panel pad stage-track rise">
       <div className="stage-head">
@@ -21,6 +25,9 @@ export function StageTrack({ level }: { level: number }) {
           </li>
         ))}
       </ol>
+      <p className="g-mono g-muted stage-decor">
+        Décor : {decor.step}/10 néons allumés{nextRank ? ` · nouvelle ambiance au niv. ${nextRank.from}` : ""}
+      </p>
     </div>
   );
 }

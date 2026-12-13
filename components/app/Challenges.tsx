@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { CoachChallenge } from "@/lib/challenges/coach";
+import type { Rotation } from "@/lib/challenges/rotation";
+import { RotatingMissions } from "@/components/app/RotatingMissions";
 import {
   CATEGORY_LABEL,
   DIFFICULTY_LABEL,
@@ -28,7 +30,21 @@ function Bar({ value, target }: { value: number; target: number }) {
   );
 }
 
-export function Challenges({ userId, label, coach, community, tab: initial }: { userId: string; label: string; coach: CoachChallenge[]; community: Community[]; tab: Tab }) {
+export function Challenges({
+  userId,
+  label,
+  coach,
+  rotation,
+  community,
+  tab: initial,
+}: {
+  userId: string;
+  label: string;
+  coach: CoachChallenge[];
+  rotation: Rotation | null;
+  community: Community[];
+  tab: Tab;
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [tab, setTab] = useState<Tab>(initial);
@@ -60,7 +76,7 @@ export function Challenges({ userId, label, coach, community, tab: initial }: { 
     if (r.ok) refresh();
   }
 
-  const groups = (["daily", "weekly", "ai_progression"] as const).map((k) => ({ k, items: coach.filter((c) => c.cadence === k) }));
+  const groups = (["daily", "weekly", "ai_progression"] as const).map((k) => ({ k, items: coach.filter((c) => c.cadence === k) })).filter((g) => g.items.length > 0);
 
   return (
     <div className="fr">
@@ -78,6 +94,8 @@ export function Challenges({ userId, label, coach, community, tab: initial }: { 
           {notice}
         </p>
       )}
+
+      {tab === "coach" && rotation && <RotatingMissions rotation={rotation} />}
 
       {tab === "coach" &&
         groups.map((g) => (

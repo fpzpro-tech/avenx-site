@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BackButton } from "@/components/app/BackButton";
 import { InstallPrompt } from "@/components/app/InstallPrompt";
+import { LevelUp } from "@/components/app/LevelUp";
 import { LiveBar } from "@/components/app/LiveBar";
 import { TabBar } from "@/components/app/TabBar";
 import { Bar } from "@/components/game/Bar";
@@ -64,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       {children}
       <InstallPrompt />
+      <LevelUp userId={a.userId} level={p.level} gender={a.gender} />
       <TabBar badges={{ "/app/social": unseen + unread }} />
     </div>
   );

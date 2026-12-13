@@ -4,7 +4,7 @@ import { getChatRoom } from "@/lib/chat/chat";
 import { getPremiumMembers } from "@/lib/premium/members";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Conversation · AVENX" };
+export const metadata = { title: "Conversation" };
 
 type Props = { params: Promise<{ id: string }> };
 

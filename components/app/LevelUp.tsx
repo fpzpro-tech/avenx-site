@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics/consent";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -47,6 +48,7 @@ export function LevelUp({ userId, level, gender }: { userId: string; level: numb
     const t = setTimeout(() => {
       writeSeen(userId, level);
       setJump({ from: seen, to: level });
+      trackEvent("level_up", { level, character: rankForLevel(level).name });
     }, DELAY_MS);
     return () => clearTimeout(t);
   }, [userId, level]);

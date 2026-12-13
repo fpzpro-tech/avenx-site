@@ -7,6 +7,8 @@ import { AVENX_FIGURES, computeFigureProgress } from "@/lib/coach/figures";
 import { skillUnlockLogic, type SkillTreeCategory, type SkillTreePainFlags } from "@/lib/coach/skills";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Figures" };
+
 type Props = { searchParams: Promise<{ vue?: string }> };
 
 const CATEGORY_LABEL: Record<SkillTreeCategory, string> = {

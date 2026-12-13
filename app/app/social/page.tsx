@@ -15,6 +15,8 @@ import { NewcomersCard } from "@/components/app/NewcomersCard";
 import { getGymNewcomers } from "@/lib/social/newcomers";
 import { getUnreadMessages } from "@/lib/chat/chat";
 
+export const metadata = { title: "Social" };
+
 const nf = new Intl.NumberFormat("fr-FR");
 
 function Crown({ className = "crown" }: { className?: string }) {

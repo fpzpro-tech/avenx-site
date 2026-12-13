@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics/consent";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -70,6 +71,7 @@ export function Challenges({
     setBusy(c.id);
     const r = await claimChallenge(createClient(), c.id);
     setBusy(null);
+    if (r.ok) trackEvent("defi_valide", { type: "communaute", xp: r.xp });
     if (r.ok) setNotice(r.xp > 0 ? `Défi validé : +${r.xp} XP.` : "Défi validé. La récompense était déjà créditée.");
     else if (r.pending) setNotice("La validation des récompenses arrive très bientôt sur le web.");
     else setNotice(r.reason === "not_done" ? "Pas encore tout à fait. Continue !" : r.reason === "expired" ? "Ce défi est terminé." : "Validation impossible. Réessaie.");

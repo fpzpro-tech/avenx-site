@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics/consent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -205,6 +206,10 @@ export function LiveSession(props: Props) {
       ),
     };
     setLog(next);
+    // Première série validée : c'est là que la séance démarre vraiment (ouvrir l'écran ne suffit pas).
+    if (!log.exercises.some((e) => e.sets.some((x) => x.done))) {
+      trackEvent("seance_demarree", { type: props.programId ? "programme" : "perso" });
+    }
     setToast(`+${XP_PER_SET} XP`);
     setTimeout(() => setToast(null), 1200);
     // Dernière série de la séance : on passe directement au bilan (XP + ressenti).
@@ -268,6 +273,13 @@ export function LiveSession(props: Props) {
       saved = await Promise.race([saveWorkout(createClient(), input).catch(() => false), timeout]);
     }
     if (!saved) storePending([...loadPending(), input]);
+    trackEvent("seance_terminee", {
+      type: props.programId ? "programme" : "perso",
+      series: summary.sets,
+      minutes: summary.minutes,
+      records: summary.records.length,
+      complete: log.exercises.every((e) => e.sets.every((x) => x.done)),
+    });
     rememberBests(bestOf(log));
     storeLive(null);
     setFinishing(false);

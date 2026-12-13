@@ -8,6 +8,8 @@ import { getAthlete } from "@/lib/game/profile";
 import { publicLabel } from "@/lib/spots/community";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Défis" };
+
 type Props = { searchParams: Promise<{ vue?: string }> };
 
 export default async function DefisPage({ searchParams }: Props) {

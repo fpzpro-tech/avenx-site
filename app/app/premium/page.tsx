@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CheckoutButton } from "@/components/app/CheckoutButton";
+import { TrackOnce } from "@/components/site/AnalyticsTracker";
 import { getPremium, getPremiumFresh } from "@/lib/premium/access";
 import { FREE_FEATURES, GATE_COPY, PREMIUM_FEATURES, PREMIUM_PRICE, type PremiumFeature } from "@/lib/premium/plans";
 import { stripeReady } from "@/lib/premium/stripe";
@@ -51,6 +53,10 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
         </span>
       </div>
 
+      {p.premium && p.source === "stripe" && (sp.ok || sp.session_id) && (
+        // Retour de Stripe avec l'abonnement actif : compté une seule fois par paiement.
+        <TrackOnce name="premium_active" params={{ formule: "mensuelle" }} onceKey={`premium:${sp.session_id ?? "ok"}`} />
+      )}
       {sp.ok && (
         <p className="g-panel pad fr-notice rise" role="status">
           Bienvenue en Premium ! L&apos;activation prend quelques secondes : recharge la page si besoin.
@@ -116,9 +122,7 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
               Ta formule actuelle
             </span>
           ) : ready ? (
-            <form action="/api/stripe/checkout" method="post">
-              <button className="g-btn gold block">Passer Premium</button>
-            </form>
+            <CheckoutButton />
           ) : (
             <span className="g-btn gold block pr-cta" aria-disabled="true">
               Paiement bientôt disponible

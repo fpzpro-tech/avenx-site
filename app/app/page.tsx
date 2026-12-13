@@ -16,6 +16,9 @@ import { getCareer, getMissions } from "@/lib/game/competition";
 import { getAthlete } from "@/lib/game/profile";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 
+// Même dossier que app/app/layout.tsx : le modèle « %s · AVENX » ne s'applique pas ici.
+export const metadata = { title: "Accueil · AVENX" };
+
 const nf = new Intl.NumberFormat("fr-FR");
 
 export default async function AccueilPage() {

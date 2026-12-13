@@ -3,7 +3,7 @@ import { MarkReactionsSeen } from "@/components/app/MarkReactionsSeen";
 import { activityNoun, getReactionsInbox } from "@/lib/social/reactions";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Réactions · AVENX" };
+export const metadata = { title: "Réactions" };
 
 const nf = new Intl.NumberFormat("fr-FR");
 

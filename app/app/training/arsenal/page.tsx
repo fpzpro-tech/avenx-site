@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArsenalForm } from "@/components/app/ArsenalForm";
 import { getAthlete } from "@/lib/game/profile";
 
+export const metadata = { title: "Arsenal" };
+
 export default async function ArsenalPage() {
   const a = (await getAthlete())!;
   return (

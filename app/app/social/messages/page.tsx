@@ -6,7 +6,7 @@ import { progressFromXp } from "@/lib/game/levels";
 import { getPremiumMembers, prem } from "@/lib/premium/members";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Messages · AVENX" };
+export const metadata = { title: "Messages" };
 
 export default async function MessagesPage() {
   const supabase = await createClient();

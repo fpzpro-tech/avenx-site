@@ -6,7 +6,7 @@ import { prem } from "@/lib/premium/members";
 import { getGymNewcomers, joinedLabel } from "@/lib/social/newcomers";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Nouveaux dans ta salle · AVENX" };
+export const metadata = { title: "Nouveaux dans ta salle" };
 
 const nf = new Intl.NumberFormat("fr-FR");
 

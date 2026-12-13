@@ -11,6 +11,8 @@ import { getPremiumMembers, prem } from "@/lib/premium/members";
 import { getPartnerLink } from "@/lib/social/partners";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Profil d'athlète" };
+
 type Props = { params: Promise<{ username: string }> };
 
 const nf = new Intl.NumberFormat("fr-FR");

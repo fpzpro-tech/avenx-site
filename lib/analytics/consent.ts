@@ -45,6 +45,7 @@ export function loadAnalytics() {
   w[`ga-disable-${GA_ID}`] = false;
   if (w.gtag) {
     w.gtag("consent", "update", { analytics_storage: "granted" });
+    trackPageView();
     return;
   }
   w.dataLayer = w.dataLayer || [];
@@ -60,11 +61,76 @@ export function loadAnalytics() {
     analytics_storage: "granted",
   });
   w.gtag("js", new Date());
-  w.gtag("config", GA_ID);
+  // Les vues de page sont envoyées par trackPageView, une fois le titre du nouvel écran posé :
+  // le suivi automatique de Google lisait souvent l'ancien titre lors d'un changement d'écran.
+  w.gtag("config", GA_ID, { send_page_view: false });
   const s = document.createElement("script");
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`;
   document.head.appendChild(s);
+  trackPageView();
+}
+
+// ---------------------------------------------------------------------------
+// Vues de page et événements clés. Tout passe par gtag, qui n'existe qu'après « Accepter » :
+// sans accord, ces fonctions ne font rien.
+
+const INTERNAL_KEY = "avenx-interne";
+let lastPage: string | null = null;
+
+function activeGtag() {
+  const w = window as unknown as GtagWindow;
+  if (!GA_ID || readChoice() !== "granted" || !isProductionHost()) return null;
+  // Accord déjà donné mais gtag pas encore chargé (un écran peut parler avant la bannière) : on le charge.
+  if (!w.gtag) loadAnalytics();
+  if (!w.gtag || w[`ga-disable-${GA_ID}`] === true) return null;
+  return w.gtag;
+}
+
+/** Appareil de l'équipe (compte admin, ou lien ?interne=1) : ses visites sont marquées « internal ». */
+export function markInternal(on = true) {
+  try {
+    if (on) localStorage.setItem(INTERNAL_KEY, "1");
+    else localStorage.removeItem(INTERNAL_KEY);
+  } catch {}
+}
+
+function isInternal() {
+  try {
+    return localStorage.getItem(INTERNAL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Paramètres ajoutés à chaque envoi : le filtre « Trafic interne » de GA s'appuie sur traffic_type. */
+function base() {
+  return isInternal() ? { traffic_type: "internal" } : {};
+}
+
+/** Envoie la vue de l'écran affiché (une seule fois par écran, même si on l'appelle deux fois). */
+export function trackPageView() {
+  const gtag = activeGtag();
+  if (!gtag) return;
+  const page = window.location.pathname;
+  if (page === lastPage) return;
+  lastPage = page;
+  gtag("event", "page_view", {
+    ...base(),
+    page_title: document.title,
+    page_location: window.location.href,
+    page_path: page,
+  });
+}
+
+type Params = Record<string, string | number | boolean | undefined>;
+
+/** Événement clé (inscription, séance, défi, level, Premium…). Jamais de nom, d'e-mail ni d'identifiant. */
+export function trackEvent(name: string, params: Params = {}) {
+  const gtag = activeGtag();
+  if (!gtag) return false;
+  gtag("event", name, { ...base(), ...params });
+  return true;
 }
 
 /** Retrait du consentement : on coupe la mesure et on efface les cookies _ga déjà posés. */

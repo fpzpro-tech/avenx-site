@@ -13,6 +13,8 @@ import { TodaySession } from "@/components/app/TodaySession";
 import { getPersoToday, getProgramStart, parisTodayLabel, parisWeek } from "@/lib/training/today";
 import { CUSTOM_KEY, parseCustom } from "@/lib/training/session";
 
+export const metadata = { title: "Training" };
+
 export default async function TrainingPage() {
   // Toutes les lectures indépendantes partent en même temps : avant, elles s'enchaînaient une par une.
   const [a, { premium }, supabase, user] = await Promise.all([getAthlete().then((x) => x!), getPremium(), createClient(), getAuthUser()]);

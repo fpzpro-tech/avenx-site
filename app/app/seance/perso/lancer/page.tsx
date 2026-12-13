@@ -8,7 +8,7 @@ import { CUSTOM_KEY, customToSession, parseCustom } from "@/lib/training/session
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { swapAvoid } from "@/lib/training/swap";
 
-export const metadata = { title: "Séance en cours" };
+export const metadata = { title: "Séance perso en cours" };
 
 type Compact = { id: string; s: [number | null, number][] };
 

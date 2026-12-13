@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics/consent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -35,6 +36,7 @@ export function RotatingMissions({ rotation, compact = false }: { rotation: Rota
       return;
     }
     setClaimed((s) => new Set(s).add(m.key));
+    trackEvent("defi_valide", { type: m.cadence === "daily" ? "defi_du_jour" : "defi_de_la_semaine", xp: r.xp });
     if (r.xp > 0) {
       setGain(r.xp);
       setTimeout(() => setGain(null), 1400);

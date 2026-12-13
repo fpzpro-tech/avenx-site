@@ -5,6 +5,8 @@ import { BackButton } from "@/components/app/BackButton";
 import { InstallPrompt } from "@/components/app/InstallPrompt";
 import { LevelUp } from "@/components/app/LevelUp";
 import { LiveBar } from "@/components/app/LiveBar";
+import { MarkInternal } from "@/components/site/AnalyticsTracker";
+import { isAdmin } from "@/lib/admin";
 import { TabBar } from "@/components/app/TabBar";
 import { Bar } from "@/components/game/Bar";
 import { RankEmblem } from "@/components/game/RankEmblem";
@@ -14,17 +16,20 @@ import { getUnreadMessages } from "@/lib/chat/chat";
 import { getUnseenReactions } from "@/lib/social/reactions";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "AVENX", robots: { index: false } };
+// Chaque écran a son propre titre (« Training · AVENX »…) : c'est ce que Google Analytics
+// affiche dans « Pages et écrans ». Un écran sans titre retomberait sur « AVENX ».
+export const metadata: Metadata = { title: { template: "%s · AVENX", default: "AVENX" }, robots: { index: false } };
 
 const nf = new Intl.NumberFormat("fr-FR");
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Profil, pastille des réactions et statut Premium lus en même temps.
-  const [a, unseen, unread, premium] = await Promise.all([
+  const [a, unseen, unread, premium, admin] = await Promise.all([
     getAthlete(),
     createClient().then(getUnseenReactions).catch(() => 0),
     createClient().then(getUnreadMessages).catch(() => 0),
     getPremium(),
+    createClient().then(isAdmin).catch(() => false),
   ]);
   if (!a) redirect("/connexion");
   if (!a.username) redirect("/bienvenue");
@@ -65,6 +70,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       {children}
       <InstallPrompt />
+      {/* Compte admin : cet appareil est marqué « trafic interne » dans Google Analytics. */}
+      {admin && <MarkInternal />}
       <LevelUp userId={a.userId} level={p.level} gender={a.gender} />
       <TabBar badges={{ "/app/social": unseen + unread }} />
     </div>

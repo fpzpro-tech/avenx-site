@@ -6,7 +6,7 @@ import { HEALTH_KEY, readHealth } from "@/lib/coach/health";
 import { getAthlete } from "@/lib/game/profile";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 
-export const metadata = { title: "Bilan de forme · AVENX" };
+export const metadata = { title: "Bilan de forme" };
 
 const BASIC = new Set(BASIC_EQUIPMENT.map((e) => e.value));
 

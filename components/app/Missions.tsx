@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics/consent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -20,6 +21,7 @@ export function Missions({ userId, missions }: { userId: string; missions: Missi
     setBusy(null);
     if (!ok) return;
     setList((l) => l.map((x) => (x.id === m.id ? { ...x, claimed: true } : x)));
+    trackEvent("defi_valide", { type: "mission", xp: m.rewardXp });
     setGain(m.rewardXp);
     setTimeout(() => setGain(null), 1400);
     router.refresh();

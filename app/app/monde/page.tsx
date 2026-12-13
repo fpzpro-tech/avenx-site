@@ -3,6 +3,8 @@ import { GymMap } from "@/components/map/GymMap";
 import { getAthlete } from "@/lib/game/profile";
 import type { BrandKey } from "@/lib/gyms/brands";
 
+export const metadata = { title: "Monde" };
+
 export default async function MondePage({ searchParams }: { searchParams: Promise<{ salle?: string }> }) {
   const a = (await getAthlete())!;
   const { salle } = await searchParams;

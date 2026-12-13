@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics/consent";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AthleteBody } from "@/components/game/AthleteBody";
@@ -138,6 +139,7 @@ export function OnboardingForm({ initial }: { initial: Values }) {
       return;
     }
 
+    if (!initial.username) trackEvent("profil_cree", { lieu: v.trainingLocation, objectif: v.goal, niveau: v.level });
     document.cookie = `avenx_world=${v.trainingLocation === "street_workout" ? "spot" : "salle"}; path=/; max-age=31536000; samesite=lax`;
     router.replace("/app");
     router.refresh();

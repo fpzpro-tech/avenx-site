@@ -5,6 +5,8 @@ import { getAthlete } from "@/lib/game/profile";
 import { getPartnerPending, loadPartners } from "@/lib/social/partners";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Trouve ton binôme" };
+
 type Props = { searchParams: Promise<{ vue?: string; zone?: string; creneau?: string }> };
 
 export default async function BinomePage({ searchParams }: Props) {

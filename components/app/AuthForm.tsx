@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics/consent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -62,6 +63,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           options: { emailRedirectTo: `${origin}/auth/callback?next=/bienvenue` },
         });
         if (error) throw error;
+        trackEvent("sign_up", { method: "email" });
         if (data.session) {
           router.replace("/bienvenue");
           router.refresh();

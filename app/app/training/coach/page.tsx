@@ -9,6 +9,8 @@ import { getAthlete } from "@/lib/game/profile";
 import { readProgram } from "@/lib/training/generate";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Coach" };
+
 type Props = { searchParams: Promise<{ vue?: string; s?: string }> };
 
 const fmtDay = (key: string) =>

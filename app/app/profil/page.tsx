@@ -19,6 +19,8 @@ import { isAdmin } from "@/lib/admin";
 import { getPremium } from "@/lib/premium/access";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Mon profil" };
+
 const nf = new Intl.NumberFormat("fr-FR");
 const PLACES: Record<string, string> = {
   gym: "Salle",

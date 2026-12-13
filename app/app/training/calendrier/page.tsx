@@ -5,6 +5,8 @@ import { getAthlete } from "@/lib/game/profile";
 import { loadCalendarWeek, type DayStatus } from "@/lib/training/calendar";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Calendrier" };
+
 type Props = { searchParams: Promise<{ w?: string }> };
 
 const STATUS: Record<DayStatus, { label: string; tone: string }> = {

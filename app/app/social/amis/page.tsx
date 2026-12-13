@@ -3,6 +3,8 @@ import { getAthlete } from "@/lib/game/profile";
 import { feedOf, getFriendsData } from "@/lib/social/friends";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Amis" };
+
 type Props = { searchParams: Promise<{ vue?: string }> };
 
 export default async function AmisPage({ searchParams }: Props) {

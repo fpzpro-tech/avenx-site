@@ -4,6 +4,8 @@ import { getAthlete } from "@/lib/game/profile";
 import { ACTIVITY_LABEL, agoLabel, getMeetups, getSnapshot, getSpot, publicLabel, splitMeetups } from "@/lib/spots/community";
 import { createClient } from "@/lib/supabase/server";
 
+export const metadata = { title: "Fiche spot" };
+
 type Props = { params: Promise<{ id: string[] }> };
 
 export default async function SpotPage({ params }: Props) {

@@ -7,6 +7,8 @@ import { NewcomersCard } from "@/components/app/NewcomersCard";
 import { getGymNewcomers } from "@/lib/social/newcomers";
 import { DEMO_MARKERS, NeonMap } from "@/components/game/NeonMap";
 import { Missions } from "@/components/app/Missions";
+import { RotatingMissions } from "@/components/app/RotatingMissions";
+import { getRotation } from "@/lib/challenges/rotation";
 import { TodaySession, type CoachItem, type TodayItem } from "@/components/app/TodaySession";
 import { getCoachToday, getPersoToday, parisWeek, parisTodayLabel } from "@/lib/training/today";
 import { CUSTOM_KEY, parseCustom } from "@/lib/training/session";
@@ -23,8 +25,9 @@ export default async function AccueilPage() {
   // Séances perso : c'est l'une d'elles qui devient la séance du jour (la suivante de la dernière faite).
   const custom = parseCustom(user?.user_metadata?.[CUSTOM_KEY]).filter((c) => c.items.length > 0);
   // Toutes les lectures de l'accueil partent en même temps.
+  // Défis tournants ; les anciennes missions fixes restent en secours tant que la banque n'est pas en base.
   const [missions, active, newcomers, coachToday, persoToday] = await Promise.all([
-    getCareer(supabase, a.userId).then((c) => getMissions(supabase, c)),
+    getRotation(supabase, a).then(async (r) => r ?? (await getMissions(supabase, await getCareer(supabase, a.userId)))),
     getActiveAthletes(supabase, a.userId),
     a.gym ? getGymNewcomers(supabase, { limit: 4 }) : Promise.resolve(null),
     custom.length ? getCoachToday(supabase, a.userId) : Promise.resolve(null),
@@ -166,7 +169,7 @@ export default async function AccueilPage() {
         </section>
       )}
 
-      <Missions userId={a.userId} missions={missions} />
+      {Array.isArray(missions) ? <Missions userId={a.userId} missions={missions} /> : <RotatingMissions rotation={missions} compact />}
     </main>
   );
 }

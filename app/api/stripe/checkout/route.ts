@@ -31,7 +31,9 @@ export async function POST(req: Request) {
       cancel_url: `${base}/app/premium`,
     });
     return NextResponse.redirect(session.url, 303);
-  } catch {
+  } catch (e) {
+    // Sans ce message, un prix Stripe absent ou archivé ne laisse aucune trace dans les logs Vercel.
+    console.error("stripe-checkout", e instanceof Error ? e.message : e);
     return NextResponse.redirect(`${base}/app/premium?err=paiement`, 303);
   }
 }

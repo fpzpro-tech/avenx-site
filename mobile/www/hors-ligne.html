@@ -17,6 +17,12 @@
   <h1>Pas de connexion</h1>
   <p>AVENX a besoin d'internet pour charger ta salle, tes spots et tes séances.<br>Vérifie ton réseau puis réessaie.</p>
   <button onclick="location.href='https://www.avenx.fr/app'">Réessayer</button>
+  <small id="code" style="color:#5d5878;font-size:11px"></small>
 </main>
+<script>
+  // Code technique de l'échec (ajouté par l'app) : aide au diagnostic si le réseau marche pourtant.
+  var c = new URLSearchParams(location.search).get("code");
+  if (c) document.getElementById("code").textContent = "Code : " + c;
+</script>
 </body>
 </html>

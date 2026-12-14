@@ -49,7 +49,7 @@ npm run icons     # régénère icônes et écrans de lancement depuis assets/
 | `ANDROID_CERT_SHA256` | Liens vérifiés Android (`/.well-known/assetlinks.json`) |
 | `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` | Notifications iPhone (clé .p8 Apple). `APNS_SANDBOX=1` seulement pour une app lancée depuis Xcode |
 | `FCM_SERVICE_ACCOUNT` | Notifications Android (JSON du compte de service Firebase) |
-| `NEXT_PUBLIC_REVENUECAT_IOS_KEY`, `NEXT_PUBLIC_REVENUECAT_ANDROID_KEY` | Clés publiques RevenueCat (achats dans l'app) |
+| `NEXT_PUBLIC_REVENUECAT_IOS_KEY`, `NEXT_PUBLIC_REVENUECAT_ANDROID_KEY` | Clés publiques RevenueCat (achats dans l'app). La clé iOS est déjà dans le code par défaut |
 | `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH` | Vérification serveur des achats et webhook `https://www.avenx.fr/api/revenuecat/webhook` |
 
 Base de données : migration `supabase/migrations/20261214100000_avenx_stores.sql` (source `google` pour les abonnements, table des jetons push).

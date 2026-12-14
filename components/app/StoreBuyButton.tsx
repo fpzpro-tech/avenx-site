@@ -7,8 +7,9 @@ import { haptic, nativePlatform } from "@/lib/native/client";
 
 type Pkg = import("@revenuecat/purchases-capacitor").PurchasesPackage;
 
+// Clés publiques RevenueCat : elles sont faites pour être embarquées dans l'app (pas des secrets).
 const KEYS = {
-  ios: process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY,
+  ios: process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY || "appl_jgnyiODmpWyBYcVvtxnWRyOaxeC",
   android: process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_KEY,
 };
 

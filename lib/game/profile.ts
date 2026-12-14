@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 import { progressFromXp } from "./levels";
+import { PREFS_KEY, gearFor, readPrefs, type Place } from "@/lib/coach/prefs";
 
 export type TrainingLocation = "gym" | "street_workout" | "home" | "mixed";
 
@@ -9,12 +10,19 @@ export type AthleteSnapshot = {
   email: string | null;
   username: string | null;
   avatarUrl: string | null;
+  /** Objectif principal (le premier des objectifs choisis). */
   goal: string | null;
+  /** Jusqu'à 3 objectifs, le principal en premier. */
+  goals: string[];
   level: string | null;
   trainingLocation: TrainingLocation | null;
+  /** Tous les lieux d'entraînement choisis (salle, spot, maison). */
+  places: Place[];
   sessionsPerWeek: number | null;
   /** Appareils cochés (user_profile.equipment, partagé avec l'app native). */
   equipment: string[];
+  /** Matériel pour composer les séances : cochés + ce qu'offrent les lieux choisis (barres d'un spot). */
+  gear: string[];
   workoutsCompleted: number;
   streak: number;
   progress: ReturnType<typeof progressFromXp>;
@@ -47,6 +55,8 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
       .maybeSingle(),
   ]);
 
+  const prefs = readPrefs(prof.data, user.user_metadata?.[PREFS_KEY]);
+  const equipment = Array.isArray(prof.data?.equipment) ? (prof.data.equipment as string[]) : [];
   const xp = Math.max(prog.data?.xp_total ?? 0, pub.data?.total_xp ?? 0);
 
   return {
@@ -54,11 +64,14 @@ export const getAthlete = cache(async function getAthlete(): Promise<AthleteSnap
     email: user.email ?? null,
     username: pub.data?.username ?? null,
     avatarUrl: pub.data?.avatar_url ?? null,
-    goal: prof.data?.goal ?? null,
+    goal: prefs.goals[0] ?? prof.data?.goal ?? null,
+    goals: prefs.goals,
     level: prof.data?.level ?? null,
     trainingLocation: (prof.data?.training_location as TrainingLocation | undefined) ?? null,
+    places: prefs.places,
     sessionsPerWeek: prof.data?.sessions_per_week ?? null,
-    equipment: Array.isArray(prof.data?.equipment) ? (prof.data.equipment as string[]) : [],
+    equipment,
+    gear: gearFor(equipment, prefs.places),
     workoutsCompleted: prog.data?.workouts_completed ?? 0,
     streak: prog.data?.current_streak ?? 0,
     progress: progressFromXp(xp),

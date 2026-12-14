@@ -3,6 +3,7 @@ import { getPremium } from "@/lib/premium/access";
 import { CoachAssessment } from "@/components/app/CoachAssessment";
 import { BASIC_EQUIPMENT, fromProfileRow } from "@/lib/coach/assessment";
 import { HEALTH_KEY, readHealth } from "@/lib/coach/health";
+import { PREFS_KEY } from "@/lib/coach/prefs";
 import { getAthlete } from "@/lib/game/profile";
 import { createClient, getAuthUser } from "@/lib/supabase/server";
 
@@ -29,7 +30,11 @@ export default async function BilanPage() {
     supabase.from("ai_weekly_programs").select("week_number").eq("user_id", a.userId).order("week_number", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const health = readHealth(user?.user_metadata?.[HEALTH_KEY]);
-  const initial = fromProfileRow(row, { trainingLocation: a.trainingLocation ?? "gym", limitationNote: health?.note ?? "" });
+  const initial = fromProfileRow(
+    row,
+    { ...(a.places.length ? { places: a.places } : {}), limitationNote: health?.note ?? "" },
+    user?.user_metadata?.[PREFS_KEY],
+  );
 
   return (
     <main className="screen">

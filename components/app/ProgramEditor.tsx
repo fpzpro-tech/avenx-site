@@ -19,6 +19,8 @@ import { DAY_NAMES, DAY_SHORT } from "@/lib/training/session";
 type Props = {
   userId: string;
   goal: string | null;
+  /** Tous les objectifs (3 au maximum), le principal en premier. */
+  goals?: string[];
   level: string | null;
   sessionsPerWeek: number | null;
   equipment: string[];
@@ -36,7 +38,7 @@ type Props = {
 
 const fmtRest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);
 
-export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment, coach, current, premium = true, week, startDay = 0 }: Props) {
+export function ProgramEditor({ userId, goal, goals, level, sessionsPerWeek, equipment, coach, current, premium = true, week, startDay = 0 }: Props) {
   const lock = (href: string, f: string) => (premium ? href : `/app/premium?f=${f}`);
   const star = premium ? "" : " ★";
   const router = useRouter();
@@ -68,7 +70,7 @@ export function ProgramEditor({ userId, goal, level, sessionsPerWeek, equipment,
     setBusy(true);
     setError(null);
     const nextWeek = (current?.weekNumber ?? 0) + 1;
-    const program = generateProgram({ goal, level, sessionsPerWeek, equipment, weekNumber: nextWeek, coach });
+    const program = generateProgram({ goal, goals, level, sessionsPerWeek, equipment, weekNumber: nextWeek, coach });
     const { error } = await createClient()
       .from("ai_weekly_programs")
       .insert({ user_id: userId, week_number: nextWeek, program_json: program, generated_at: program.generatedAt });

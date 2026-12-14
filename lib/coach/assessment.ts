@@ -5,6 +5,8 @@
  * calculatePreparationScore, scoreBands, generateAdaptiveProgram, buildAssessmentInsights.
  */
 
+import { MAX_GOALS, cleanGoals, cleanPlaces, locationFromPlaces, readPrefs, type Place } from "./prefs";
+
 export type Goal = "muscle_gain" | "fat_loss" | "strength" | "calisthenics_skills" | "fitness" | "mobility" | "endurance";
 export type Gender = "male" | "female" | "other" | "prefer_not_to_say";
 export type DeclaredLevel = "beginner" | "intermediate" | "advanced" | "expert";
@@ -18,7 +20,8 @@ export type RealLevel = "true_beginner" | "beginner" | "intermediate" | "advance
 
 /** Réponses au questionnaire (les nombres restent en texte, comme dans l'app iPhone). */
 export type AssessmentValues = {
-  goal: Goal;
+  /** Jusqu'à 3 objectifs, le principal (premier choisi) en tête. */
+  goals: Goal[];
   targetSkillId: string | null;
   gender: Gender;
   age: string;
@@ -27,7 +30,8 @@ export type AssessmentValues = {
   level: DeclaredLevel;
   sessionsPerWeek: 2 | 3 | 4 | 5 | 6 | 7;
   preferredSessionMinutes: 20 | 30 | 45 | 60 | 75;
-  trainingLocation: Location;
+  /** Lieux d'entraînement, autant que voulu. */
+  places: Place[];
   equipment: string[];
   limitations: Limitation[];
   /** Gêne décrite librement quand « Autre » est coché (rangée dans les métadonnées du compte, pas dans user_profile). */
@@ -43,7 +47,7 @@ export type AssessmentValues = {
 };
 
 export const DEFAULT_VALUES: AssessmentValues = {
-  goal: "muscle_gain",
+  goals: ["muscle_gain"],
   targetSkillId: null,
   gender: "prefer_not_to_say",
   age: "",
@@ -52,7 +56,7 @@ export const DEFAULT_VALUES: AssessmentValues = {
   level: "beginner",
   sessionsPerWeek: 3,
   preferredSessionMinutes: 45,
-  trainingLocation: "gym",
+  places: ["gym"],
   equipment: [],
   limitations: ["none"],
   limitationNote: "",
@@ -104,12 +108,14 @@ export const GENDERS: { value: Gender; label: string }[] = [
   { value: "prefer_not_to_say", label: "Ne pas dire" },
 ];
 
-export const LOCATIONS: { value: Location; label: string }[] = [
+/** Lieux proposés au choix (plusieurs possibles, « Mixte » n'a plus lieu d'être). */
+export const PLACES: { value: Place; label: string }[] = [
   { value: "gym", label: "Salle" },
   { value: "street_workout", label: "Street workout" },
   { value: "home", label: "Maison" },
-  { value: "mixed", label: "Mixte" },
 ];
+
+export { MAX_GOALS };
 
 /** Matériel hors salle (identifiants de l'app iPhone). Le matériel de salle vient de l'arsenal. */
 export const BASIC_EQUIPMENT: { value: string; label: string }[] = [
@@ -412,16 +418,18 @@ export function assess(v: AssessmentValues, completedSessions = 0) {
   else insights.push("Le programme est calibré pour progresser régulièrement, sans sacrifier la technique ni la récupération.");
   if (p.recoveryLevel === "poor") insights.push("Ta récupération est prise en compte : volume et intensité sont ajustés.");
   if (p.pain) insights.push("Tes zones sensibles sont protégées : les exercices à risque sont écartés.");
-  if (v.goal === "fat_loss") insights.push("La dépense augmente progressivement, sans entamer ta récupération.");
-  if (v.goal === "strength") insights.push("Priorité aux mouvements composés et à la progression des charges.");
-  if (v.goal === "calisthenics_skills") insights.push("Progressions de figures adaptées : la technique d'abord, l'intensité ensuite.");
+  const has = (g: Goal) => v.goals.includes(g);
+  if (has("fat_loss")) insights.push("La dépense augmente progressivement, sans entamer ta récupération.");
+  if (has("strength")) insights.push("Priorité aux mouvements composés et à la progression des charges.");
+  if (has("calisthenics_skills")) insights.push("Progressions de figures adaptées : la technique d'abord, l'intensité ensuite.");
+  if (v.places.length > 1) insights.push("Tes séances se font avec le matériel de tous tes lieux d'entraînement.");
 
   const figure = FIGURES.find((f) => f.id === v.targetSkillId);
   const projection = [
     rl.level === "advanced" || rl.level === "expert"
       ? { title: "+1 à +3 tractions", detail: "Progression estimée si tu restes régulier." }
       : { title: "Technique plus propre", detail: "Meilleur contrôle et répétitions plus constantes." },
-    v.goal === "fat_loss"
+    has("fat_loss")
       ? { title: "+10 à 20 % de dépense", detail: "La densité des séances augmente sans à-coup." }
       : figure
         ? { title: `${figure.name} en vue`, detail: `Environ ${figure.weeks} semaines avec les prérequis : ${figure.prereq.toLowerCase()}.` }
@@ -435,7 +443,7 @@ export function assess(v: AssessmentValues, completedSessions = 0) {
     realLevel: rl.level,
     realLevelScore: rl.score,
     levelLabel: LEVEL_LABEL[rl.level],
-    goalLabel: GOAL_LABEL[v.goal],
+    goalLabel: v.goals.map((g) => GOAL_LABEL[g]).join(" + ") || GOAL_LABEL.fitness,
     difficultyLabel: plan.intensity === "low" ? "Allégé" : "Équilibré",
     frequency: plan.frequency,
     intensity: plan.intensity,
@@ -460,11 +468,11 @@ export function toProfileRow(userId: string, v: AssessmentValues) {
     age: n(v.age),
     height_cm: n(v.heightCm),
     weight_kg: n(v.weightKg),
-    goal: v.goal,
+    goal: v.goals[0] ?? "fitness",
     level: v.level,
     sessions_per_week: v.sessionsPerWeek,
     session_duration: v.preferredSessionMinutes,
-    training_location: v.trainingLocation,
+    training_location: locationFromPlaces(v.places),
     equipment: v.equipment,
     limitations: v.limitations.length ? v.limitations : ["none"],
     training_experience: v.trainingExperience,
@@ -479,16 +487,25 @@ export function toProfileRow(userId: string, v: AssessmentValues) {
   };
 }
 
-/** Relit un user_profile (web ou iPhone) pour préremplir le questionnaire. */
-export function fromProfileRow(r: Record<string, unknown> | null, fallback: Partial<AssessmentValues> = {}): AssessmentValues {
+/** Listes complètes à ranger dans user_metadata.avenx_prefs (voir lib/coach/prefs.ts). */
+export function toPrefs(v: AssessmentValues) {
+  return { goals: cleanGoals(v.goals), places: cleanPlaces(v.places) };
+}
+
+/**
+ * Relit un user_profile (web ou iPhone) pour préremplir le questionnaire.
+ * prefsRaw : user_metadata.avenx_prefs (plusieurs objectifs et lieux), facultatif.
+ */
+export function fromProfileRow(r: Record<string, unknown> | null, fallback: Partial<AssessmentValues> = {}, prefsRaw?: unknown): AssessmentValues {
   const v: AssessmentValues = { ...DEFAULT_VALUES, ...fallback };
   if (!r) return v;
+  const prefs = readPrefs(r, prefsRaw);
   const s = (x: unknown) => (x === null || x === undefined ? "" : String(x));
   const pick = <T extends string>(x: unknown, list: readonly { value: T }[], d: T) => (list.some((o) => o.value === x) ? (x as T) : d);
   const nIn = <T extends number>(x: unknown, list: readonly T[], d: T) => (list.includes(Number(x) as T) ? (Number(x) as T) : d);
   return {
     ...v,
-    goal: pick(r.goal, GOALS, v.goal),
+    goals: prefs.goals.length ? (prefs.goals.slice(0, MAX_GOALS) as Goal[]) : v.goals,
     gender: pick(r.gender, GENDERS, v.gender),
     age: s(r.age),
     heightCm: s(r.height_cm),
@@ -496,7 +513,7 @@ export function fromProfileRow(r: Record<string, unknown> | null, fallback: Part
     level: pick(r.level, LEVELS, v.level),
     sessionsPerWeek: nIn(r.sessions_per_week, [2, 3, 4, 5, 6, 7] as const, v.sessionsPerWeek),
     preferredSessionMinutes: nIn(r.session_duration, [20, 30, 45, 60, 75] as const, v.preferredSessionMinutes),
-    trainingLocation: pick(r.training_location, LOCATIONS, v.trainingLocation),
+    places: prefs.places.length ? prefs.places : v.places,
     equipment: Array.isArray(r.equipment) ? (r.equipment as string[]) : v.equipment,
     limitations: Array.isArray(r.limitations) && r.limitations.length ? (r.limitations as Limitation[]) : v.limitations,
     trainingExperience: pick(r.training_experience, EXPERIENCES, v.trainingExperience),

@@ -32,7 +32,19 @@ export type Rotation = {
   daysToReset: number;
 };
 
-type Athlete = { userId: string; level: string | null; goal: string | null; equipment: string[]; workoutsCompleted: number };
+type Athlete = {
+  userId: string;
+  level: string | null;
+  goal: string | null;
+  /** Tous les objectifs (3 au maximum) ; à défaut, l'objectif principal seul. */
+  goals?: string[];
+  equipment: string[];
+  /** Matériel de tous les lieux choisis (voir gearFor) ; à défaut, equipment. */
+  gear?: string[];
+  workoutsCompleted: number;
+};
+
+const goalsOf = (a: Athlete) => (a.goals?.length ? a.goals : a.goal ? [a.goal] : []);
 
 // ---------- Palier de l'athlète ----------
 
@@ -80,12 +92,13 @@ const METRIC_GROUP: Partial<Record<Metric, string>> = {
 const familyOf = (p: PoolItem) => p.pattern ?? METRIC_GROUP[p.metric] ?? p.metric;
 
 function eligible(a: Athlete, cadence: Cadence) {
-  const has = new Set(a.equipment);
+  const has = new Set(a.gear ?? a.equipment);
   return POOL.filter((p) => p.cadence === cadence && (!p.needs || has.size === 0 || p.needs.some((n) => has.has(n))));
 }
 
 function weightOf(p: PoolItem, a: Athlete) {
-  const boost = GOAL_FLAVOR[a.goal ?? ""]?.[p.flavor] ?? 1;
+  // Plusieurs objectifs : chaque famille de défis prend le meilleur coup de pouce parmi eux.
+  const boost = Math.max(1, ...goalsOf(a).map((g) => GOAL_FLAVOR[g]?.[p.flavor] ?? 1));
   return p.flavor === "any" ? Math.max(1, boost) : boost;
 }
 

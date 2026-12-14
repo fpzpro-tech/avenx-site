@@ -78,9 +78,10 @@ export default async function TrainingPage() {
         key={current?.id ?? "none"}
         userId={a.userId}
         goal={a.goal}
+        goals={a.goals}
         level={a.level}
         sessionsPerWeek={a.sessionsPerWeek}
-        equipment={a.equipment}
+        equipment={a.gear}
         coach={coach}
         current={current}
         premium={premium}

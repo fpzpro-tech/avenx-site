@@ -9,7 +9,8 @@ export function computeStats(a: AthleteSnapshot) {
   const base: Record<string, number> = { beginner: 18, intermediate: 38, advanced: 56, expert: 70 };
   const b = base[a.level ?? "beginner"] ?? 18;
   const w = Math.min(40, a.workoutsCompleted * 0.6);
-  const focus = (goals: string[]) => (goals.includes(a.goal ?? "") ? 10 : 0);
+  const mine = a.goals.length ? a.goals : a.goal ? [a.goal] : [];
+  const focus = (goals: string[]) => (goals.some((g) => mine.includes(g)) ? 10 : 0);
   const clamp = (v: number) => Math.round(Math.max(5, Math.min(99, v)));
   return [
     { label: "Force", value: clamp(b + w + focus(["strength"])) },

@@ -54,7 +54,10 @@ export type WeeklyProgram = {
   source: "web";
   weekNumber: number;
   generatedAt: string;
+  /** Objectif principal (lu par l'app iPhone). */
   goal: string;
+  /** Tous les objectifs choisis, le principal en premier (web). */
+  goals?: string[];
   level: string;
   equipment: string[];
   weeklyProgressionNote: string;
@@ -101,6 +104,17 @@ const DOSE: Record<string, Dose> = {
   endurance: { sets: 3, heavyReps: "12", reps: "15", heavyRest: 60, rest: 45, note: "Endurance : enchaîne, garde un rythme constant." },
   muscle_gain: { sets: 4, heavyReps: "8", reps: "12", heavyRest: 120, rest: 75, note: "Prise de muscle : 8 à 12 répétitions, proche de l'échec sur la dernière série." },
   default: { sets: 3, heavyReps: "10", reps: "12", heavyRest: 90, rest: 60, note: "Remise en forme : volume modéré, on installe l'habitude." },
+};
+
+/** Ce qu'apporte un objectif secondaire, en une phrase. */
+const EXTRA_NOTE: Record<string, string> = {
+  fat_loss: "En plus : 10 minutes de cardio en fin de séance quand tu as une machine.",
+  endurance: "En plus : un finisher cardio pour travailler ton souffle.",
+  mobility: "En plus : un retour au calme allongé pour gagner en mobilité.",
+  strength: "En plus : sur le premier exercice, vise une charge un peu plus lourde.",
+  muscle_gain: "En plus : soigne la dernière série, proche de l'échec.",
+  calisthenics_skills: "En plus : travaille ta figure 10 minutes en début de séance.",
+  fitness: "En plus : garde de la marge, la régularité prime.",
 };
 
 function dose(goal: string, level: string, ex: Exercise): Omit<ProgramItem, "exerciseId" | "name" | "slot"> {
@@ -161,7 +175,10 @@ const COOLDOWN: Record<string, ProgramItem[]> = {
 };
 
 export function generateProgram(input: {
+  /** Objectif principal. */
   goal: string | null;
+  /** Objectifs secondaires compris (3 au maximum) : le principal fixe le dosage, les autres ajoutent leur touche. */
+  goals?: string[] | null;
   level: string | null;
   sessionsPerWeek: number | null;
   equipment: string[];
@@ -169,7 +186,12 @@ export function generateProgram(input: {
   coach?: CoachInput | null;
 }): WeeklyProgram {
   const coach = input.coach ?? null;
-  const goal = input.goal ?? "fitness";
+  const goals = [...new Set([input.goal ?? input.goals?.[0] ?? "fitness", ...(input.goals ?? [])])].slice(0, 3);
+  const goal = goals[0];
+  // Perte de gras ou endurance parmi les objectifs : finisher cardio quand une machine est là.
+  const cardioFinisher = goals.includes("fat_loss") || goals.includes("endurance");
+  // Mobilité parmi les objectifs : retour au calme plus long.
+  const mobility = goals.includes("mobility");
   // Le niveau réel du bilan prime sur le niveau déclaré.
   const level = coach
     ? coach.realLevel === "true_beginner" || coach.realLevel === "beginner"
@@ -217,7 +239,7 @@ export function generateProgram(input: {
       }
       mainBlock.push({ exerciseId: ex.id, name: ex.name, slot, ...d });
     }
-    if (goal === "fat_loss" || goal === "endurance") {
+    if (cardioFinisher) {
       const cardio = ["rowing_machine", "bike", "stair_climber", "treadmill", "elliptical"].find((c) => owned.has(c));
       if (cardio) mainBlock.push({ exerciseId: `cardio-${cardio}`, name: `${EQUIPMENT_BY_ID.get(cardio)!.name} en intervalles`, sets: 1, reps: "10 min", restSeconds: 0, notes: "30 s rapide, 30 s lent" });
     }
@@ -231,7 +253,7 @@ export function generateProgram(input: {
       focus: t.focus,
       warmup: warmup(owned, mainBlock[0]),
       mainBlock,
-      cooldown: COOLDOWN[isLower ? "lower" : "upper"],
+      cooldown: mobility ? [...COOLDOWN[isLower ? "lower" : "upper"], ...COOLDOWN[isLower ? "upper" : "lower"]] : COOLDOWN[isLower ? "lower" : "upper"],
       coachMessage:
         coach && i === 0
           ? `${coach.message}${coach.medical ? " Fais valider ce programme par un professionnel de santé avant de commencer." : ""} ${t.message}`
@@ -246,9 +268,13 @@ export function generateProgram(input: {
     weekNumber: input.weekNumber,
     generatedAt: new Date().toISOString(),
     goal,
+    ...(goals.length > 1 ? { goals } : {}),
     level,
     equipment: [...owned],
-    weeklyProgressionNote: (DOSE[goal] ?? DOSE.default).note,
+    weeklyProgressionNote: [
+      (DOSE[goal] ?? DOSE.default).note,
+      ...goals.slice(1).map((g) => EXTRA_NOTE[g]).filter(Boolean),
+    ].join(" "),
     sessions,
     ...(coach ? { coach: { realLevel: coach.realLevel, score: coach.score, intensity: coach.intensity, limitations: limits, ...(exclude.length ? { exclude } : {}), ...(coach.medical ? { medical: true } : {}) } } : {}),
   };

@@ -19,8 +19,8 @@ export default async function BienvenuePage() {
         <OnboardingForm
           initial={{
             username: athlete.username ?? "",
-            trainingLocation: athlete.trainingLocation ?? "gym",
-            goal: athlete.goal ?? "muscle_gain",
+            places: athlete.places.length ? athlete.places : ["gym"],
+            goals: athlete.goals.length ? athlete.goals : ["muscle_gain"],
             level: athlete.level ?? "beginner",
             sessionsPerWeek: athlete.sessionsPerWeek ?? 3,
             gender: athlete.gender ?? "",

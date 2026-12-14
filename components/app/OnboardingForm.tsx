@@ -6,11 +6,14 @@ import { useState } from "react";
 import { AthleteBody } from "@/components/game/AthleteBody";
 import { RANKS } from "@/lib/game/levels";
 import { createClient } from "@/lib/supabase/client";
+import { MAX_GOALS, PREFS_KEY, cleanGoals, cleanPlaces, locationFromPlaces, type Place } from "@/lib/coach/prefs";
 
 type Values = {
   username: string;
-  trainingLocation: string;
-  goal: string;
+  /** Lieux d'entraînement, autant que voulu. */
+  places: Place[];
+  /** Objectifs, 3 au maximum, le principal en premier. */
+  goals: string[];
   level: string;
   sessionsPerWeek: number;
   gender: "male" | "female" | "";
@@ -22,10 +25,9 @@ const GENDERS = [
   { value: "female", label: "Femme" },
 ];
 
-const LOCATIONS = [
+const LOCATIONS: { value: Place; label: string }[] = [
   { value: "gym", label: "Salle de sport" },
   { value: "street_workout", label: "Spot de street workout" },
-  { value: "mixed", label: "Les deux" },
   { value: "home", label: "À la maison" },
 ];
 
@@ -36,6 +38,7 @@ const GOALS = [
   { value: "fitness", label: "Remise en forme" },
   { value: "endurance", label: "Endurance" },
   { value: "calisthenics_skills", label: "Calisthénie" },
+  { value: "mobility", label: "Mobilité" },
 ];
 
 const LEVELS = [
@@ -45,6 +48,48 @@ const LEVELS = [
 ];
 
 const SESSIONS = [2, 3, 4, 5, 6];
+
+/** Choix multiples : l'ordre des clics est gardé (le premier objectif est le principal). */
+function MultiChips<T extends string>({
+  name,
+  options,
+  value,
+  onChange,
+  max,
+}: {
+  name: string;
+  options: { value: T; label: string }[];
+  value: T[];
+  onChange: (v: T[]) => void;
+  max?: number;
+}) {
+  const full = max !== undefined && value.length >= max;
+  return (
+    <div className="options" role="group" aria-label={name}>
+      {options.map((o) => {
+        const on = value.includes(o.value);
+        return (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={on}
+            aria-disabled={!on && full}
+            key={o.value}
+            className={on ? "on" : ""}
+            style={!on && full ? { opacity: 0.45 } : undefined}
+            onClick={() => {
+              if (on) {
+                if (value.length > 1) onChange(value.filter((x) => x !== o.value));
+              } else if (!full) onChange([...value, o.value]);
+            }}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function Chips({
   name,
@@ -121,11 +166,15 @@ export function OnboardingForm({ initial }: { initial: Values }) {
       return;
     }
 
+    const goals = cleanGoals(v.goals);
+    const places = cleanPlaces(v.places);
+    // Listes complètes dans le compte ; user_profile garde l'objectif principal et le lieu (partagés avec l'iPhone).
+    await supabase.auth.updateUser({ data: { [PREFS_KEY]: { goals, places } } });
     const prof = await supabase.from("user_profile").upsert(
       {
         user_id: user.id,
-        training_location: v.trainingLocation,
-        goal: v.goal,
+        training_location: locationFromPlaces(places),
+        goal: goals[0] ?? "muscle_gain",
         level: v.level,
         sessions_per_week: v.sessionsPerWeek,
         gender: v.gender,
@@ -139,8 +188,9 @@ export function OnboardingForm({ initial }: { initial: Values }) {
       return;
     }
 
-    if (!initial.username) trackEvent("profil_cree", { lieu: v.trainingLocation, objectif: v.goal, niveau: v.level });
-    document.cookie = `avenx_world=${v.trainingLocation === "street_workout" ? "spot" : "salle"}; path=/; max-age=31536000; samesite=lax`;
+    if (!initial.username) trackEvent("profil_cree", { lieu: places.join("+"), objectif: goals.join("+"), niveau: v.level });
+    const spotOnly = places.includes("street_workout") && !places.includes("gym");
+    document.cookie = `avenx_world=${spotOnly ? "spot" : "salle"}; path=/; max-age=31536000; samesite=lax`;
     router.replace("/app");
     router.refresh();
   }
@@ -190,13 +240,17 @@ export function OnboardingForm({ initial }: { initial: Values }) {
       </label>
 
       <fieldset>
-        <legend>Où tu t&apos;entraînes surtout</legend>
-        <Chips name="Lieu" options={LOCATIONS} value={v.trainingLocation} onChange={(x) => set("trainingLocation", x)} />
+        <legend>
+          Où tu t&apos;entraînes <small className="g-muted">(plusieurs choix possibles)</small>
+        </legend>
+        <MultiChips name="Lieux" options={LOCATIONS} value={v.places} onChange={(x) => set("places", x)} />
       </fieldset>
 
       <fieldset>
-        <legend>Ton objectif</legend>
-        <Chips name="Objectif" options={GOALS} value={v.goal} onChange={(x) => set("goal", x)} />
+        <legend>
+          Tes objectifs <small className="g-muted">({MAX_GOALS} max, le premier est le principal)</small>
+        </legend>
+        <MultiChips name="Objectifs" options={GOALS} value={v.goals} onChange={(x) => set("goals", x)} max={MAX_GOALS} />
       </fieldset>
 
       <fieldset>

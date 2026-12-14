@@ -48,7 +48,7 @@ export default async function LancerPersoPage({ searchParams }: { searchParams: 
         programId={null}
         session={customToSession(custom)}
         previous={previous}
-        equipment={a.equipment}
+        equipment={a.gear}
         level={a.level}
         avoid={swapAvoid(profileRow, a.healthRaw)}
         premium={(await getPremium()).premium}

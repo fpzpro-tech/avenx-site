@@ -1461,3 +1461,8 @@ a, button { touch-action: manipulation; }
   .sd-spark { display: none; }
 }
 .stage-decor { margin-top: 10px; }
+
+/* Pages publiques confidentialité / suppression de compte */
+.legal-body { font-size: 13.5px; line-height: 1.6; }
+.legal-body p { margin: 0; }
+.legal-body ul, .legal-body ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; }

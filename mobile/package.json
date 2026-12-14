@@ -1,0 +1,28 @@
+{
+  "name": "avenx-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Coquille native AVENX (Capacitor) pour l'App Store et le Play Store : elle ouvre la web app www.avenx.fr/app.",
+  "scripts": {
+    "sync": "cap sync",
+    "ios": "cap sync ios && cap open ios",
+    "android": "cap sync android && cap open android",
+    "icons": "capacitor-assets generate --iconBackgroundColor '#07060d' --splashBackgroundColor '#07060d'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "@revenuecat/purchases-capacitor": "^15.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0",
+    "typescript": "^5"
+  }
+}

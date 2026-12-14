@@ -31,6 +31,7 @@ import { createClient } from "@/lib/supabase/client";
 import { PostWorkoutFeedback } from "./PostWorkoutFeedback";
 import { PremiumGate } from "./PremiumGate";
 import { NumberInput } from "./NumberInput";
+import { haptic } from "@/lib/native/client";
 
 type Props = {
   userId: string;
@@ -191,6 +192,7 @@ export function LiveSession(props: Props) {
       update(setIdx, { done: false });
       return;
     }
+    haptic();
     // La charge saisie se propage aux séries suivantes encore vides.
     const next: WorkoutLog = {
       ...log,

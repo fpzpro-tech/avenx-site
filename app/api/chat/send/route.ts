@@ -1,5 +1,8 @@
 import { Output, gateway, generateText, jsonSchema } from "ai";
+import { after } from "next/server";
 import { MAX_LEN } from "@/lib/chat/chat";
+import { sendPush } from "@/lib/push/send";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 15;
@@ -77,6 +80,25 @@ export async function POST(req: Request) {
   if (error) {
     console.error("chat-send", error.code, error.message);
     return Response.json({ ok: false, reason: "error" }, { status: 500 });
+  }
+  if (data?.ok) {
+    // Notification sur le téléphone du destinataire (app des stores), sans faire attendre l'envoi.
+    // Les conversations ne sont lisibles qu'avec la clé service (aucune lecture directe côté athlète).
+    after(async () => {
+      const db = createAdminClient();
+      if (!db) return;
+      const [{ data: conv }, { data: me }] = await Promise.all([
+        db.from("chat_conversations").select("user_a, user_b").eq("id", conversation).maybeSingle(),
+        db.from("public_profiles").select("username").eq("user_id", user.id).maybeSingle(),
+      ]);
+      if (!conv) return;
+      const other = conv.user_a === user.id ? conv.user_b : conv.user_a;
+      await sendPush([other], {
+        title: me?.username ? `@${me.username}` : "Nouveau message",
+        body: body.length > 120 ? `${body.slice(0, 117)}…` : body,
+        url: `/app/social/messages/${conversation}`,
+      });
+    });
   }
   return Response.json(data);
 }

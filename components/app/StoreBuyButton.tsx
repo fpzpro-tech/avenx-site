@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { trackEvent } from "@/lib/analytics/consent";
+import { haptic, nativePlatform } from "@/lib/native/client";
+
+type Pkg = import("@revenuecat/purchases-capacitor").PurchasesPackage;
+
+const KEYS = {
+  ios: process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY,
+  android: process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_KEY,
+};
+
+/** Prépare RevenueCat pour l'athlète connecté (une fois par lancement de l'app). */
+async function purchases(userId: string) {
+  const platform = nativePlatform();
+  const apiKey = platform ? KEYS[platform] : undefined;
+  if (!apiKey) return null;
+  const { Purchases } = await import("@revenuecat/purchases-capacitor");
+  const { isConfigured } = await Purchases.isConfigured();
+  if (!isConfigured) await Purchases.configure({ apiKey, appUserID: userId });
+  else await Purchases.logIn({ appUserID: userId });
+  return Purchases;
+}
+
+async function syncServer() {
+  const res = await fetch("/api/revenuecat/sync", { method: "POST" }).catch(() => null);
+  return Boolean(res?.ok && ((await res.json()) as { ok?: boolean }).ok);
+}
+
+/**
+ * Achat du Premium dans l'app iPhone / Android (achat intégré obligatoire dans les stores, via RevenueCat).
+ * Sur le web, c'est CheckoutButton (Stripe) qui s'affiche à la place.
+ */
+export function StoreBuyButton({ userId }: { userId: string }) {
+  const router = useRouter();
+  const [pkg, setPkg] = useState<Pkg | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "busy" | "unavailable">("loading");
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      const P = await purchases(userId);
+      if (!P) return setState("unavailable");
+      const { current } = await P.getOfferings();
+      const first = current?.monthly ?? current?.availablePackages[0] ?? null;
+      if (off) return;
+      setPkg(first);
+      setState(first ? "ready" : "unavailable");
+    })().catch(() => !off && setState("unavailable"));
+    return () => {
+      off = true;
+    };
+  }, [userId]);
+
+  async function buy() {
+    if (!pkg) return;
+    setState("busy");
+    setMsg(null);
+    trackEvent("premium_paiement_ouvert", { value: pkg.product.price, currency: pkg.product.currencyCode, store: nativePlatform() ?? undefined });
+    try {
+      const P = await purchases(userId);
+      await P!.purchasePackage({ aPackage: pkg });
+      haptic("success");
+      await syncServer();
+      trackEvent("premium_active", { formule: "mensuelle", store: nativePlatform() ?? undefined });
+      router.refresh();
+    } catch (e) {
+      const err = e as { userCancelled?: boolean; code?: string | number };
+      if (!(err.userCancelled || String(err.code) === "1")) setMsg("L'achat n'a pas abouti. Réessaie dans un instant.");
+    }
+    setState("ready");
+  }
+
+  async function restore() {
+    setState("busy");
+    setMsg(null);
+    try {
+      const P = await purchases(userId);
+      await P!.restorePurchases();
+      const ok = await syncServer();
+      setMsg(ok ? null : "Aucun abonnement AVENX trouvé sur ce compte Apple / Google.");
+      if (ok) router.refresh();
+    } catch {
+      setMsg("La restauration n'a pas abouti. Réessaie dans un instant.");
+    }
+    setState(pkg ? "ready" : "unavailable");
+  }
+
+  const platform = nativePlatform();
+  const store = platform === "android" ? "Google Play" : "l'App Store";
+
+  return (
+    <div className="store-buy">
+      {state === "unavailable" ? (
+        <span className="g-btn gold block pr-cta" aria-disabled="true">
+          Achat bientôt disponible
+        </span>
+      ) : (
+        <button type="button" className="g-btn gold block" onClick={buy} disabled={state !== "ready"}>
+          {state === "loading" ? "Chargement…" : state === "busy" ? "Un instant…" : `Passer Premium · ${pkg?.product.priceString} / mois`}
+        </button>
+      )}
+      <button type="button" className="g-btn ghost block" style={{ marginTop: 8 }} onClick={restore} disabled={state === "busy"}>
+        Restaurer mes achats
+      </button>
+      {msg && (
+        <p className="g-muted pr-small" role="alert">
+          {msg}
+        </p>
+      )}
+      <p className="g-muted pr-small">
+        Abonnement mensuel renouvelé automatiquement, payé avec ton compte {store}. Résiliable à tout moment dans les
+        réglages de ton compte {store}, au moins 24 h avant la fin de la période.{" "}
+        {platform === "ios" && (
+          <>
+            <a className="g-link" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noreferrer">
+              Conditions d&apos;utilisation
+            </a>{" "}
+            ·{" "}
+          </>
+        )}
+        <a className="g-link" href="/confidentialite">
+          Confidentialité
+        </a>
+      </p>
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { trackEvent } from "@/lib/analytics/consent";
+import { haptic } from "@/lib/native/client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -49,6 +50,7 @@ export function LevelUp({ userId, level, gender }: { userId: string; level: numb
       writeSeen(userId, level);
       setJump({ from: seen, to: level });
       trackEvent("level_up", { level, character: rankForLevel(level).name });
+      haptic("success");
     }, DELAY_MS);
     return () => clearTimeout(t);
   }, [userId, level]);

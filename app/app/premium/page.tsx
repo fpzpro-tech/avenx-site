@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { CheckoutButton } from "@/components/app/CheckoutButton";
+import { StoreBuyButton } from "@/components/app/StoreBuyButton";
 import { TrackOnce } from "@/components/site/AnalyticsTracker";
 import { getPremium, getPremiumFresh } from "@/lib/premium/access";
 import { FREE_FEATURES, GATE_COPY, PREMIUM_FEATURES, PREMIUM_PRICE, type PremiumFeature } from "@/lib/premium/plans";
 import { stripeReady } from "@/lib/premium/stripe";
 import { activateFromCheckout, recoverFromStripe } from "@/lib/premium/sync";
 import { getAuthUser } from "@/lib/supabase/server";
+import { getNativePlatform } from "@/lib/native/platform";
 
 export const metadata = { title: "Premium" };
 
@@ -19,11 +21,13 @@ const dateFr = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "nu
 
 export default async function PremiumPage({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; f?: string; session_id?: string }> }) {
   const sp = await searchParams;
+  // Dans l'app App Store / Play Store, le Premium s'achète par achat intégré (règle des stores), pas par Stripe.
+  const [native, authUser] = await Promise.all([getNativePlatform(), getAuthUser()]);
   let p = await getPremium();
   if (!p.premium && stripeReady()) {
     // Le Premium payé (ou à 0 € avec un code promo) arrive normalement par le webhook Stripe.
     // S'il tarde ou s'est perdu, on va le chercher directement chez Stripe.
-    const user = await getAuthUser();
+    const user = authUser;
     if (user) {
       const done = sp.session_id
         ? (await activateFromCheckout(sp.session_id, user.id)) || (await recoverFromStripe(user.id, user.email))
@@ -81,10 +85,26 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
           <p className="g-kicker gold">Ta formule</p>
           <h2>AVENX Premium</h2>
           <p className="g-muted">{status}</p>
-          {p.hasStripe && (
-            <form action="/api/stripe/portal" method="post" style={{ marginTop: 12 }}>
-              <button className="g-btn ghost block">Gérer mon abonnement</button>
-            </form>
+          {p.source === "apple" || p.source === "google" ? (
+            <a
+              className="g-btn ghost block"
+              style={{ marginTop: 12 }}
+              href={p.source === "apple" ? "https://apps.apple.com/account/subscriptions" : "https://play.google.com/store/account/subscriptions"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Gérer mon abonnement ({p.source === "apple" ? "App Store" : "Google Play"})
+            </a>
+          ) : p.hasStripe && native ? (
+            <p className="g-muted pr-small" style={{ marginTop: 12 }}>
+              Ton abonnement a été pris sur le site avenx.fr : il se gère depuis le site.
+            </p>
+          ) : (
+            p.hasStripe && (
+              <form action="/api/stripe/portal" method="post" style={{ marginTop: 12 }}>
+                <button className="g-btn ghost block">Gérer mon abonnement</button>
+              </form>
+            )
           )}
         </section>
       )}
@@ -121,6 +141,8 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
             <span className="g-btn gold block pr-cta" aria-disabled="true">
               Ta formule actuelle
             </span>
+          ) : native && authUser ? (
+            <StoreBuyButton userId={authUser.id} />
           ) : ready ? (
             <CheckoutButton />
           ) : (
@@ -128,7 +150,7 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
               Paiement bientôt disponible
             </span>
           )}
-          <p className="g-muted pr-small">Sans engagement, résiliable en un clic. Paiement sécurisé par Stripe.</p>
+          {!native && <p className="g-muted pr-small">Sans engagement, résiliable en un clic. Paiement sécurisé par Stripe.</p>}
         </li>
       </ul>
 

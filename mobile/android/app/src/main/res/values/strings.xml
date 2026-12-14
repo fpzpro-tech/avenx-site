@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AVENX</string>
+    <string name="title_activity_main">AVENX</string>
+    <string name="package_name">fr.avenx.app</string>
+    <string name="custom_url_scheme">fr.avenx.app</string>
+</resources>

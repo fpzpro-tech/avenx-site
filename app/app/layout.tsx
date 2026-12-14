@@ -5,6 +5,7 @@ import { BackButton } from "@/components/app/BackButton";
 import { InstallPrompt } from "@/components/app/InstallPrompt";
 import { LevelUp } from "@/components/app/LevelUp";
 import { LiveBar } from "@/components/app/LiveBar";
+import { NativeBridge } from "@/components/app/NativeBridge";
 import { MarkInternal } from "@/components/site/AnalyticsTracker";
 import { isAdmin } from "@/lib/admin";
 import { TabBar } from "@/components/app/TabBar";
@@ -70,6 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       {children}
       <InstallPrompt />
+      <NativeBridge />
       {/* Compte admin : cet appareil est marqué « trafic interne » dans Google Analytics. */}
       {admin && <MarkInternal />}
       <LevelUp userId={a.userId} level={p.level} gender={a.gender} />

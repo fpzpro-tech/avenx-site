@@ -25,7 +25,6 @@ const nf = new Intl.NumberFormat("fr-FR");
 const PLACES: Record<string, string> = {
   gym: "Salle",
   street_workout: "Spot",
-  mixed: "Salle + spot",
   home: "Maison",
 };
 
@@ -126,8 +125,8 @@ export default async function ProfilPage() {
         </div>
         <dl className="sheet">
           <div>
-            <dt>Objectif</dt>
-            <dd>{GOAL_LABELS[a.goal ?? ""] ?? "À définir"}</dd>
+            <dt>{a.goals.length > 1 ? "Objectifs" : "Objectif"}</dt>
+            <dd>{a.goals.map((g) => GOAL_LABELS[g]).filter(Boolean).join(", ") || "À définir"}</dd>
           </div>
           <div>
             <dt>Niveau</dt>
@@ -135,7 +134,7 @@ export default async function ProfilPage() {
           </div>
           <div>
             <dt>Terrain</dt>
-            <dd>{PLACES[a.trainingLocation ?? ""] ?? "À définir"}</dd>
+            <dd>{a.places.map((x) => PLACES[x]).join(" + ") || "À définir"}</dd>
           </div>
           <div>
             <dt>Séances / sem.</dt>

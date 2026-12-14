@@ -68,7 +68,7 @@ export default async function SeancePage({ searchParams }: { searchParams: Promi
         programId={String(program.id)}
         session={sessions[index]}
         previous={previous}
-        equipment={a.equipment}
+        equipment={a.gear}
         level={a.level}
         avoid={avoid}
         premium={(await premiumP).premium}

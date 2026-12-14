@@ -10,7 +10,7 @@ export default async function MondePage({ searchParams }: { searchParams: Promis
   const { salle } = await searchParams;
   const saved = (await cookies()).get("avenx_world")?.value;
   const defaultWorld =
-    salle ? "salle" : saved === "salle" || saved === "spot" ? saved : a.trainingLocation === "street_workout" ? "spot" : "salle";
+    salle ? "salle" : saved === "salle" || saved === "spot" ? saved : a.places.includes("street_workout") && !a.places.includes("gym") ? "spot" : "salle";
 
   return (
     <main>

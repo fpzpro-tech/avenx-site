@@ -1,6 +1,6 @@
-/** Deux formules seulement : Gratuit ou Premium à 4,99 €/mois. */
+/** Deux formules seulement : Gratuit ou Premium à 9,90 €/mois. */
 
-export const PREMIUM_PRICE = "4,99 €";
+export const PREMIUM_PRICE = "9,90 €";
 
 export const FREE_FEATURES = [
   "La carte des spots et des salles",

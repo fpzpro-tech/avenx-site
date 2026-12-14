@@ -12,14 +12,18 @@ import {
   INTENSITIES,
   LEVELS,
   LIMITATIONS,
-  LOCATIONS,
+  MAX_GOALS,
+  PLACES,
   RECOVERIES,
   STYLES,
   assess,
+  toPrefs,
   toProfileRow,
   type AssessmentValues,
+  type Goal,
   type Limitation,
 } from "@/lib/coach/assessment";
+import { PREFS_KEY, gearFor, type Place } from "@/lib/coach/prefs";
 import { EXERCISE_BY_ID } from "@/lib/training/exercises";
 import { generateProgram } from "@/lib/training/generate";
 import { HEALTH_KEY, NOTE_MAX, cleanNote, mergeAnalysis, type HealthAnalysis } from "@/lib/coach/health";
@@ -39,6 +43,7 @@ type Props = {
 const STEPS = ["Objectif", "Niveau", "Infos", "Fréquence", "Durée", "Lieu", "Matériel", "Santé", "Capacités", "Style", "Résumé"] as const;
 const BASIC_IDS = new Set(BASIC_EQUIPMENT.map((e) => e.value));
 const label = <T,>(list: readonly { value: T; label: string }[], v: T) => list.find((o) => o.value === v)?.label ?? "Non défini";
+const labels = <T,>(list: readonly { value: T; label: string }[], vs: readonly T[]) => vs.map((v) => label(list, v)).join(", ") || "Non défini";
 
 function Choice<T extends string | number>({
   options,
@@ -131,7 +136,24 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
     return () => clearTimeout(t);
   }, [phase, tick, analyzing]);
 
-  const gymWorld = v.trainingLocation === "gym" || v.trainingLocation === "mixed";
+  const gymWorld = v.places.includes("gym");
+  const skills = v.goals.includes("calisthenics_skills");
+
+  /** Objectifs : 3 au maximum, dans l'ordre où ils sont choisis (le premier est le principal). */
+  function toggleGoal(id: Goal) {
+    const has = v.goals.includes(id);
+    if (has && v.goals.length === 1) return;
+    if (!has && v.goals.length >= MAX_GOALS) return;
+    const goals = has ? v.goals.filter((g) => g !== id) : [...v.goals, id];
+    set({ goals, targetSkillId: goals.includes("calisthenics_skills") ? v.targetSkillId : null });
+  }
+
+  /** Lieux : autant que voulu, au moins un. */
+  function togglePlace(id: Place) {
+    const has = v.places.includes(id);
+    if (has && v.places.length === 1) return;
+    set({ places: has ? v.places.filter((p) => p !== id) : [...v.places, id] });
+  }
 
   function toggleEquipment(id: string) {
     const has = v.equipment.includes(id);
@@ -152,7 +174,8 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
     setError(null);
     const supabase = createClient();
     // La gêne libre et son analyse restent dans le compte (jamais publiques), pour les semaines suivantes.
-    await supabase.auth.updateUser({ data: { [HEALTH_KEY]: healthNow ?? null } });
+    // Tous les objectifs et lieux restent dans le compte ; user_profile garde le principal (partagé avec l'iPhone).
+    await supabase.auth.updateUser({ data: { [HEALTH_KEY]: healthNow ?? null, [PREFS_KEY]: toPrefs(v) } });
     const { error: e1 } = await supabase.from("user_profile").upsert(toProfileRow(userId, v), { onConflict: "user_id" });
     if (e1) {
       setBusy(false);
@@ -161,10 +184,11 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
     }
     const week = lastWeek + 1;
     const program = generateProgram({
-      goal: v.goal,
+      goal: v.goals[0] ?? null,
+      goals: v.goals,
       level: v.level,
       sessionsPerWeek: v.sessionsPerWeek,
-      equipment: v.equipment,
+      equipment: gearFor(v.equipment, v.places),
       weekNumber: week,
       coach: {
         realLevel: result.realLevel,
@@ -236,7 +260,7 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
               <b>{r.levelLabel}</b>
             </div>
             <div>
-              <span>Objectif</span>
+              <span>{v.goals.length > 1 ? "Objectifs" : "Objectif"}</span>
               <b>{r.goalLabel}</b>
             </div>
             <div>
@@ -295,7 +319,7 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
           </div>
         </section>
 
-        {v.goal === "calisthenics_skills" && (
+        {skills && (
           <Link href="/app/training/figures" className="g-panel pad fig-cta">
             <span>
               <span className="g-kicker gold">Ta figure</span>
@@ -328,9 +352,13 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
       case "Objectif":
         return (
           <>
-            <h2 className="bilan-q">Quel est ton objectif principal ?</h2>
-            <Choice options={GOALS} value={v.goal} onPick={(goal) => set({ goal, targetSkillId: goal === "calisthenics_skills" ? v.targetSkillId : null })} />
-            {v.goal === "calisthenics_skills" && (
+            <h2 className="bilan-q">Quels sont tes objectifs ?</h2>
+            <p className="bilan-note" aria-live="polite">
+              Jusqu&apos;à {MAX_GOALS}. Le premier choisi est ton objectif principal
+              {v.goals.length >= MAX_GOALS ? ` : retire-en un pour en choisir un autre.` : "."}
+            </p>
+            <Choice options={GOALS} value={v.goals} onPick={toggleGoal} />
+            {skills && (
               <>
                 <p className="bilan-sub">Quelle figure veux-tu maîtriser ?</p>
                 <Choice
@@ -391,8 +419,9 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
       case "Lieu":
         return (
           <>
-            <h2 className="bilan-q">Où t&apos;entraînes-tu le plus souvent ?</h2>
-            <Choice options={LOCATIONS} value={v.trainingLocation} onPick={(trainingLocation) => set({ trainingLocation })} />
+            <h2 className="bilan-q">Où t&apos;entraînes-tu ?</h2>
+            <p className="bilan-note">Coche tous tes lieux : le coach compose tes séances avec le matériel de chacun.</p>
+            <Choice options={PLACES} value={v.places} onPick={togglePlace} />
           </>
         );
       case "Matériel":
@@ -469,8 +498,8 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
             <h2 className="bilan-q">Ton résumé</h2>
             <dl className="bilan-sum">
               <div>
-                <dt>Objectif</dt>
-                <dd>{label(GOALS, v.goal)}{figure ? ` · ${figure.name}` : ""}</dd>
+                <dt>{v.goals.length > 1 ? "Objectifs" : "Objectif"}</dt>
+                <dd>{labels(GOALS, v.goals)}{figure ? ` · ${figure.name}` : ""}</dd>
               </div>
               <div>
                 <dt>Niveau</dt>
@@ -485,8 +514,8 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
                 <dd>{v.preferredSessionMinutes} min</dd>
               </div>
               <div>
-                <dt>Lieu</dt>
-                <dd>{label(LOCATIONS, v.trainingLocation)}</dd>
+                <dt>{v.places.length > 1 ? "Lieux" : "Lieu"}</dt>
+                <dd>{labels(PLACES, v.places)}</dd>
               </div>
               <div>
                 <dt>Santé</dt>
@@ -535,7 +564,7 @@ export function CoachAssessment({ userId, initial, arsenalCount, completedSessio
         <button
           type="button"
           className={`g-btn${last ? " gold" : ""}`}
-          disabled={STEPS[step] === "Objectif" && v.goal === "calisthenics_skills" && !v.targetSkillId}
+          disabled={STEPS[step] === "Objectif" && skills && !v.targetSkillId}
           onClick={() => {
             if (!last) {
               setStep((s) => s + 1);

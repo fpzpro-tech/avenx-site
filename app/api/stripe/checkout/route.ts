@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl, stripe, stripeReady } from "@/lib/premium/stripe";
 
-/** Ouvre le paiement Stripe de l'abonnement Premium (4,99 €/mois). */
+/** Ouvre le paiement Stripe de l'abonnement Premium (9,90 €/mois). */
 export async function POST(req: Request) {
   const base = siteUrl(req);
   if (!stripeReady()) return NextResponse.redirect(`${base}/app/premium?err=bientot`, 303);

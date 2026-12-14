@@ -6,9 +6,9 @@ import { PublicNav } from "@/components/site/PublicNav";
 import { FREE_FEATURES, PREMIUM_FEATURES, PREMIUM_PRICE } from "@/lib/premium/plans";
 
 export const metadata: Metadata = {
-  title: "Tarifs · Gratuit ou Premium à 4,99 €/mois · AVENX",
+  title: "Tarifs · Gratuit ou Premium à 9,90 €/mois · AVENX",
   description:
-    "AVENX est gratuit : carte des salles et spots, programme standard, mode séance, amis. AVENX Premium à 4,99 € par mois débloque le coach, les programmes personnalisés, les statistiques, les classements et l'avatar IA.",
+    "AVENX est gratuit : carte des salles et spots, programme standard, mode séance, amis. AVENX Premium à 9,90 € par mois débloque le coach, les programmes personnalisés, les statistiques, les classements et l'avatar IA.",
   alternates: { canonical: "/tarifs" },
 };
 

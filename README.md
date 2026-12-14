@@ -37,7 +37,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Paiement Premium (Stripe)
 
-Variables Vercel (Production) : `STRIPE_SECRET_KEY` (sk_live_…), `STRIPE_PRICE_ID` (price_… du produit « AVENX Premium », 4,99 € / mois récurrent), `STRIPE_WEBHOOK_SECRET` (whsec_…), `SUPABASE_SERVICE_ROLE_KEY`.
+Variables Vercel (Production) : `STRIPE_SECRET_KEY` (sk_live_…), `STRIPE_PRICE_ID` (price_… du produit « AVENX Premium », 9,90 € / mois récurrent), `STRIPE_WEBHOOK_SECRET` (whsec_…), `SUPABASE_SERVICE_ROLE_KEY`.
 
 Webhook Stripe : `https://avenx.fr/api/stripe/webhook`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
 Le portail client Stripe (Paramètres > Billing > Portail client) doit être enregistré en mode live pour que « Gérer mon abonnement » fonctionne.

@@ -53,7 +53,7 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
       <div className="screen-title rise">
         <h1>Premium</h1>
         <span className="g-tag" style={{ ["--rank" as string]: "var(--gold-2)" }}>
-          {p.premium ? "Actif" : `${PREMIUM_PRICE} / mois`}
+          {p.premium ? "Actif" : native ? "Mensuel" : `${PREMIUM_PRICE} / mois`}
         </span>
       </div>
 
@@ -128,9 +128,12 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
         <li className="g-panel pr-plan pop rise">
           <span className="pr-pop">Tout débloqué</span>
           <p className="g-kicker gold">Premium</p>
-          <p className="pr-price">
-            {PREMIUM_PRICE} <small>/ mois</small>
-          </p>
+          {/* Dans l'app, le prix vient du store (bouton d'achat) : le prix du site peut différer. */}
+          {!native && (
+            <p className="pr-price">
+              {PREMIUM_PRICE} <small>/ mois</small>
+            </p>
+          )}
           <p className="pr-tag">Tout le gratuit, plus le coach, la progression et la compétition.</p>
           <ul>
             {PREMIUM_FEATURES.map((h) => (

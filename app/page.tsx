@@ -164,7 +164,7 @@ export default function Home() {
           Lancer la partie
         </Link>
         <Link href="/tarifs" className="g-link g-mono">
-          Gratuit ou Premium à 4,99 €/mois : voir les tarifs ›
+          Gratuit ou Premium à 9,90 €/mois : voir les tarifs ›
         </Link>
       </section>
 

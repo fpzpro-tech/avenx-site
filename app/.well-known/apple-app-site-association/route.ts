@@ -5,7 +5,7 @@
 export function GET() {
   const team = process.env.APPLE_TEAM_ID;
   if (!team) return new Response("Not found", { status: 404 });
-  const bundle = process.env.APNS_BUNDLE_ID || "fr.avenx.app";
+  const bundle = process.env.APNS_BUNDLE_ID || "com.pablodev26.barzone";
   return Response.json(
     {
       applinks: {

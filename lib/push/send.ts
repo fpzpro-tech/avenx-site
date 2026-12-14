@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * Sans les variables d'environnement, l'envoi est simplement ignoré.
  *
  * Variables Vercel :
- *   APNS_KEY (contenu du fichier .p8), APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID (défaut fr.avenx.app),
+ *   APNS_KEY (contenu du fichier .p8), APNS_KEY_ID, APNS_TEAM_ID, APNS_BUNDLE_ID (défaut com.pablodev26.barzone, l'identifiant iPhone),
  *   APNS_SANDBOX=1 seulement pour une app lancée depuis Xcode (TestFlight et App Store = production).
  *   FCM_SERVICE_ACCOUNT (JSON complet du compte de service Firebase).
  */
@@ -75,7 +75,7 @@ async function sendApns(tokens: string[], msg: PushMessage): Promise<string[]> {
   const auth = apnsToken();
   if (!auth || tokens.length === 0) return [];
   const host = process.env.APNS_SANDBOX === "1" ? "https://api.sandbox.push.apple.com" : "https://api.push.apple.com";
-  const topic = process.env.APNS_BUNDLE_ID || "fr.avenx.app";
+  const topic = process.env.APNS_BUNDLE_ID || "com.pablodev26.barzone";
   const payload = JSON.stringify({ aps: { alert: { title: msg.title, body: msg.body }, sound: "default" }, url: msg.url });
   const dead: string[] = [];
   const client = connect(host);

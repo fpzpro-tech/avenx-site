@@ -35,7 +35,9 @@ npm run icons     # régénère icônes et écrans de lancement depuis assets/
 
 ## Identifiants
 
-- Bundle ID / package : `fr.avenx.app` (dans `capacitor.config.ts`, Xcode et `android/app/build.gradle`). Ne plus le changer après le premier envoi.
+- iPhone : bundle ID `com.pablodev26.barzone` (fiche « Avenx » existante dans App Store Connect ; invisible pour les utilisateurs).
+- Android : package `fr.avenx.app` (`android/app/build.gradle`).
+- Ne plus les changer après le premier envoi.
 - Version : `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` dans Xcode, `versionName` / `versionCode` dans `android/app/build.gradle`.
   Chaque envoi aux stores doit augmenter le numéro de build.
 

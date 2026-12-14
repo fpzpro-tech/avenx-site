@@ -10,8 +10,9 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * de savoir qu'il répond à l'app (achats intégrés au lieu de Stripe, pas de bannière d'installation).
  */
 const config: CapacitorConfig = {
-  // Identifiant de l'app dans les stores. Ne plus le changer une fois la première version envoyée.
-  appId: "fr.avenx.app",
+  // Identifiant iPhone : celui de la fiche « Avenx » déjà créée dans App Store Connect (jamais visible
+  // par les utilisateurs). Android garde son propre identifiant, fr.avenx.app (android/app/build.gradle).
+  appId: "com.pablodev26.barzone",
   appName: "AVENX",
   // Page affichée seulement si le site ne répond pas (pas de réseau au lancement).
   webDir: "www",

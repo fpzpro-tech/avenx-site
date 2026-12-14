@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Coquille native (Capacitor) : projet à part, avec ses propres dépendances.
+    "mobile/**",
   ]),
 ]);
 

@@ -6,7 +6,7 @@ type Params = Record<string, string | number | boolean | undefined | null>;
 
 export const stripeReady = () => Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID);
 
-export async function stripe<T = Record<string, unknown>>(path: string, params?: Params, method: "GET" | "POST" = "POST"): Promise<T> {
+export async function stripe<T = Record<string, unknown>>(path: string, params?: Params, method: "GET" | "POST" | "DELETE" = "POST"): Promise<T> {
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null) body.append(k, String(v));
   const url = `https://api.stripe.com/v1/${path}${method === "GET" && params ? `?${body}` : ""}`;

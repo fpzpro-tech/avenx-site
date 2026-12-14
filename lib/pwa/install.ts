@@ -48,6 +48,8 @@ export async function promptInstall(): Promise<boolean> {
 }
 
 export function isStandalone(): boolean {
+  // Dans l'app App Store / Play Store, rien à installer.
+  if ((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) return true;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     window.matchMedia("(display-mode: fullscreen)").matches ||

@@ -101,6 +101,9 @@ export default function TarifsPage() {
         <a className="g-mono g-muted" href="mailto:contact@avenx.app">
           contact@avenx.app
         </a>
+        <Link className="g-mono g-muted" href="/confidentialite">
+          Confidentialité
+        </Link>
         <CookieSettingsLink />
       </footer>
     </div>

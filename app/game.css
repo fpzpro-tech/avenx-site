@@ -1352,8 +1352,14 @@ a, button { touch-action: manipulation; }
 .msg.mine { align-self: flex-end; justify-items: end; }
 .msg.mine p { background: linear-gradient(180deg, rgba(157,107,255,.32), rgba(109,61,242,.28)); border: 1px solid rgba(167,139,250,.45); border-radius: 14px 4px 14px 14px; }
 .msg.hidden p, .msg.reported p { font-style: italic; color: var(--muted); background: transparent; border-style: dashed; }
-.msg-report { border: 0; background: none; color: var(--dim); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 0; }
+.msg-report { border: 0; background: none; color: #ff7a9a; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 0; }
 .msg-report:hover { color: #ff7a9a; }
+.msg-safety { display: flex; gap: 6px; }
+.msg-safety-btn { min-height: 32px; padding: 0 10px; border: 1px solid var(--line, rgba(255,255,255,.18)); border-radius: 6px; background: transparent; color: var(--text, #fff); font: inherit; font-size: 12px; letter-spacing: .04em; cursor: pointer; }
+.msg-safety-btn.danger { border-color: #ff7a9a; color: #ff7a9a; }
+.msg-safety-btn:disabled { opacity: .45; cursor: default; }
+.msg-blocked { border-color: #ff7a9a; }
+.msg-blocked .g-kicker { color: #ff7a9a; }
 .msg-compose { --cut: 10px; position: fixed; z-index: 25; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom)); width: min(652px, calc(100% - 20px)); padding: 8px; display: grid; gap: 6px; background: rgba(12, 9, 24, 0.97); }
 .msg-compose form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .msg-compose textarea { width: 100%; min-height: 44px; max-height: 120px; padding: 11px 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 15px; resize: none; field-sizing: content; }

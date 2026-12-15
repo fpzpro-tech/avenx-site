@@ -13,6 +13,17 @@ const KEYS = {
   android: process.env.NEXT_PUBLIC_REVENUECAT_ANDROID_KEY,
 };
 
+/** Rejette si la promesse ne répond pas à temps : l'écran ne doit jamais rester bloqué sur « Un instant… ». */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("timeout")), ms);
+    p.then(
+      (v) => (clearTimeout(t), resolve(v)),
+      (e) => (clearTimeout(t), reject(e)),
+    );
+  });
+}
+
 /** Prépare RevenueCat pour l'athlète connecté (une fois par lancement de l'app). */
 async function purchases(userId: string) {
   const platform = nativePlatform();
@@ -21,12 +32,16 @@ async function purchases(userId: string) {
   const { Purchases } = await import("@revenuecat/purchases-capacitor");
   const { isConfigured } = await Purchases.isConfigured();
   if (!isConfigured) await Purchases.configure({ apiKey, appUserID: userId });
-  else await Purchases.logIn({ appUserID: userId });
+  else {
+    // logIn seulement si l'utilisateur a changé (évite un appel réseau à chaque clic).
+    const { appUserID } = await Purchases.getAppUserID();
+    if (appUserID !== userId) await withTimeout(Purchases.logIn({ appUserID: userId }), 15_000);
+  }
   return Purchases;
 }
 
 async function syncServer() {
-  const res = await fetch("/api/revenuecat/sync", { method: "POST" }).catch(() => null);
+  const res = await fetch("/api/revenuecat/sync", { method: "POST", signal: AbortSignal.timeout(15_000) }).catch(() => null);
   return Boolean(res?.ok && ((await res.json()) as { ok?: boolean }).ok);
 }
 
@@ -40,12 +55,19 @@ export function StoreBuyButton({ userId }: { userId: string }) {
   const [state, setState] = useState<"loading" | "ready" | "busy" | "unavailable">("loading");
   const [msg, setMsg] = useState<string | null>(null);
 
+  // Retour dans l'app (fenêtre Apple fermée sans réponse) : on débloque les boutons.
+  useEffect(() => {
+    const unblock = () => document.visibilityState === "visible" && setState((s) => (s === "busy" ? "ready" : s));
+    document.addEventListener("visibilitychange", unblock);
+    return () => document.removeEventListener("visibilitychange", unblock);
+  }, []);
+
   useEffect(() => {
     let off = false;
     (async () => {
-      const P = await purchases(userId);
+      const P = await withTimeout(purchases(userId), 20_000);
       if (!P) return setState("unavailable");
-      const { current } = await P.getOfferings();
+      const { current } = await withTimeout(P.getOfferings(), 20_000);
       const first = current?.monthly ?? current?.availablePackages[0] ?? null;
       if (off) return;
       setPkg(first);
@@ -62,15 +84,21 @@ export function StoreBuyButton({ userId }: { userId: string }) {
     setMsg(null);
     trackEvent("premium_paiement_ouvert", { value: pkg.product.price, currency: pkg.product.currencyCode, store: nativePlatform() ?? undefined });
     try {
-      const P = await purchases(userId);
-      await P!.purchasePackage({ aPackage: pkg });
+      const P = await withTimeout(purchases(userId), 20_000);
+      // La fenêtre d'achat Apple attend l'utilisateur : délai large, mais jamais infini.
+      await withTimeout(P!.purchasePackage({ aPackage: pkg }), 180_000);
       haptic("success");
       await syncServer();
       trackEvent("premium_active", { formule: "mensuelle", store: nativePlatform() ?? undefined });
       router.refresh();
     } catch (e) {
       const err = e as { userCancelled?: boolean; code?: string | number };
-      if (!(err.userCancelled || String(err.code) === "1")) setMsg("L'achat n'a pas abouti. Réessaie dans un instant.");
+      if (!(err.userCancelled || String(err.code) === "1"))
+        setMsg(
+          (e as Error)?.message === "timeout"
+            ? "L'App Store ne répond pas. Vérifie ta connexion à ton compte Apple puis réessaie."
+            : "L'achat n'a pas abouti. Réessaie dans un instant.",
+        );
     }
     setState("ready");
   }
@@ -79,8 +107,8 @@ export function StoreBuyButton({ userId }: { userId: string }) {
     setState("busy");
     setMsg(null);
     try {
-      const P = await purchases(userId);
-      await P!.restorePurchases();
+      const P = await withTimeout(purchases(userId), 20_000);
+      await withTimeout(P!.restorePurchases(), 30_000);
       const ok = await syncServer();
       setMsg(ok ? null : "Aucun abonnement AVENX trouvé sur ce compte Apple / Google.");
       if (ok) router.refresh();

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { progressFromXp } from "@/lib/game/levels";
 import { getPremiumMembers } from "@/lib/premium/members";
-import { getLatestActivity, type Activity } from "@/lib/social/reactions";
+import { getLatestActivityOrNull, type Activity } from "@/lib/social/reactions";
 
 export type ActiveAthlete = {
   id: string;
@@ -34,11 +34,17 @@ export async function getActiveAthletes(supabase: SupabaseClient, selfId: string
     supabase.rpc("avenx_list_my_blocked_users"),
   ]);
   const blocked = new Set((Array.isArray(blk.data) ? blk.data : []).map((b: { user_id: string }) => b.user_id));
-  const rows = (pub.data ?? [])
-    .filter((r) => !blocked.has(r.user_id) && !r.hide_leaderboard_activity && String(r.username ?? "").trim())
-    .slice(0, limit);
-  const ids = rows.map((r) => r.user_id);
-  const [acts, prem] = await Promise.all([getLatestActivity(supabase, ids), getPremiumMembers(supabase, { ids })]);
+  const candidates = (pub.data ?? []).filter(
+    (r) => !blocked.has(r.user_id) && !r.hide_leaderboard_activity && String(r.username ?? "").trim(),
+  );
+  const candIds = candidates.map((r) => r.user_id);
+  const [found, prem] = await Promise.all([
+    getLatestActivityOrNull(supabase, candIds),
+    getPremiumMembers(supabase, { ids: candIds }),
+  ]);
+  const acts = found ?? new Map<string, Activity>();
+  // Absent de la réponse = un athlète qui m'a bloqué : il ne doit pas apparaître (et on ne pourrait pas lui réagir).
+  const rows = (found ? candidates.filter((r) => found.has(r.user_id)) : candidates).slice(0, limit);
   return rows.map((r) => {
       const p = progressFromXp(r.total_xp ?? 0);
       return {

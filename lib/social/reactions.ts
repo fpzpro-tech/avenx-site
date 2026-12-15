@@ -60,10 +60,18 @@ export function agoLabel(iso: string, now = Date.now()) {
 
 /** Dernière activité publique de chaque athlète (vide si la migration n'est pas encore installée). */
 export async function getLatestActivity(supabase: SupabaseClient, ids: string[]): Promise<Map<string, Activity>> {
+  return (await getLatestActivityOrNull(supabase, ids)) ?? new Map<string, Activity>();
+}
+
+/**
+ * Comme getLatestActivity, mais null si la fonction a échoué. Sinon, un athlète absent de la réponse
+ * est soit masqué (« masquer mon activité »), soit bloqué dans un sens ou dans l'autre.
+ */
+export async function getLatestActivityOrNull(supabase: SupabaseClient, ids: string[]): Promise<Map<string, Activity> | null> {
   const out = new Map<string, Activity>();
   if (!ids.length) return out;
   const { data, error } = await supabase.rpc("avenx_latest_activity", { p_users: ids });
-  if (error || !Array.isArray(data)) return out;
+  if (error || !Array.isArray(data)) return null;
   const now = Date.now();
   for (const r of data as {
     user_id: string;

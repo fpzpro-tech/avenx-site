@@ -1278,6 +1278,8 @@ a, button { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .install-veil, .install-sheet { animation: none; } }
 
 /* Profil d'un autre athlète (dans l'app) */
+.athlete-react { position: relative; z-index: 4; margin: -4px 0 2px; }
+.athlete-react .react-bar { margin-top: 0; }
 .athlete-hero { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
 .athlete-hero h1 { font: 400 24px/1.1 var(--game); text-transform: uppercase; letter-spacing: .06em; font-stretch: 112.5%; margin: 8px 0 4px; overflow-wrap: anywhere; }
 .athlete-pic.big { width: 96px; height: 96px; margin: 0; }

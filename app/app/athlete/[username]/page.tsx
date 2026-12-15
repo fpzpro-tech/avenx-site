@@ -3,12 +3,14 @@ import { notFound, redirect } from "next/navigation";
 import { FollowButton } from "@/components/app/FollowButton";
 import { PartnerButton } from "@/components/app/PartnerButton";
 import { MessageButton } from "@/components/app/MessageButton";
+import { Reactions } from "@/components/app/Reactions";
 import { RankEmblem } from "@/components/game/RankEmblem";
 import { progressFromXp } from "@/lib/game/levels";
 import { getAthlete } from "@/lib/game/profile";
 import { getPremium } from "@/lib/premium/access";
 import { getPremiumMembers, prem } from "@/lib/premium/members";
 import { getPartnerLink } from "@/lib/social/partners";
+import { getLatestActivity } from "@/lib/social/reactions";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Profil d'athlète" };
@@ -31,13 +33,16 @@ export default async function AthletePage({ params }: Props) {
   if (!row?.username) notFound();
   if (row.user_id === me.userId) redirect("/app/profil");
 
-  const [{ data: f }, { data: blk }, members, { premium }, link] = await Promise.all([
+  const [{ data: f }, { data: blk }, members, { premium }, link, acts] = await Promise.all([
     supabase.from("user_follows").select("id").eq("follower_id", me.userId).eq("following_id", row.user_id).maybeSingle(),
     supabase.rpc("avenx_list_my_blocked_users"),
     getPremiumMembers(supabase, { ids: [row.user_id] }),
     getPremium(),
     getPartnerLink(supabase, row.user_id),
+    getLatestActivity(supabase, [row.user_id]),
   ]);
+  // Réactions : sur sa dernière activité, ou en encouragement sur son profil s'il n'a encore rien fait.
+  const act = acts.get(row.user_id) ?? null;
   const gold = members.ids.has(row.user_id);
   if ((Array.isArray(blk) ? blk : []).some((b: { user_id: string }) => b.user_id === row.user_id)) notFound();
   const p = progressFromXp(row.total_xp ?? 0);
@@ -66,6 +71,12 @@ export default async function AthletePage({ params }: Props) {
           </span>
         </div>
       </section>
+
+      {act && (
+        <div className="athlete-react rise">
+          <Reactions eventId={act.eventId} targetId={row.user_id} name={row.username} counts={act.counts} mine={act.mine} />
+        </div>
+      )}
 
       <section className="tiles rise">
         <div className="g-panel tile gold">

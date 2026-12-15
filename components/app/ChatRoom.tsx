@@ -34,6 +34,7 @@ export function ChatRoom({ initial, gold }: { initial: ChatRoomData; gold: boole
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const lastAt = items.length ? items[items.length - 1].at : null;
   const other = room.other;
@@ -112,7 +113,8 @@ export function ChatRoom({ initial, gold }: { initial: ChatRoomData; gold: boole
   async function doBlock() {
     const r = await block(createClient(), other.id);
     setMenu(false);
-    if (r.ok) router.replace("/app/social/messages");
+    // On reste sur l'écran pour confirmer clairement le blocage et proposer le signalement.
+    if (r.ok) setBlocked(true);
     else setNotice("Blocage impossible. Réessaie.");
   }
 
@@ -120,7 +122,14 @@ export function ChatRoom({ initial, gold }: { initial: ChatRoomData; gold: boole
   const waiting = room.status === "request" && room.iRequested && items.some((m) => m.mine);
   const myLast = [...items].reverse().find((m) => m.mine);
   const seen = myLast && room.otherReadAt && room.otherReadAt >= myLast.at;
-  const canWrite = !room.muted && room.status !== "declined" && !waiting;
+  const canWrite = !blocked && !room.muted && room.status !== "declined" && !waiting;
+  // Dernier message de l'autre athlète encore visible : c'est lui que « Signaler » vise depuis l'en-tête.
+  const lastTheirs = [...items].reverse().find((m) => !m.mine && !m.hidden && !m.reported) ?? null;
+  function reportAthlete() {
+    setMenu(false);
+    if (lastTheirs) setReporting(lastTheirs);
+    else setNotice(`${other.name} ne t'a encore envoyé aucun message à signaler. Tu peux le bloquer.`);
+  }
 
   return (
     <main className="screen msg-room">
@@ -145,10 +154,36 @@ export function ChatRoom({ initial, gold }: { initial: ChatRoomData; gold: boole
             {pr.rank.name} · niv. {pr.level}
           </small>
         </div>
-        <button className="fr-more" onClick={() => setMenu(true)} aria-label={`Options pour ${other.name}`}>
-          ···
-        </button>
+        <div className="msg-safety">
+          <button className="msg-safety-btn" onClick={reportAthlete} disabled={!lastTheirs}>
+            Signaler
+          </button>
+          {!blocked && (
+            <button className="msg-safety-btn danger" onClick={() => setMenu(true)}>
+              Bloquer
+            </button>
+          )}
+        </div>
       </div>
+
+      {blocked && (
+        <section className="g-panel pad msg-blocked rise" role="status">
+          <p className="g-kicker">⛔ Athlète bloqué</p>
+          <p>
+            <b>{other.name}</b> est bloqué : il ne peut plus t&apos;écrire ni voir tes messages. Tu peux le débloquer depuis Social › Amis.
+          </p>
+          <div className="gm-actions">
+            {lastTheirs && (
+              <button className="g-btn gold" onClick={reportAthlete}>
+                Signaler aussi un message
+              </button>
+            )}
+            <Link className="g-btn ghost" href="/app/social/messages">
+              Retour aux messages
+            </Link>
+          </div>
+        </section>
+      )}
 
       {notice && (
         <p className="fr-notice" onClick={() => setNotice(null)}>
@@ -261,9 +296,12 @@ export function ChatRoom({ initial, gold }: { initial: ChatRoomData; gold: boole
               </Link>
             )}
             <button className="g-btn ghost block danger" onClick={doBlock}>
-              Bloquer
+              Bloquer {other.name}
             </button>
-            <p className="g-muted fr-help">Bloquer coupe la conversation dans les deux sens. Pour signaler un message, touche « Signaler » sous ce message.</p>
+            <button className="g-btn ghost block" onClick={reportAthlete} disabled={!lastTheirs}>
+              Signaler un message
+            </button>
+            <p className="g-muted fr-help">Bloquer coupe la conversation dans les deux sens. La modération lit chaque signalement.</p>
             <button className="g-btn ghost block" onClick={() => setMenu(false)}>
               Annuler
             </button>
@@ -278,7 +316,7 @@ export function ChatRoom({ initial, gold }: { initial: ChatRoomData; gold: boole
           onClose={(done) => {
             if (done) {
               setItems((cur) => cur.map((m) => (m.id === reporting.id ? { ...m, reported: true } : m)));
-              setNotice("Merci. La modération va lire ce message. Tu peux aussi bloquer cet athlète depuis ··· en haut.");
+              setNotice(blocked ? "Merci. La modération va lire ce message." : "Merci. La modération va lire ce message. Tu peux aussi bloquer cet athlète avec le bouton « Bloquer » en haut.");
             }
             setReporting(null);
           }}

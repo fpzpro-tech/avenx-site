@@ -24,19 +24,27 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+/** Configuration RevenueCat partagée : une seule à la fois, même si l'écran se recharge pendant l'appel. */
+let setup: Promise<typeof import("@revenuecat/purchases-capacitor").Purchases> | null = null;
+
 /** Prépare RevenueCat pour l'athlète connecté (une fois par lancement de l'app). */
 async function purchases(userId: string) {
   const platform = nativePlatform();
   const apiKey = platform ? KEYS[platform] : undefined;
   if (!apiKey) return null;
-  const { Purchases } = await import("@revenuecat/purchases-capacitor");
-  const { isConfigured } = await Purchases.isConfigured();
-  if (!isConfigured) await Purchases.configure({ apiKey, appUserID: userId });
-  else {
-    // logIn seulement si l'utilisateur a changé (évite un appel réseau à chaque clic).
-    const { appUserID } = await Purchases.getAppUserID();
-    if (appUserID !== userId) await withTimeout(Purchases.logIn({ appUserID: userId }), 15_000);
+  if (!setup) {
+    setup = (async () => {
+      const { Purchases } = await import("@revenuecat/purchases-capacitor");
+      const { isConfigured } = await Purchases.isConfigured();
+      if (!isConfigured) await Purchases.configure({ apiKey, appUserID: userId });
+      return Purchases;
+    })();
+    setup.catch(() => (setup = null)); // un échec n'est pas gardé : le prochain essai recommence
   }
+  const Purchases = await setup;
+  // logIn seulement si l'utilisateur a changé (évite un appel réseau à chaque clic).
+  const { appUserID } = await Purchases.getAppUserID();
+  if (appUserID !== userId) await withTimeout(Purchases.logIn({ appUserID: userId }), 15_000);
   return Purchases;
 }
 
@@ -54,6 +62,8 @@ export function StoreBuyButton({ userId }: { userId: string }) {
   const [pkg, setPkg] = useState<Pkg | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "busy" | "unavailable">("loading");
   const [msg, setMsg] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   // Retour dans l'app (fenêtre Apple fermée sans réponse) : on débloque les boutons.
   useEffect(() => {
@@ -65,18 +75,25 @@ export function StoreBuyButton({ userId }: { userId: string }) {
   useEffect(() => {
     let off = false;
     (async () => {
-      const P = await withTimeout(purchases(userId), 20_000);
-      if (!P) return setState("unavailable");
-      const { current } = await withTimeout(P.getOfferings(), 20_000);
+      const P = await withTimeout(purchases(userId), 15_000);
+      if (!P) throw new Error("no-key");
+      const { current } = await withTimeout(P.getOfferings(), 15_000);
       const first = current?.monthly ?? current?.availablePackages[0] ?? null;
       if (off) return;
       setPkg(first);
-      setState(first ? "ready" : "unavailable");
-    })().catch(() => !off && setState("unavailable"));
+      if (!first) throw new Error(current ? "no-package" : "no-offering");
+      setState("ready");
+    })().catch((e) => {
+      if (off) return;
+      const m = String((e as Error)?.message ?? e);
+      // Raison courte affichée sous le bouton : permet de savoir d'où vient le blocage.
+      setWhy(m === "timeout" ? "l'App Store ne répond pas" : m === "no-offering" || m === "no-package" ? "offre introuvable" : m.slice(0, 120));
+      setState("unavailable");
+    });
     return () => {
       off = true;
     };
-  }, [userId]);
+  }, [userId, attempt]);
 
   async function buy() {
     if (!pkg) return;
@@ -124,9 +141,18 @@ export function StoreBuyButton({ userId }: { userId: string }) {
   return (
     <div className="store-buy">
       {state === "unavailable" ? (
-        <span className="g-btn gold block pr-cta" aria-disabled="true">
-          Achat bientôt disponible
-        </span>
+        <>
+          <button type="button" className="g-btn gold block" onClick={() => {
+              setState("loading");
+              setWhy(null);
+              setAttempt((n) => n + 1);
+            }}>
+            Réessayer le chargement
+          </button>
+          <p className="g-muted pr-small" role="alert">
+            Achat momentanément indisponible{why ? ` (${why})` : ""}.
+          </p>
+        </>
       ) : (
         <button type="button" className="g-btn gold block" onClick={buy} disabled={state !== "ready"}>
           {state === "loading" ? "Chargement…" : state === "busy" ? "Un instant…" : `Passer Premium · ${pkg?.product.priceString} / mois`}

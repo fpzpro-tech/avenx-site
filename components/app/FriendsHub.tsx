@@ -19,6 +19,7 @@ import {
   type FriendsData,
   type ReportReason,
 } from "@/lib/social/friends";
+import { XpTicker } from "@/components/app/XpTicker";
 
 type FeedItem = Athlete & { ago: string; fresh: boolean };
 type Tab = "fil" | "amis" | "bloques";
@@ -183,7 +184,9 @@ export function FriendsHub({ userId, data, feed, tab: initialTab }: { userId: st
                           <small>séances</small>
                         </p>
                         <p>
-                          <b>{nf.format(a.xp)}</b>
+                          <b>
+                            <XpTicker id={a.id} xp={a.xp} suffix="" />
+                          </b>
                           <small>XP</small>
                         </p>
                       </div>

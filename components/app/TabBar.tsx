@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PULSE_EVENT } from "@/lib/social/pulse";
 
 const TABS = [
   {
@@ -53,6 +54,13 @@ export function TabBar({ badges = {} }: { badges?: Record<string, number> }) {
   // Onglet allumé dès le toucher, sans attendre la fin du chargement.
   const [tapped, setTapped] = useState<{ href: string; from: string } | null>(null);
   const path = tapped && tapped.from === real ? tapped.href : real;
+  // Point discret sur Social quand un ami ou un membre de ma salle vient de bouger (voir CirclePulse).
+  const [pulse, setPulse] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => setPulse(Number((e as CustomEvent).detail) || 0);
+    window.addEventListener(PULSE_EVENT, on);
+    return () => window.removeEventListener(PULSE_EVENT, on);
+  }, []);
   return (
     <nav className="tabbar" aria-label="Navigation de l'app">
       {TABS.map((t) => {
@@ -74,6 +82,9 @@ export function TabBar({ badges = {} }: { badges?: Record<string, number> }) {
               <b className="tab-badge" aria-label={`${badges[t.href]} nouveauté(s)`}>
                 {badges[t.href] > 9 ? "9+" : badges[t.href]}
               </b>
+            )}
+            {t.href === "/app/social" && pulse > 0 && !(badges[t.href] ?? 0) && (
+              <i className="tab-dot" aria-label="Ton cercle a bougé" />
             )}
           </Link>
         );

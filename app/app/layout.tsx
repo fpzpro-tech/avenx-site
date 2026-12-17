@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BackButton } from "@/components/app/BackButton";
+import { CirclePulse } from "@/components/app/CirclePulse";
 import { InstallPrompt } from "@/components/app/InstallPrompt";
 import { LevelUp } from "@/components/app/LevelUp";
 import { LiveBar } from "@/components/app/LiveBar";
@@ -74,6 +75,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <NativeBridge />
       {/* Compte admin : cet appareil est marqué « trafic interne » dans Google Analytics. */}
       {admin && <MarkInternal />}
+      <CirclePulse userId={a.userId} gymId={a.gym?.id ?? null} />
       <LevelUp userId={a.userId} level={p.level} gender={a.gender} />
       <TabBar badges={{ "/app/social": unseen + unread }} />
     </div>

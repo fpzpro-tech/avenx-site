@@ -3,6 +3,7 @@ import { Reactions } from "@/components/app/Reactions";
 import { activeLabel, type ActiveAthlete } from "@/lib/social/active";
 import { prem } from "@/lib/premium/members";
 import { activityVerb } from "@/lib/social/reactions";
+import { XpTicker } from "@/components/app/XpTicker";
 
 const nf = new Intl.NumberFormat("fr-FR");
 
@@ -40,7 +41,9 @@ export function ActiveAthletes({ athletes, title = "Athlètes actifs" }: { athle
                   <small className="g-mono">
                     {x.rank.name} · Niv. {x.level}
                   </small>
-                  <small className="athlete-xp">{nf.format(x.xp)} XP</small>
+                  <small className="athlete-xp">
+                    <XpTicker id={x.id} xp={x.xp} gained={act?.xp ?? 0} at={act?.at ?? null} />
+                  </small>
                 </Link>
                 {act?.eventId ? (
                   <p className="athlete-act">

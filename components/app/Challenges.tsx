@@ -16,7 +16,7 @@ import {
   type CommunityChallenge,
 } from "@/lib/challenges/community";
 
-type Community = CommunityChallenge & { myProgress: number; left: string | null };
+type Community = CommunityChallenge & { myProgress: number; left: string | null; expired: boolean };
 type Tab = "coach" | "communaute";
 
 const CADENCE: Record<CoachChallenge["cadence"], string> = { daily: "Aujourd'hui", weekly: "Cette semaine", ai_progression: "Progression" };
@@ -51,6 +51,8 @@ export function Challenges({
   const [tab, setTab] = useState<Tab>(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Message affiché sous la carte cliquée : en haut de page il passait inaperçu.
+  const [cardNote, setCardNote] = useState<{ id: string; text: string } | null>(null);
   const refresh = () => startTransition(() => router.refresh());
 
   async function join(c: Community) {
@@ -69,12 +71,33 @@ export function Challenges({
   }
   async function claim(c: Community) {
     setBusy(c.id);
+    setCardNote(null);
     const r = await claimChallenge(createClient(), c.id);
     setBusy(null);
     if (r.ok) trackEvent("defi_valide", { type: "communaute", xp: r.xp });
-    if (r.ok) setNotice(r.xp > 0 ? `Défi validé : +${r.xp} XP.` : "Défi validé. La récompense était déjà créditée.");
-    else if (r.pending) setNotice("La validation des récompenses arrive très bientôt sur le web.");
-    else setNotice(r.reason === "not_done" ? "Pas encore tout à fait. Continue !" : r.reason === "expired" ? "Ce défi est terminé." : "Validation impossible. Réessaie.");
+    const text = r.ok
+      ? r.xp > 0
+        ? `Défi validé : +${r.xp} XP.`
+        : "Défi validé. La récompense était déjà créditée."
+      : r.pending
+        ? "La validation des récompenses arrive très bientôt sur le web."
+        : r.reason === "not_done"
+          ? "Pas encore tout à fait. Continue !"
+          : r.reason === "expired"
+            ? "Ce défi est terminé sans atteindre l'objectif. Relance-le pour retenter."
+            : "Validation impossible. Réessaie.";
+    setCardNote({ id: c.id, text });
+    if (r.ok) refresh();
+  }
+  /** Défi terminé sans l'objectif : on repart pour une nouvelle fenêtre. */
+  async function restart(c: Community) {
+    setBusy(c.id);
+    setCardNote(null);
+    const supabase = createClient();
+    const left = await leaveChallenge(supabase, userId, c.id);
+    const r = left.ok ? await joinChallenge(supabase, userId, c, label) : { ok: false };
+    setBusy(null);
+    setCardNote({ id: c.id, text: r.ok ? `C'est reparti pour ${c.days} jours.` : "Action impossible. Réessaie." });
     if (r.ok) refresh();
   }
 
@@ -155,7 +178,7 @@ export function Challenges({
                         <span className="g-mono g-muted">
                           {nf.format(c.myProgress)}/{nf.format(c.target)} {c.unit}
                         </span>
-                        <span className="g-mono g-muted">{mine.completed ? "Validé" : c.left}</span>
+                        <span className="g-mono g-muted">{mine.completed ? "Validé" : done ? "Objectif atteint" : c.left}</span>
                       </div>
                       <Bar value={c.myProgress} target={c.target} />
                     </>
@@ -183,15 +206,25 @@ export function Challenges({
                     )}
                     {mine && !mine.completed && done && (
                       <button className="g-btn gold" disabled={busy === c.id} onClick={() => claim(c)}>
-                        Valider le défi
+                        {busy === c.id ? "Validation…" : "Valider le défi"}
                       </button>
                     )}
-                    {mine && !mine.completed && (
+                    {mine && !mine.completed && !done && c.expired && (
+                      <button className="g-btn gold" disabled={busy === c.id} onClick={() => restart(c)}>
+                        Relancer
+                      </button>
+                    )}
+                    {mine && !mine.completed && !c.expired && (
                       <button className="g-btn ghost" disabled={busy === c.id} onClick={() => leave(c)}>
                         Quitter
                       </button>
                     )}
                   </div>
+                  {cardNote?.id === c.id && (
+                    <p className="fr-notice" role="status" style={{ marginTop: 10 }} onClick={() => setCardNote(null)}>
+                      {cardNote.text}
+                    </p>
+                  )}
                 </li>
               );
             })}

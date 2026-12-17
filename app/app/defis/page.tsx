@@ -3,7 +3,7 @@ import { getPremium } from "@/lib/premium/access";
 import { Challenges } from "@/components/app/Challenges";
 import { coachChallenges, loadChallengeContext } from "@/lib/challenges/coach";
 import { getRotation } from "@/lib/challenges/rotation";
-import { getCommunityChallenges, progressOf, timeLeft } from "@/lib/challenges/community";
+import { getCommunityChallenges, isOver, progressOf, timeLeft } from "@/lib/challenges/community";
 import { getAthlete } from "@/lib/game/profile";
 import { publicLabel } from "@/lib/spots/community";
 import { createClient } from "@/lib/supabase/server";
@@ -37,8 +37,9 @@ export default async function DefisPage({ searchParams }: Props) {
   const rotating = rotation ? [...rotation.daily, ...rotation.weekly] : [];
   const withMine = community.map((c) => ({
     ...c,
-    myProgress: c.mine ? Math.min(c.target, c.mine.completed ? c.target : progressOf(c, c.mine.joinedAt, ctx.progress)) : 0,
+    myProgress: c.mine ? Math.min(c.target, c.mine.completed ? c.target : progressOf(c, c.mine.joinedAt, c.mine.endsAt, ctx.progress)) : 0,
     left: c.mine ? timeLeft(c.mine.endsAt) : null,
+    expired: c.mine ? isOver(c.mine.endsAt) : false,
   }));
   const done = coach.filter((c) => c.progress >= c.target).length + rotating.filter((m) => m.claimed).length;
   const total = coach.length + rotating.length;

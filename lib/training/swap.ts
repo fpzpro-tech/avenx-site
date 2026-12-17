@@ -115,8 +115,11 @@ export function swapOptions(
     }));
 }
 
-/** Dosage du remplaçant : on garde séries et repos, on ajuste les répétitions si le type change. */
-export function swapDose(plan: ProgramItem, ex: Exercise, level: string | null): ProgramItem {
+/** Exercice choisi pour remplacer : du catalogue, ou écrit par l'athlète (sans muscle connu). */
+export type SwapPick = Pick<Exercise, "id" | "name" | "needs"> & { slot?: Slot; hold?: boolean };
+
+/** Dosage du remplaçant : on garde séries, repos et superset, on ajuste les répétitions si le type change. */
+export function swapDose(plan: ProgramItem, ex: SwapPick, level: string | null): ProgramItem {
   const beginner = !level || level === "beginner";
   const timed = /s$|min/.test(plan.reps);
   let reps = plan.reps;

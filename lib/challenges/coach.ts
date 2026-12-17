@@ -141,11 +141,15 @@ export async function loadChallengeContext(
     regularRun: regularRun(weekW.map(dateOf)),
   };
 
-  const after = (iso: string) => (r: XpRow) => r.created_at >= iso;
+  // Fenêtre [début, fin] : ce qui compte après la fin d'un défi communauté n'est plus pris en compte.
+  const within = (from: string, to?: string) => (r: XpRow) => {
+    const t = new Date(r.created_at).getTime();
+    return t >= new Date(from).getTime() && (!to || t <= new Date(to).getTime());
+  };
   const progress: ProgressContext = {
-    xpSince: (iso) => rows.filter(after(iso)).filter((r) => r.source !== "challenge_completed").reduce((n, r) => n + (r.xp_amount ?? 0), 0),
-    workoutsSince: (iso) => workouts.filter(after(iso)).length,
-    spotsSince: (iso) => new Set(workouts.filter(after(iso)).map((r) => String(r.metadata?.spot_id ?? "")).filter(Boolean)).size,
+    xpSince: (from, to) => rows.filter(within(from, to)).filter((r) => r.source !== "challenge_completed").reduce((n, r) => n + (r.xp_amount ?? 0), 0),
+    workoutsSince: (from, to) => workouts.filter(within(from, to)).length,
+    spotsSince: (from, to) => new Set(workouts.filter(within(from, to)).map((r) => String(r.metadata?.spot_id ?? "")).filter(Boolean)).size,
     streak: a.streak,
     maxDips: prof.data?.max_dips ?? 0,
     maxPullups: prof.data?.max_pullups ?? 0,

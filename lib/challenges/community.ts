@@ -30,26 +30,26 @@ export const CATEGORY_LABEL: Record<Category, string> = { xp: "XP", streak: "Sé
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: "Facile", medium: "Moyen", hard: "Difficile", elite: "Élite" };
 
 export type ProgressContext = {
-  xpSince: (iso: string) => number;
-  workoutsSince: (iso: string) => number;
-  spotsSince: (iso: string) => number;
+  xpSince: (from: string, to?: string) => number;
+  workoutsSince: (from: string, to?: string) => number;
+  spotsSince: (from: string, to?: string) => number;
   streak: number;
   maxDips: number;
   maxPullups: number;
   plankSeconds: number;
 };
 
-/** Même calcul que l'app iPhone, sur les données serveur depuis l'inscription. */
-export function progressOf(c: Pick<CommunityChallenge, "category" | "kind">, joinedAt: string, ctx: ProgressContext) {
+/** Même calcul que la base (avenx_claim_community_challenge) : seulement entre l'inscription et la fin du défi. */
+export function progressOf(c: Pick<CommunityChallenge, "category" | "kind">, joinedAt: string, endsAt: string, ctx: ProgressContext) {
   switch (c.category) {
     case "xp":
-      return ctx.xpSince(joinedAt);
+      return ctx.xpSince(joinedAt, endsAt);
     case "workout":
-      return ctx.workoutsSince(joinedAt);
+      return ctx.workoutsSince(joinedAt, endsAt);
     case "streak":
       return ctx.streak;
     case "spot":
-      return ctx.spotsSince(joinedAt);
+      return ctx.spotsSince(joinedAt, endsAt);
     case "skills":
       if (c.kind === "skill_dip") return ctx.maxDips >= 1 ? 1 : 0;
       if (c.kind === "skill_pullup") return ctx.maxPullups >= 1 ? 1 : 0;
@@ -115,6 +115,10 @@ export async function claimChallenge(supabase: SupabaseClient, id: string) {
   if (error) return { ok: false, pending: error.code === "PGRST202" || error.code === "42883", xp: 0 };
   const r = (data ?? {}) as { ok?: boolean; xp?: number; reason?: string };
   return { ok: Boolean(r.ok), pending: false, xp: r.xp ?? 0, reason: r.reason };
+}
+
+export function isOver(endsAt: string, now = Date.now()) {
+  return new Date(endsAt).getTime() <= now;
 }
 
 export function timeLeft(endsAt: string, now = Date.now()) {

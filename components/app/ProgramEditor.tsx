@@ -15,6 +15,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { placeSessions } from "@/lib/training/calendar";
 import { DAY_NAMES, DAY_SHORT } from "@/lib/training/session";
+import { blockAt, canLink, chainsToNext, normalizeSupersets, SUPERSET_MAX, toggleLink } from "@/lib/training/superset";
 
 type Props = {
   userId: string;
@@ -117,7 +118,16 @@ export function ProgramEditor({ userId, goal, goals, level, sessionsPerWeek, equ
 
   function remove(i: number) {
     if (day < 0) return;
-    setSessions((prev) => prev.map((ses, k) => (k !== day ? ses : { ...ses, mainBlock: ses.mainBlock.filter((_, j) => j !== i) })));
+    setSessions((prev) =>
+      prev.map((ses, k) => (k !== day ? ses : { ...ses, mainBlock: normalizeSupersets(ses.mainBlock.filter((_, j) => j !== i)) })),
+    );
+    setDirty(true);
+  }
+
+  /** Lie l'exercice i au suivant (superset) ou le délie. */
+  function link(i: number) {
+    if (day < 0) return;
+    setSessions((prev) => prev.map((ses, k) => (k !== day ? ses : { ...ses, mainBlock: toggleLink(ses.mainBlock, i) })));
     setDirty(true);
   }
 
@@ -255,15 +265,21 @@ export function ProgramEditor({ userId, goal, goals, level, sessionsPerWeek, equ
         <ol className="prog-list">
           {s.mainBlock.map((it, i) => {
             const alts = canEdit && swap === i ? alternativesFor(it, equipment, level, coach) : [];
+            const b = blockAt(s.mainBlock, i);
+            const inSs = b.end > b.start;
+            const chained = chainsToNext(s.mainBlock, i);
+            const linkable = canLink(s.mainBlock, i);
             return (
-              <li key={`${it.exerciseId}-${i}`} className="prog-ex">
+              <li key={`${it.exerciseId}-${i}`} className={`prog-ex${inSs ? " ss" : ""}`}>
+                {inSs && i === b.start && <p className="ss-tag">Superset {b.tag} · enchaîne sans repos, repos après le tour</p>}
                 <div className="prog-ex-main">
-                  <span className="prog-n">{i + 1}</span>
+                  <span className="prog-n">{inSs ? `${b.tag}${i - b.start + 1}` : i + 1}</span>
                   <div>
                     <strong>{it.name}</strong>
                     <small>
                       {it.slot ? SLOT_LABEL[it.slot] : null}
-                      {it.slot ? " · " : ""}repos {fmtRest(it.restSeconds)}
+                      {it.slot ? " · " : ""}
+                      {chained ? "enchaîné" : `repos ${fmtRest(it.restSeconds)}`}
                       {it.notes ? ` · ${it.notes}` : ""}
                     </small>
                   </div>
@@ -290,6 +306,11 @@ export function ProgramEditor({ userId, goal, goals, level, sessionsPerWeek, equ
                     <button onClick={() => setSwap(swap === i ? null : i)}>{swap === i ? "Fermer" : "Changer d'exercice"}</button>
                     <button onClick={() => remove(i)}>Retirer</button>
                   </div>
+                )}
+                {editing && i < s.mainBlock.length - 1 && (
+                  <button type="button" className={`ss-link${chained ? " on" : ""}`} onClick={() => link(i)} disabled={!linkable} aria-pressed={chained}>
+                    {chained ? "⛓ Enchaîné avec le suivant · délier" : linkable ? "+ Superset avec le suivant" : `Superset complet (${SUPERSET_MAX} max)`}
+                  </button>
                 )}
                 {swap === i && (
                   <div className="prog-alts">

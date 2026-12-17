@@ -21,6 +21,7 @@ import {
   type CustomItem,
   type CustomSession,
 } from "@/lib/training/session";
+import { applyLinks, blockAt, canLink, chainsToNext, linksOf, normalizeSupersets, SUPERSET_MAX, toggleLink } from "@/lib/training/superset";
 import { createClient } from "@/lib/supabase/client";
 import { NumberInput } from "@/components/app/NumberInput";
 
@@ -84,6 +85,7 @@ export function SessionBuilder({ userId, gymId, sessions, editId }: { userId: st
         <ul className="sb-list">
           {list.map((s) => {
             const sets = s.items.reduce((n, it) => n + it.sets, 0);
+            const supersets = new Set(s.items.map((it) => it.superset).filter(Boolean)).size;
             return (
               <li key={s.id} className="g-panel sb-card rise">
                 <div className="sb-card-head">
@@ -92,7 +94,8 @@ export function SessionBuilder({ userId, gymId, sessions, editId }: { userId: st
                 </div>
                 {daysLabel(s.days) && <p className="g-kicker gold sb-when">Prévue {daysLabel(s.days)}</p>}
                 <p className="g-muted">
-                  {s.items.length} exercice{s.items.length > 1 ? "s" : ""} · {sets} séries · {s.items.slice(0, 3).map((it) => it.name).join(", ")}
+                  {s.items.length} exercice{s.items.length > 1 ? "s" : ""} · {sets} séries
+                  {supersets ? ` · ${supersets} superset${supersets > 1 ? "s" : ""}` : ""} · {s.items.slice(0, 3).map((it) => it.name).join(", ")}
                   {s.items.length > 3 ? "…" : ""}
                 </p>
                 <Link className="g-btn gold block" href={`/app/seance/perso/lancer?t=${s.id}`}>
@@ -143,14 +146,17 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
   }, [q]);
 
   const setItem = (i: number, change: Partial<CustomItem>) => setS((x) => ({ ...x, items: x.items.map((it, j) => (j === i ? { ...it, ...change } : it)) }));
+  // Monter / descendre : la forme des supersets reste en place, ce sont les exercices qui changent de case.
   const move = (i: number, d: -1 | 1) =>
     setS((x) => {
-      const items = [...x.items];
       const j = i + d;
-      if (j < 0 || j >= items.length) return x;
+      if (j < 0 || j >= x.items.length) return x;
+      const links = linksOf(x.items);
+      const items = [...x.items];
       [items[i], items[j]] = [items[j], items[i]];
-      return { ...x, items };
+      return { ...x, items: applyLinks(items, links) };
     });
+  const link = (i: number) => setS((x) => ({ ...x, items: toggleLink(x.items, i) }));
   const add = (id: string, name: string) => {
     setS((x) => ({ ...x, items: [...x.items, { id, name, ...defaultsFor(id) }].slice(0, 15) }));
     setPicking(false);
@@ -188,11 +194,21 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
         </div>
 
         <ol className="sb-items">
-          {s.items.map((it, i) => (
-            <li key={i} className="sb-item">
+          {s.items.map((it, i) => {
+            const b = blockAt(s.items, i);
+            const inSs = b.end > b.start;
+            const chained = chainsToNext(s.items, i);
+            const linkable = canLink(s.items, i);
+            return (
+            <li key={i} className={`sb-item${inSs ? " ss" : ""}${chained ? " ss-chain" : ""}`}>
+              {inSs && i === b.start && (
+                <p className="ss-tag">
+                  Superset {b.tag} · {b.end - b.start + 1} exercices enchaînés, repos après le tour
+                </p>
+              )}
               <div className="sb-item-head">
                 <b>
-                  {i + 1}. {it.name}
+                  {inSs ? `${b.tag}${i - b.start + 1}` : i + 1}. {it.name}
                 </b>
                 <span className="sb-move">
                   <button onClick={() => move(i, -1)} aria-label="Monter" disabled={i === 0}>
@@ -201,7 +217,7 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
                   <button onClick={() => move(i, 1)} aria-label="Descendre" disabled={i === s.items.length - 1}>
                     ↓
                   </button>
-                  <button onClick={() => setS((x) => ({ ...x, items: x.items.filter((_, j) => j !== i) }))} aria-label={`Retirer ${it.name}`}>
+                  <button onClick={() => setS((x) => ({ ...x, items: normalizeSupersets(x.items.filter((_, j) => j !== i)) }))} aria-label={`Retirer ${it.name}`}>
                     ✕
                   </button>
                 </span>
@@ -220,14 +236,20 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
                   <NumberInput decimal allowEmpty max={500} value={it.kg} placeholder="—" onChange={(v) => setItem(i, { kg: v })} />
                 </label>
                 <label>
-                  <span>Repos</span>
-                  <select value={it.rest} onChange={(e) => setItem(i, { rest: Number(e.target.value) })}>
-                    {RESTS.map((r) => (
-                      <option key={r} value={r}>
-                        {restLabel(r)}
-                      </option>
-                    ))}
-                  </select>
+                  <span>{inSs && !chained ? "Repos du tour" : "Repos"}</span>
+                  {chained ? (
+                    <select value="0" disabled aria-label="Pas de repos : enchaîné avec l'exercice suivant">
+                      <option value="0">Enchaîné</option>
+                    </select>
+                  ) : (
+                    <select value={it.rest} onChange={(e) => setItem(i, { rest: Number(e.target.value) })}>
+                      {RESTS.map((r) => (
+                        <option key={r} value={r}>
+                          {restLabel(r)}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </label>
                 <label>
                   <span>Tempo</span>
@@ -240,8 +262,24 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
                   </select>
                 </label>
               </div>
+              {i < s.items.length - 1 && (
+                <button
+                  type="button"
+                  className={`ss-link${chained ? " on" : ""}`}
+                  onClick={() => link(i)}
+                  disabled={!linkable}
+                  aria-pressed={chained}
+                >
+                  {chained
+                    ? "⛓ Enchaîné avec le suivant · délier"
+                    : linkable
+                      ? `+ Superset avec « ${s.items[i + 1].name} »`
+                      : `Superset complet (${SUPERSET_MAX} exercices max)`}
+                </button>
+              )}
             </li>
-          ))}
+            );
+          })}
         </ol>
 
         {picking ? (
@@ -272,7 +310,10 @@ function Editor({ initial, onSave, onCancel, onDelete }: { initial: CustomSessio
           </button>
         )}
 
-        <p className="g-muted fr-help">Tempo 3-1-1 : 3 s en descente, 1 s de pause, 1 s en montée.</p>
+        <p className="g-muted fr-help">
+          Superset : relie 2 à {SUPERSET_MAX} exercices qui se suivent. En séance, tu les enchaînes sans repos, puis tu récupères après le tour.
+          Tempo 3-1-1 : 3 s en descente, 1 s de pause, 1 s en montée.
+        </p>
         <button
           className="g-btn gold block"
           disabled={busy || s.items.length === 0}

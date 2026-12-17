@@ -19,6 +19,8 @@ export type ProgramItem = {
   tempo?: string;
   /** Charge prévue (séance perso). */
   kg?: number | null;
+  /** Superset : exercices consécutifs de même étiquette (« A », « B »…) enchaînés sans repos. */
+  superset?: string;
 };
 
 export type ProgramSession = {
@@ -311,6 +313,7 @@ export function readProgram(raw: unknown): { sessions: ProgramSession[]; web: bo
       reps: String(o.reps ?? "10"),
       restSeconds: Number(o.restSeconds) || 60,
       notes: typeof o.notes === "string" && !o.notes.includes("sanitized") ? o.notes : undefined,
+      ...(typeof o.superset === "string" && o.superset ? { superset: o.superset.slice(0, 2) } : {}),
     };
   };
   const list = (v: unknown) => (Array.isArray(v) ? v.map(item).filter((x): x is ProgramItem => Boolean(x)) : []);

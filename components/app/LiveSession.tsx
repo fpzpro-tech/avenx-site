@@ -4,9 +4,12 @@ import { trackEvent } from "@/lib/analytics/consent";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ProgramSession } from "@/lib/training/generate";
-import { estimateMinutes, tempoHelp, tempoOf } from "@/lib/training/session";
-import { SWAP_REASONS, swapDose, swapOptions, type SwapAvoid, type SwapReason } from "@/lib/training/swap";
+import type { ProgramItem, ProgramSession } from "@/lib/training/generate";
+import { estimateMinutes, LIBRARY, slug, tempoHelp, tempoOf } from "@/lib/training/session";
+import { SWAP_REASONS, swapDose, swapOptions, type SwapAvoid, type SwapPick, type SwapReason } from "@/lib/training/swap";
+import { blockAt, blocksOf, chainsToNext } from "@/lib/training/superset";
+import { EXERCISE_BY_ID } from "@/lib/training/exercises";
+import { safeFor } from "@/lib/training/generate";
 import {
   bestOf,
   flushPending,
@@ -109,6 +112,7 @@ export function LiveSession(props: Props) {
   const [result, setResult] = useState<(ReturnType<typeof summarize> & { saved: boolean }) | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [swap, setSwap] = useState<SwapReason | null>(null);
+  const [swapQ, setSwapQ] = useState("");
   const restored = useRef(false);
 
   // Meilleures séries connues : serveur + téléphone.
@@ -171,6 +175,17 @@ export function LiveSession(props: Props) {
 
   const ex = log.exercises[current];
   const plan = ex?.plan ?? session.mainBlock[current];
+  // Consignes de chaque exercice du journal (un exercice remplacé porte la sienne) : elles disent qui est en superset.
+  const plans = useMemo<ProgramItem[]>(
+    () =>
+      log.exercises.map(
+        (e, i) => e.plan ?? session.mainBlock[i] ?? { exerciseId: e.exerciseId, name: e.name, sets: e.sets.length, reps: "10", restSeconds: 90 },
+      ),
+    [log.exercises, session.mainBlock],
+  );
+  const block = blockAt(plans, current);
+  const inSuperset = block.end > block.start;
+  const chained = chainsToNext(plans, current);
   const total = log.exercises.reduce((n, e) => n + e.sets.length, 0);
   const done = log.exercises.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
   const started = log.started !== false;
@@ -219,6 +234,33 @@ export function LiveSession(props: Props) {
       finish(next);
       return;
     }
+    const open = (k: number) => next.exercises[k]?.sets.some((x) => !x.done) ?? false;
+    if (inSuperset) {
+      // Superset : on enchaîne sur l'exercice suivant du groupe, sans repos.
+      for (let k = current + 1; k <= block.end; k++) {
+        if (open(k)) {
+          setCurrent(k);
+          setToast(`Enchaîne : ${next.exercises[k].name}`);
+          setTimeout(() => setToast(null), 1400);
+          return;
+        }
+      }
+      // Fin du tour : repos (celui du dernier exercice du superset), puis on repart du premier exercice qui a encore des séries.
+      const last = plans[block.end];
+      const secs = last?.restSeconds ?? plan?.restSeconds ?? 90;
+      setRest({ until: Date.now() + secs * 1000, total: secs });
+      for (let k = block.start; k <= block.end; k++) {
+        if (open(k)) {
+          setCurrent(k);
+          return;
+        }
+      }
+      // Superset terminé : exercice suivant après le groupe.
+      const i = next.exercises.findIndex((_, k) => k > block.end && open(k));
+      const j = i >= 0 ? i : next.exercises.findIndex((_, k) => open(k));
+      if (j >= 0) setCurrent(j);
+      return;
+    }
     const secs = plan?.restSeconds ?? 90;
     setRest({ until: Date.now() + secs * 1000, total: secs });
     if (next.exercises[current].sets.every((x) => x.done)) {
@@ -229,7 +271,7 @@ export function LiveSession(props: Props) {
   }
 
   /** Remplace l'exercice en cours. Les séries déjà faites restent sur l'ancien exercice. */
-  function replaceWith(next: ReturnType<typeof swapOptions>[number]["exercise"]) {
+  function replaceWith(next: SwapPick) {
     if (!ex || !plan) return;
     const item = swapDose(plan, next, props.level);
     const left = ex.sets.filter((x) => !x.done).length || 1;
@@ -248,6 +290,7 @@ export function LiveSession(props: Props) {
     });
     if (kept.length) setCurrent(current + 1);
     setSwap(null);
+    setSwapQ("");
     setToast(`${next.name} ✓`);
     setTimeout(() => setToast(null), 1200);
   }
@@ -408,15 +451,19 @@ export function LiveSession(props: Props) {
         <ol className="g-panel live-brief">
           {session.mainBlock.map((it, i) => {
             const t = tempoOf(it);
+            const b = blockAt(session.mainBlock, i);
+            const ss = b.end > b.start;
+            const linked = chainsToNext(session.mainBlock, i);
             return (
-              <li key={i}>
+              <li key={i} className={ss ? "ss" : undefined}>
+                {ss && i === b.start && <p className="ss-tag">Superset {b.tag} · {b.end - b.start + 1} exercices enchaînés</p>}
                 <b>{it.name}</b>
                 <span>
                   {it.sets} × {it.reps}
                   {it.kg ? ` · ${it.kg} kg` : ""}
                 </span>
                 <small>
-                  Repos {restLabel(it.restSeconds)}
+                  {linked ? "Enchaîné, sans repos" : ss ? `Repos du tour ${restLabel(it.restSeconds)}` : `Repos ${restLabel(it.restSeconds)}`}
                   {t ? ` · tempo ${t}` : ""}
                 </small>
               </li>
@@ -424,7 +471,8 @@ export function LiveSession(props: Props) {
           })}
         </ol>
         <p className="g-muted live-brief-help">
-          Le chrono démarre quand tu lances la séance. Après chaque série validée, ton temps de repos se lance tout seul.
+          Le chrono démarre quand tu lances la séance. Après chaque série validée, ton temps de repos se lance tout seul
+          {blocksOf(session.mainBlock).some((b) => b.end > b.start) ? " ; dans un superset, il se lance à la fin du tour." : "."}
         </p>
         <button className="g-btn xl block gold" onClick={() => setLog((l) => ({ ...l, started: true, startedAt: Date.now() }))}>
           <span className="g-key">A</span>
@@ -495,12 +543,14 @@ export function LiveSession(props: Props) {
       <div className="live-steps" role="tablist" aria-label="Exercices">
         {log.exercises.map((e, i) => {
           const complete = e.sets.every((s) => s.done);
+          const b = blockAt(plans, i);
           return (
             <button
               key={i}
               role="tab"
               aria-selected={i === current}
-              className={`${i === current ? "on" : ""}${complete ? " ok" : ""}`}
+              aria-label={b.end > b.start ? `Superset ${b.tag}, ${e.name}` : e.name}
+              className={`${i === current ? "on" : ""}${complete ? " ok" : ""}${b.end > b.start ? " ss" : ""}`}
               onClick={() => setCurrent(i)}
             >
               {complete ? "✓" : i + 1}
@@ -515,8 +565,29 @@ export function LiveSession(props: Props) {
             Exercice {current + 1}/{log.exercises.length} · objectif {plan?.sets ?? ex.sets.length}×{plan?.reps ?? "10"}
           </p>
           <h1 className="live-title">{ex.name}</h1>
+          {inSuperset && (
+            <div className="live-ss">
+              <p>
+                Superset {block.tag} · {chained ? "enchaîne sans repos" : `repos ${restLabel(plans[block.end]?.restSeconds ?? 90)} après le tour`}
+              </p>
+              <ol aria-label={`Exercices du superset ${block.tag}`}>
+                {log.exercises.slice(block.start, block.end + 1).map((e, k) => {
+                  const i = block.start + k;
+                  const complete = e.sets.every((x) => x.done);
+                  return (
+                    <li key={i} className={i === current ? "on" : complete ? "ok" : undefined}>
+                      <button onClick={() => setCurrent(i)}>
+                        {complete ? "✓ " : ""}
+                        {e.name} · {e.sets.filter((x) => x.done).length}/{e.sets.length}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
           <div className="live-chips">
-            <span>Repos {restLabel(plan?.restSeconds ?? 90)}</span>
+            <span>{chained ? "Pas de repos : enchaîne" : `Repos ${restLabel(plan?.restSeconds ?? 90)}`}</span>
             {plan && tempoOf(plan) && <span>Tempo {tempoOf(plan)}</span>}
           </div>
           {plan && tempoOf(plan) && <p className="live-tempo">{tempoHelp(tempoOf(plan)!)}</p>}
@@ -640,13 +711,53 @@ export function LiveSession(props: Props) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="g-muted">Pas d&apos;autre exercice sûr avec ton matériel pour ce muscle. Tu peux passer l&apos;exercice.</p>
+                  <p className="g-muted">Pas de suggestion sûre avec ton matériel pour cet exercice : choisis-en un toi-même ci-dessous.</p>
                 );
               })()}
+              <div className="live-swap-search">
+                <input
+                  value={swapQ}
+                  onChange={(e) => setSwapQ(e.target.value.slice(0, 60))}
+                  placeholder="Autre exercice : cherche ou écris son nom"
+                  aria-label="Chercher un autre exercice"
+                />
+                {swapQ.trim().length >= 2 && (
+                  <ul className="live-swap-list">
+                    {LIBRARY.filter(
+                      (e) =>
+                        e.id !== ex.exerciseId &&
+                        e.name.toLowerCase().includes(swapQ.trim().toLowerCase()) &&
+                        safeFor(e.id, props.avoid?.limitations ?? [], props.avoid?.exclude ?? []),
+                    )
+                      .slice(0, 5)
+                      .map((e) => (
+                        <li key={e.id}>
+                          <button onClick={() => replaceWith(EXERCISE_BY_ID.get(e.id)!)}>
+                            <b>{e.name}</b>
+                          </button>
+                        </li>
+                      ))}
+                    {swapQ.trim().length >= 3 && (
+                      <li>
+                        <button onClick={() => replaceWith({ id: `perso-${slug(swapQ)}`, name: swapQ.trim(), needs: [] })}>
+                          <b>+ Faire « {swapQ.trim()} »</b>
+                          <small>Exercice perso</small>
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
+              </div>
               {swap === "pain" && (
                 <p className="g-muted live-swap-note">Si la douleur est vive ou revient, arrête l&apos;exercice plutôt que de le remplacer.</p>
               )}
-              <button className="live-quit" onClick={() => setSwap(null)}>
+              <button
+                className="live-quit"
+                onClick={() => {
+                  setSwap(null);
+                  setSwapQ("");
+                }}
+              >
                 Garder {ex.name}
               </button>
             </div>

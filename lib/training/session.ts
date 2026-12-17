@@ -1,5 +1,6 @@
 import { EXERCISE_BY_ID, EXERCISES } from "./exercises";
 import type { ProgramItem, ProgramSession } from "./generate";
+import { linksOf } from "./superset";
 
 /** Tempo par défaut : descente contrôlée sur les gros mouvements, plus fluide en isolation. */
 export function tempoOf(it: ProgramItem): string | null {
@@ -37,15 +38,31 @@ function setSeconds(it: ProgramItem) {
 
 /** Durée estimée de la séance, en minutes (échauffement, séries, repos, retour au calme). */
 export function estimateMinutes(s: Pick<ProgramSession, "warmup" | "mainBlock" | "cooldown">) {
+  // Dans un superset, on enchaîne sans repos (≈ 10 s pour changer de poste) ; le repos vient après le tour.
+  const chain = linksOf(s.mainBlock);
   const block = (items: ProgramItem[], withRest: boolean) =>
-    items.reduce((sum, it) => sum + it.sets * setSeconds(it) + (withRest ? Math.max(0, it.sets - 1) * it.restSeconds + it.restSeconds : 0), 0);
+    items.reduce(
+      (sum, it, i) =>
+        sum + it.sets * setSeconds(it) + (withRest ? it.sets * (chain[i] ? 10 : it.restSeconds) : 0),
+      0,
+    );
   const total = block(s.warmup, false) + block(s.mainBlock, true) + block(s.cooldown, false) + s.mainBlock.length * 30;
   return Math.max(10, Math.round(total / 60 / 5) * 5);
 }
 
 // ---------- Séances perso ----------
 
-export type CustomItem = { id: string; name: string; sets: number; reps: string; kg: number | null; rest: number; tempo: string };
+export type CustomItem = {
+  id: string;
+  name: string;
+  sets: number;
+  reps: string;
+  kg: number | null;
+  rest: number;
+  tempo: string;
+  /** Superset : exercices consécutifs de même étiquette enchaînés sans repos (voir lib/training/superset.ts). */
+  superset?: string;
+};
 /** days : jours prévus, 0 = lundi … 6 = dimanche (facultatif). */
 export type CustomSession = { id: string; name: string; items: CustomItem[]; updatedAt: string; days?: number[] };
 
@@ -87,6 +104,7 @@ export function customToSession(c: CustomSession): ProgramSession {
       restSeconds: it.rest,
       tempo: it.tempo,
       kg: it.kg,
+      ...(it.superset ? { superset: it.superset } : {}),
     })),
     cooldown: [],
     coachMessage: "",
